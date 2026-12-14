@@ -7,16 +7,18 @@ import java.util.Optional
 
 /**
  * Converts Roman numerals such as `Sharpness VI` to `Sharpness 6`. SkyFart's own implementation.
+ *
+ * Hypixel builds lore lines from several sibling components and also embeds legacy `§` formatting codes in their
+ * text, so a line is matched as a whole: the text of every sibling is joined, `§` codes are skipped while matching,
+ * and each replacement is mapped back onto the sibling (and style) it came from. A numeral split across siblings or
+ * interrupted by a formatting code is still found, and the formatting stays as it was.
  */
 object RomanNumerals {
     /** Largest value that is converted. */
     const val MAX = 20
 
-    /**
-     * A run of numeral letters standing on its own: at the start, after a non-letter or right after a `§` colour code,
-     * and followed by a non-letter.
-     */
-    private val TOKEN = Regex("""(?:(?<=§[0-9a-fk-or])|(?<![\p{L}\p{N}'’§]))[IVX]+(?![\p{L}\p{N}'’])""")
+    /** A run of numeral letters standing on its own (matched on the text without `§` codes). */
+    private val TOKEN = Regex("""(?<![\p{L}\p{N}'’])[IVX]+(?![\p{L}\p{N}'’])""")
 
     /** Lowercase word after a lone "I", meaning it is the pronoun ("I can"), not a number. */
     private val PRONOUN_FOLLOWER = Regex("""\s+\p{Ll}""")
@@ -53,28 +55,65 @@ object RomanNumerals {
         return tens + ones
     }
 
-    /** Replaces every standalone numeral from I to XX in [text] with its number. */
+    /** Replaces every standalone numeral from I to XX in [text] with its number; `§` codes are kept. */
     fun replace(text: String): String {
-        if (text.none { it == 'I' || it == 'V' || it == 'X' }) return text
-        return TOKEN.replace(text) { match ->
-            val number = parse(match.value) ?: return@replace match.value
-            if (match.value == "I" && PRONOUN_FOLLOWER.matchesAt(text, match.range.last + 1)) return@replace match.value
-            number.toString()
-        }
+        val edits = edits(text) ?: return text
+        val result = StringBuilder(text.length)
+        for (i in text.indices) result.append(edits[i] ?: text[i].toString())
+        return result.toString()
     }
 
-    /** [replace] on every piece of [component], keeping styles (colours, hover and click events). */
+    /**
+     * [replace] on a whole component tree (its literal text and all siblings), keeping every piece's style:
+     * colours, hover and click events.
+     */
     fun replace(component: Component): Component {
-        val plain = component.string
-        if (plain.none { it == 'I' || it == 'V' || it == 'X' }) return component
-        var changed = false
-        val result = Component.empty()
+        val pieces = ArrayList<Pair<Style, String>>()
         component.visit(FormattedText.StyledContentConsumer<Unit> { style: Style, text: String ->
-            val replaced = replace(text)
-            if (replaced != text) changed = true
-            result.append(Component.literal(replaced).withStyle(style))
+            if (text.isNotEmpty()) pieces += style to text
             Optional.empty()
         }, Style.EMPTY)
-        return if (changed) result else component
+        val raw = pieces.joinToString("") { it.second }
+        val edits = edits(raw) ?: return component
+
+        val result = Component.empty()
+        var offset = 0
+        for ((style, text) in pieces) {
+            val piece = StringBuilder(text.length)
+            for (i in text.indices) piece.append(edits[offset + i] ?: text[i].toString())
+            offset += text.length
+            if (piece.isNotEmpty()) result.append(Component.literal(piece.toString()).withStyle(style))
+        }
+        return result
+    }
+
+    /**
+     * The changes to make in [raw]: character index to its replacement (the number on a numeral's first letter, ""
+     * on its other letters), or null if there is nothing to replace.
+     */
+    private fun edits(raw: String): Map<Int, String>? {
+        if (raw.none { it == 'I' || it == 'V' || it == 'X' }) return null
+        // The visible text, without `§x` codes, and where each of its characters is in raw.
+        val visible = StringBuilder(raw.length)
+        val toRaw = IntArray(raw.length)
+        var i = 0
+        while (i < raw.length) {
+            if (raw[i] == '§' && i + 1 < raw.length) {
+                i += 2
+                continue
+            }
+            toRaw[visible.length] = i
+            visible.append(raw[i])
+            i++
+        }
+        val text = visible.toString()
+        var edits: HashMap<Int, String>? = null
+        for (match in TOKEN.findAll(text)) {
+            val number = parse(match.value) ?: continue
+            if (match.value == "I" && PRONOUN_FOLLOWER.matchesAt(text, match.range.last + 1)) continue
+            val map = edits ?: HashMap<Int, String>().also { edits = it }
+            for (index in match.range) map[toRaw[index]] = if (index == match.range.first) number.toString() else ""
+        }
+        return edits
     }
 }

@@ -8,6 +8,11 @@ import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents
 import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen
 import net.minecraft.client.gui.screens.inventory.ContainerScreen
+//? if >=26.3 {
+import org.lwjgl.sdl.SDLMouse
+//?} else {
+/*import org.lwjgl.glfw.GLFW
+*///?}
 
 /**
  * When a server swaps one menu for another, the mouse is briefly grabbed and released, which recentres the cursor.
@@ -48,6 +53,22 @@ object NoCursorReset : Module(
                 ScreenEvents.remove(screen).register { lastContainerClose = System.currentTimeMillis() }
             }
         }
+    }
+
+    /** Last position the OS cursor was moved to, for the self-test. */
+    var lastWarp: Pair<Double, Double>? = null
+        private set
+
+    /** Moves the visible OS cursor to window position [x], [y] (the same units as `MouseHandler.xpos`). */
+    @JvmStatic
+    fun warpOsCursor(x: Double, y: Double) {
+        lastWarp = x to y
+        val handle = mc.window.handle()
+        //? if >=26.3 {
+        SDLMouse.SDL_WarpMouseInWindow(handle, x.toFloat(), y.toFloat())
+        //?} else {
+        /*GLFW.glfwSetCursorPos(handle, x, y)
+        *///?}
     }
 
     @JvmStatic

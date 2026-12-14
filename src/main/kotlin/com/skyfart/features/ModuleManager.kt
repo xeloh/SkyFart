@@ -8,6 +8,17 @@ import com.skyfart.clickgui.settings.impl.HUDSetting
 import com.skyfart.clickgui.settings.impl.KeybindSetting
 import com.skyfart.config.ModuleConfig
 import com.skyfart.features.impl.chat.ChatMacros
+import com.skyfart.features.impl.hud.CooldownDisplay
+import com.skyfart.features.impl.hud.CustomCrosshair
+import com.skyfart.features.impl.hud.KickTimer
+import com.skyfart.features.impl.hud.PingHud
+import com.skyfart.features.impl.hud.TpsHud
+import com.skyfart.features.impl.misc.AutoSprint
+import com.skyfart.features.impl.overlay.HideHunger
+import com.skyfart.features.impl.overlay.OverlayTweaks
+import com.skyfart.features.impl.render.CustomFov
+import com.skyfart.features.impl.render.Fullbright
+import com.skyfart.features.impl.render.HideWorldEffects
 import com.skyfart.features.impl.chat.CommandAliases
 import com.skyfart.features.impl.chat.CompactChat
 import com.skyfart.features.impl.chat.CopyChat
@@ -68,9 +79,13 @@ object ModuleManager {
             ScrollableTooltips, InventoryScale, ContainerBackground, NoCursorReset, Tweaker,
             StorageOverlay, ContainerValue, ProtectItem, SlotBinding, WardrobeKeybinds, ReplaceRomanNumerals,
             // HUD
-            FpsHud, CoordinatesHud,
+            FpsHud, CoordinatesHud, TpsHud, PingHud, KickTimer, CooldownDisplay, CustomCrosshair,
             // Render
-            ClickGUIModule,
+            ClickGUIModule, Fullbright, CustomFov, HideWorldEffects,
+            // Overlay
+            HideHunger, OverlayTweaks,
+            // Audio & Misc
+            AutoSprint,
         )
 
         HudElementRegistry.attachElementBefore(VanillaHudElements.SLEEP, HUD_LAYER, ::render)

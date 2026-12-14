@@ -264,7 +264,6 @@ object StorageOverlay : Module(
                         if (!stack.isEmpty) hoveredStack = stack
                         if (active) hoveredSlot = pageSlots(screen).getOrNull(i)
                     }
-                    if (ProtectItem.showsMarkers() && ProtectItem.isProtected(stack)) ProtectItem.drawMarker(graphics, sx, sy)
                 }
             }
         }
@@ -290,12 +289,12 @@ object StorageOverlay : Module(
                 graphics.item(slot.item, sx, sy)
                 graphics.itemDecorations(mc.font, slot.item, sx, sy)
             }
+            if (SlotBinding.isLocked(slot)) SlotBinding.drawLock(graphics, sx, sy)
             if (mouseX in sx - 1 until sx + 17 && mouseY in sy - 1 until sy + 17) {
                 graphics.fill(sx, sy, sx + 16, sy + 16, hoverColor.rgba)
                 hoveredSlot = slot
                 if (!slot.item.isEmpty) hoveredStack = slot.item
             }
-            if (ProtectItem.showsMarkers() && ProtectItem.isProtected(slot.item)) ProtectItem.drawMarker(graphics, sx, sy)
         }
 
         // The screen's own keys (number keys, drop key) act on the hovered real slot.

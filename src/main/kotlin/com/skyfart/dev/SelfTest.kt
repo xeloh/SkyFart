@@ -11,6 +11,25 @@ import com.skyfart.features.impl.chat.CommandAliases
 import com.skyfart.features.impl.chat.CompactChat
 import com.skyfart.features.impl.chat.CopyChat
 import com.skyfart.features.impl.chat.TransparentChat
+import com.skyfart.clickgui.settings.impl.BooleanSetting
+import com.skyfart.features.impl.hud.CooldownDisplay
+import com.skyfart.features.impl.hud.CustomCrosshair
+import com.skyfart.features.impl.hud.KickTimer
+import com.skyfart.features.impl.hud.PingHud
+import com.skyfart.features.impl.hud.TpsHud
+import com.skyfart.features.impl.inventory.ContainerHooks
+import com.skyfart.features.impl.inventory.SlotBinding
+import com.skyfart.features.impl.misc.AutoSprint
+import com.skyfart.features.impl.overlay.HideHunger
+import com.skyfart.features.impl.overlay.OverlayTweaks
+import com.skyfart.features.impl.render.CustomFov
+import com.skyfart.features.impl.render.Fullbright
+import com.skyfart.features.impl.render.HideWorldEffects
+import com.skyfart.utils.ServerStats
+import com.skyfart.utils.skyblock.SkyBlockLocation
+import net.minecraft.core.particles.ParticleTypes
+import net.minecraft.world.InteractionHand
+import net.minecraft.world.effect.MobEffects
 import com.skyfart.features.impl.inventory.ContainerBackground
 import com.skyfart.features.impl.inventory.ContainerValue
 import com.skyfart.features.impl.inventory.InventoryScale
@@ -72,8 +91,13 @@ import kotlin.math.ceil
  *    with screenshots of the chat and the inventory.
  * 3. Batch 2 in the same world: Roman numeral conversion (text, styled components, item tooltips), SkyBlock item
  *    data and price keys, Protect Item (drop key, throw in the inventory, trade/salvage/sell menus), Container
- *    Value with fixed prices, Storage Overlay page caching and drawing, Wardrobe Keybinds, with screenshots, then
- *    quits. Menus here are client-only chest screens with SkyBlock titles.
+ *    Value with fixed prices, Storage Overlay page caching and drawing, Wardrobe Keybinds, with screenshots.
+ *    Menus here are client-only chest screens with SkyBlock titles.
+ * 4. Batch 2 live-test fixes: Roman numerals in component trees as Hypixel sends them, the Protect Item tooltip
+ *    line and Slot Locking (drop and offhand keys, menu clicks, the Lock Key).
+ * 5. Batch 3: kick timer from a chat message, custom FOV past 110, custom crosshair, hidden hunger, fullbright at
+ *    night, ability cooldown bar (use, refill, chat sync), TPS and ping, hidden explosion particles and lightning,
+ *    nausea, fire and water overlays removed, Auto Sprint, with a screenshot of the HUD, then quits.
  *
  * Every line is logged with the `[SkyFart SelfTest]` prefix; checks log `PASS` or `FAIL`.
  */
@@ -275,7 +299,141 @@ object SelfTest {
                 ProtectItem.uuids.remove(TEST_UUID)
                 ProtectItem.save()
             }
+            // --- Batch 2 live-test fixes
             225 -> {
+                romanTreeChecks()
+                check("protect item toggles on again", ProtectItem.toggle(gem) == true)
+                val lines = gem.getTooltipLines(Item.TooltipContext.of(mc.level!!), mc.player, TooltipFlag.NORMAL)
+                check("protect item tooltip line (${lines.lastOrNull()?.string})", lines.lastOrNull()?.string == "Protected by SkyFart")
+                ProtectItem.toggle(gem)
+                check("protect item tooltip line gone when unprotected", lines.size > 0 &&
+                    gem.getTooltipLines(Item.TooltipContext.of(mc.level!!), mc.player, TooltipFlag.NORMAL).none { it.string == "Protected by SkyFart" })
+                enable(SlotBinding)
+                SlotBinding.locked.clear()
+                SlotBinding.toggleLock(0)
+                check("slot lock saved", File(SkyFart.configDir, "slot_binds.json").readText().contains("\"locked\""))
+                player.inventory.setSelectedSlot(0)
+                serverSet(0, plain)
+                serverSet(Inventory.SLOT_OFFHAND, ItemStack.EMPTY)
+            }
+            231 -> pressDrop()
+            233 -> KeyMapping.click(InputConstants.getKey(mc.options.keySwapOffhand.saveString()))
+            241 -> {
+                check("locked slot not dropped by the drop key", !serverItem(0).isEmpty)
+                check("locked slot not swapped to the offhand", serverItem(Inventory.SLOT_OFFHAND).isEmpty && !serverItem(0).isEmpty)
+                mc.setScreenAndShow(InventoryScreen(player))
+            }
+            249 -> {
+                val screen = mc.gui.screen() as? InventoryScreen ?: return check("inventory screen open", false)
+                val locked = screen.menu.slots[36]
+                val free = screen.menu.slots[9]
+                check("locked slot detected in menu", SlotBinding.isLocked(locked) && !SlotBinding.isLocked(free))
+                check("lock blocks pickup", ContainerHooks.onSlotClicked(screen, locked, 36, 0, ContainerInput.PICKUP))
+                check("lock blocks shift-click", ContainerHooks.onSlotClicked(screen, locked, 36, 0, ContainerInput.QUICK_MOVE))
+                check("lock blocks number-key swap into it", ContainerHooks.onSlotClicked(screen, free, 9, 0, ContainerInput.SWAP))
+                check("lock allows other slots", !ContainerHooks.onSlotClicked(screen, free, 9, 0, ContainerInput.PICKUP) &&
+                    !ContainerHooks.onSlotClicked(screen, free, 9, 1, ContainerInput.SWAP))
+                // Earlier steps can leave a test item on the cursor.
+                screen.menu.setCarried(ItemStack.EMPTY)
+                (screen as AbstractContainerScreenAccessor).skyfartSlotClicked(locked, 36, 0, ContainerInput.PICKUP)
+                // The Lock Key over another slot locks it.
+                (screen as AbstractContainerScreenAccessor).skyfartHoveredSlot = screen.menu.slots[37]
+                SlotBinding.onKey(screen, InputConstants.getKey(KeyEvent(InputConstants.KEY_K, 0, 0)), null)
+                check("lock key locks the hovered slot", 1 in SlotBinding.locked)
+            }
+            256 -> {
+                check("locked item not picked up (carried ${player.containerMenu.carried}, server slot ${serverItem(0)}, client slot ${player.inventory.getItem(0)})",
+                    player.containerMenu.carried.isEmpty && !serverItem(0).isEmpty)
+                screenshot("inventory with locked slots")
+            }
+            262 -> {
+                mc.gui.setScreen(null)
+                SlotBinding.locked.clear()
+                SlotBinding.toggleLock(0)
+                SlotBinding.toggleLock(0)
+                check("slots unlocked", SlotBinding.locked.isEmpty())
+                serverSet(0, ItemStack.EMPTY)
+            }
+
+            // --- Batch 3
+            270 -> {
+                listOf(TpsHud, PingHud, KickTimer, CooldownDisplay, CustomCrosshair, HideHunger, OverlayTweaks, HideWorldEffects, Fullbright, CustomFov, AutoSprint).forEach(::enable)
+                SkyBlockLocation.forced = true
+                setNumber(CustomFov, "FOV", 150)
+                (CustomFov.settings["Dynamic FOV"] as BooleanSetting).value = false
+                serverCommand("tellraw @a \"§cYou were kicked while joining that server!\"")
+                serverSet(1, wand)
+                serverCommand("time set midnight")
+            }
+            278 -> {
+                check("kick timer started (${KickTimer.format(KickTimer.endsAt - System.currentTimeMillis())})",
+                    KickTimer.endsAt - System.currentTimeMillis() in 55_000L..60_000L)
+                check("kick timer format", KickTimer.format(60_000) == "1:00" && KickTimer.format(500) == "0:01" && KickTimer.format(0) == "0:00")
+                check("custom FOV beyond vanilla (${CustomFov.lastFov})", CustomFov.lastFov == 150f)
+                check("custom crosshair drawn", CustomCrosshair.drawnFrames > 0)
+                check("hunger bar hidden", HideHunger.hiddenFrames > 0)
+                check("fullbright applied", Fullbright.appliedFrames > 0)
+                player.inventory.setSelectedSlot(1)
+            }
+            282 -> {
+                val held = player.mainHandItem
+                check("ability lore cooldown read", CooldownDisplay.cooldownOf(held) == 3.0)
+                mc.gameMode!!.useItem(player, InteractionHand.MAIN_HAND)
+                check("cooldown shows as durability bar", held.isBarVisible && held.barWidth < 13)
+            }
+            300 -> {
+                val held = player.mainHandItem
+                check("cooldown bar refills (${held.barWidth})", held.isBarVisible && held.barWidth in 1..12)
+                screenshot("batch 3 hud (tps, ping, kick timer, crosshair, cooldown bar, no hunger, fullbright at night)")
+                serverCommand("tellraw @a \"§cThis ability is on cooldown for 1s.\"")
+            }
+            304 -> check("chat sync shortens the cooldown", (CooldownDisplay.remaining(player.mainHandItem) ?: 1f) < 0.4f)
+            330 -> {
+                check("cooldown ends", !player.mainHandItem.isBarVisible)
+                check("tps measured (${ServerStats.tps})", ServerStats.timeUpdates >= 2 && (ServerStats.tps ?: 0.0) in 10.0..20.0)
+                check("ping measured (${ServerStats.measuredPing})", ServerStats.measuredPing != null)
+                val explosionsBefore = HideWorldEffects.hiddenExplosions
+                mc.level!!.addParticle(ParticleTypes.EXPLOSION, player.x, player.y + 1, player.z + 3, 0.0, 0.0, 0.0)
+                mc.level!!.addParticle(ParticleTypes.EXPLOSION_EMITTER, player.x, player.y + 1, player.z + 3, 0.0, 0.0, 0.0)
+                check("large explosion particles hidden", HideWorldEffects.hiddenExplosions == explosionsBefore + 2)
+                serverCommand("execute as @p at @s run summon lightning_bolt ^ ^ ^6")
+                serverCommand("effect give @p nausea 30 0 true")
+            }
+            345 -> {
+                check("lightning bolt hidden", HideWorldEffects.hiddenLightning > 0)
+                check("nausea on the player", player.hasEffect(MobEffects.NAUSEA))
+                check("nausea removed", player.getEffectBlendFactor(MobEffects.NAUSEA, 1f) == 0f)
+                OverlayTweaks.toggle()
+                check("nausea back when off", player.getEffectBlendFactor(MobEffects.NAUSEA, 1f) > 0f)
+                OverlayTweaks.toggle()
+                serverCommand("effect clear @p")
+                mc.singleplayerServer?.let { server -> server.execute { server.playerList.getPlayer(player.uuid)?.igniteForSeconds(3f) } }
+                serverCommand("execute at @p run fill ~ ~ ~ ~ ~1 ~ water")
+            }
+            360 -> {
+                check("fire overlay hidden", OverlayTweaks.hiddenFire > 0)
+                check("water overlay hidden", OverlayTweaks.hiddenWater > 0)
+                serverCommand("execute at @p run fill ~-8 ~-2 ~-8 ~8 ~3 ~8 air replace water")
+            }
+            366 -> mc.options.keyUp.setDown(true)
+            372 -> {
+                check("auto sprint sprints when moving forward (water ${player.isInWater}, ground ${player.onGround()}, food ${player.foodData.foodLevel}, using ${player.isUsingItem})", player.isSprinting)
+                mc.options.keyUp.setDown(false)
+                AutoSprint.toggle()
+            }
+            378 -> {
+                mc.options.keyUp.setDown(true)
+            }
+            390 -> {
+                check("no sprint with auto sprint off", !player.isSprinting)
+                mc.options.keyUp.setDown(false)
+                SkyBlockLocation.forced = false
+                serverCommand("time set noon")
+                listOf(TpsHud, PingHud, KickTimer, CooldownDisplay, CustomCrosshair, HideHunger, OverlayTweaks, HideWorldEffects, Fullbright, CustomFov, SlotBinding)
+                    .forEach { if (it.enabled) it.toggle() }
+                ModuleManager.saveAll()
+            }
+            400 -> {
                 mc.gui.setScreen(null)
                 log(if (failures == 0) "all checks passed" else "$failures check(s) FAILED")
                 log("done, stopping client")
@@ -347,6 +505,44 @@ object SelfTest {
         check("protect: salvage menu blocked", blocks("Salvage Items"))
         check("protect: NPC sell menu blocked", blocks("Farm Merchant", mapOf(22 to sellButton)))
         check("protect: plain chest allowed", !blocks("Chest"))
+    }
+
+    // --- Batch 2 fixes and Batch 3 helpers
+
+    private val wand by lazy {
+        skyblockItem(Items.BLAZE_ROD, "Test Wand", listOf("§6Ability: Test Blink §e§lRIGHT CLICK", "§7Teleports you.", "§8Mana Cost: §350", "§8Cooldown: §a3s")) {
+            putString("id", "SKYFART_TEST_WAND")
+        }
+    }
+
+    /** Lore as Hypixel sends it: siblings, legacy codes inside strings, numerals split across pieces. */
+    private fun romanTreeChecks() {
+        fun tree(vararg pieces: Component): Component = Component.empty().also { root -> pieces.forEach { root.append(it) } }
+        fun lit(text: String, color: ChatFormatting? = null) = Component.literal(text).let { if (color != null) it.withStyle(color) else it }
+
+        check("roman tree: siblings", RomanNumerals.replace(tree(lit("Sharpness ", ChatFormatting.BLUE), lit("VI", ChatFormatting.BLUE))).string == "Sharpness 6")
+        check("roman tree: legacy codes", RomanNumerals.replace(lit("§9Sharpness §9VI")).string == "§9Sharpness §96")
+        check("roman tree: Ultimate Wise", RomanNumerals.replace(tree(lit("§d§lUltimate Wise V"))).string == "§d§lUltimate Wise 5")
+        check("roman tree: list of enchants", RomanNumerals.replace(tree(lit("§9Growth VI"), lit(", "), lit("§9Protection VI"))).string == "§9Growth 6, §9Protection 6")
+        val split = RomanNumerals.replace(tree(lit("Sharpness V", ChatFormatting.BLUE), lit("I", ChatFormatting.RED)))
+        check("roman tree: numeral split across siblings (${split.string})", split.string == "Sharpness 6")
+        check("roman tree: code inside numeral", ChatFormatting.stripFormatting(RomanNumerals.replace("§9V§9I")) == "6")
+        val nested = tree(lit(""), tree(tree(lit("Protection ", ChatFormatting.BLUE).append(lit("IV")))))
+        check("roman tree: nested components", RomanNumerals.replace(nested).string == "Protection 4")
+        check("roman tree: untouched words", RomanNumerals.replace(tree(lit("§7VIP "), lit("Xmas"))).string == "§7VIP Xmas")
+
+        val item = skyblockItem(Items.DIAMOND_SWORD, "Hyperion") { putString("id", "HYPERION") }
+        item.set(DataComponents.LORE, ItemLore(listOf(
+            tree(lit("Sharpness ", ChatFormatting.BLUE), lit("VI", ChatFormatting.BLUE), lit(", "), lit("Ultimate Wise V", ChatFormatting.LIGHT_PURPLE)),
+            lit("§9Growth VI, §9Protection VI"),
+        )))
+        val tooltip = item.getTooltipLines(Item.TooltipContext.of(mc.level!!), mc.player, TooltipFlag.NORMAL).map { ChatFormatting.stripFormatting(it.string) }
+        check("roman tree: Hypixel item tooltip ($tooltip)", "Sharpness 6, Ultimate Wise 5" in tooltip && "Growth 6, Protection 6" in tooltip)
+    }
+
+    private fun serverCommand(command: String) {
+        val server = mc.singleplayerServer ?: return
+        server.execute { server.commands.performPrefixedCommand(server.createCommandSourceStack().withSuppressedOutput(), command) }
     }
 
     /** A client-only chest screen with 3 or 6 [rows] and the given items, not tied to any server menu. */

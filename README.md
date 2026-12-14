@@ -26,7 +26,7 @@ HUD editor: drag elements to move them (they snap to screen edges, centres and o
 
 Settings are saved to `config/skyfart/skyfart-config.json`. Other data in `config/skyfart/`:
 `aliases.json` (command aliases; it starts with `/dt` → `/warp dungeon_hub`), `protected_items.json`
-(Protect Item), `slot_binds.json` (Slot Binding) and `storage/<account uuid>.nbt` (Storage Overlay cache).
+(Protect Item), `slot_binds.json` (Slot Binding binds and locked slots) and `storage/<account uuid>.nbt` (Storage Overlay cache).
 
 ## Features
 
@@ -62,12 +62,49 @@ Settings are saved to `config/skyfart/skyfart-config.json`. Other data in `confi
 - **Protect Item**: stops protected items from being dropped (drop key, Q in menus, dragging out),
   sold to NPCs, put into trades or salvaged. Toggle with `/sf protectitem` (held item) or the *Protect Key*
   (hovered item in a menu, held item outside). Can also protect every starred or recombobulated item.
+  Protected items get a `Protected by SkyFart` line at the bottom of their tooltip.
 - **Slot Binding**: press the *Bind Key* (default `L`) over an inventory slot and then a hotbar slot to bind
   them; Shift + click either one to swap the two items in one click. Binds are drawn as white connector lines.
+  *Slot Locking*: the *Lock Key* (default `K`) over any slot of your inventory locks or unlocks it. A locked
+  slot's item cannot be picked up, moved, swapped (number keys, offhand key) or dropped, and the slot shows a
+  small lock in its corner.
 - **Wardrobe Keybinds**: keys for Wardrobe slots 1-18, Equipment Loadout slots 1-12, page arrows and
   unequip. They only work while that menu is already open, and each press is one click in it.
 - **Replace Roman Numerals**: shows I-XX as 1-20 in tooltips (enchantments, potion levels), item names
-  (tooltips and the held item name) and the potion effects beside the inventory, each switchable.
+  (tooltips and the held item name) and the potion effects beside the inventory, each switchable. Works on
+  Hypixel's lore as sent, including numerals split across text pieces or broken up by `§` colour codes.
+
+**HUD** (move and scale the elements in `/sf hud`)
+
+- **FPS Display**, **Coordinates**: your frames per second and position.
+- **TPS Display**: the server's ticks per second, measured from the time updates it sends every 20 ticks.
+- **Ping Display**: your ping in ms. While shown, a ping request (the one the vanilla F3 chart uses) is sent
+  every two seconds; until the first answer the tab-list latency is shown.
+- **SkyBlock Kick Timer**: after "You were kicked while joining that server!", "There was a problem joining
+  SkyBlock, try again in a moment!" or a kick to the lobby, counts down the 60 second wait from `1:00` to
+  `0:00`, with an optional chat message when it is over.
+- **Cooldown Display**: when you right-click an item whose lore has a right-click ability and a
+  `Cooldown: Ns` line, its cooldown shows as a durability bar on the item that fills back up. Hypixel's
+  "on cooldown" and "not enough mana" messages correct the timer.
+- **Custom Crosshair**: replaces the vanilla crosshair (size, thickness, gap, center dot, outline; white,
+  grey or a custom colour). Vanilla still decides when the crosshair shows and draws the attack indicator.
+
+**Render**
+
+- **Fullbright**: lights up dark places through the lightmap (adjustable floor), without a night vision effect.
+- **Custom FOV**: field of view from 30 to 170, past vanilla's 110, with *Dynamic FOV* to keep or remove the
+  FOV changes from sprinting, speed and bows.
+- **Hide World Effects**: hides large explosion particles and/or lightning bolts.
+
+**Overlay**
+
+- **Hide Hunger**: hides the hunger bar, on SkyBlock only or everywhere.
+- **Overlay Tweaks**: hides the first-person fire overlay, the underwater overlay and the nausea distortion.
+
+**Audio & Misc**
+
+- **Auto Sprint**: sprints whenever you move forward, as if the sprint key were held. Toggle it in the
+  ClickGUI or with its *Keybind* setting.
 
 ## Building
 
@@ -84,4 +121,7 @@ Run the client with `.\gradlew.bat :26.3:runClient` (or `:26.2:runClient`). With
 variable `SKYFART_SELFTEST=1` the dev client runs a self-test instead: it audits every mixin, screenshots
 the ClickGUI and HUD editor, creates a singleplayer world, checks the chat and inventory features (Batch 2
 included: Roman numerals, Protect Item blocking, Container Value and Storage Overlay with client-only test
-menus; logged as `[SkyFart SelfTest] PASS/FAIL`), screenshots them and quits.
+menus; the Batch 2 fixes: Roman numerals in component trees, the Protect Item tooltip line, Slot Locking;
+Batch 3: kick timer, custom FOV, crosshair, hidden hunger, fullbright, cooldown bar, TPS and ping, hidden
+explosions, lightning, nausea, fire and water overlays, Auto Sprint; logged as `[SkyFart SelfTest] PASS/FAIL`),
+screenshots them and quits.

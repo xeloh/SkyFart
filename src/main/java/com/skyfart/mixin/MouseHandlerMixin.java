@@ -30,12 +30,28 @@ public abstract class MouseHandlerMixin {
         this.skyfart$hasSaved = true;
     }
 
+    @Unique private boolean skyfart$restored;
+
     /** No Cursor Reset: after vanilla centres the position, put the saved one back before the cursor is released. */
     @Inject(method = "releaseMouse", at = @At(value = "FIELD", target = "Lnet/minecraft/client/MouseHandler;ypos:D", opcode = Opcodes.PUTFIELD, shift = At.Shift.AFTER))
     private void skyfart$restoreCursor(CallbackInfo ci) {
-        if (this.skyfart$hasSaved && NoCursorReset.shouldRestoreCursor()) {
+        this.skyfart$restored = this.skyfart$hasSaved && NoCursorReset.shouldRestoreCursor();
+        if (this.skyfart$restored) {
             this.xpos = this.skyfart$savedX;
             this.ypos = this.skyfart$savedY;
+        }
+    }
+
+    /**
+     * No Cursor Reset: leaving grabbed mode puts the OS cursor back where grabbing started (GLFW restores its saved
+     * position, SDL re-centres it), which undoes vanilla's warp. Warp again afterwards so the visible cursor matches
+     * the restored position.
+     */
+    @Inject(method = "releaseMouse", at = @At("TAIL"))
+    private void skyfart$syncOsCursor(CallbackInfo ci) {
+        if (this.skyfart$restored) {
+            this.skyfart$restored = false;
+            NoCursorReset.warpOsCursor(this.xpos, this.ypos);
         }
     }
 

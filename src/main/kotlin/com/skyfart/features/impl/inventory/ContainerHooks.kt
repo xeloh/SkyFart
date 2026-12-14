@@ -40,7 +40,8 @@ object ContainerHooks {
 
     @JvmStatic
     fun onSlotClicked(screen: AbstractContainerScreen<*>, slot: Slot?, slotId: Int, button: Int, input: ContainerInput): Boolean =
-        ProtectItem.shouldBlockClick(screen, slot, slotId, button, input)
+        SlotBinding.shouldBlockClick(screen, slot, button, input) ||
+            ProtectItem.shouldBlockClick(screen, slot, slotId, button, input)
 
     @JvmStatic
     fun afterContents(screen: AbstractContainerScreen<*>, graphics: GuiGraphicsExtractor, mouseX: Int, mouseY: Int) {
@@ -50,7 +51,7 @@ object ContainerHooks {
         val accessor = screen as AbstractContainerScreenAccessor
         graphics.pose().pushMatrix()
         graphics.pose().translate(accessor.skyfartLeftPos.toFloat(), accessor.skyfartTopPos.toFloat())
-        ProtectItem.drawSlots(screen, graphics)
+        SlotBinding.drawLocks(screen, graphics)
         SlotBinding.draw(screen, graphics, mouseX - accessor.skyfartLeftPos, mouseY - accessor.skyfartTopPos)
         graphics.pose().popMatrix()
         if (screen is ContainerScreen) ContainerValue.draw(screen, graphics)

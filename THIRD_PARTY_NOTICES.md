@@ -86,8 +86,13 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
     - `features/impl/inventory/StorageOverlay.kt` and `StorageCache.kt`: the `/storage` page model
       (Ender Chest pages 1-9, Backpacks 1-18), the menu title patterns, the overview slot layout and its
       locked-page icons, and caching page contents as NBT.
+  - Batch 3 hook points, rewritten in SkyFart's own code: which 26.x methods to hook for Fullbright (raising
+    the lightmap's ambient light in `Lightmap.render`, `mixin/LightmapMixin.java`), the crosshair
+    (`Hud.extractCrosshair`), the fire and water overlays (`ScreenEffectRenderer.submitFire` / `submitWater`),
+    custom FOV (`Camera.calculateFov`) and client particles (`ClientLevel.doAddParticle`).
   - No LayBalt-QOL UI, theme or rendering code is used: the Storage Overlay, Container Value panel and slot
-    markers are drawn by SkyFart. The Unlicense does not require attribution; it is given here as thanks.
+    lock icon, crosshair and HUD elements are drawn by SkyFart. The Unlicense does not require
+    attribution; it is given here as thanks.
 
 ```
 This is free and unencumbered software released into the public domain.
@@ -124,6 +129,10 @@ For more information, please refer to <http://unlicense.org/>
   size and map the mouse into the scaled space). No DulkirMod-Fabric source files are included; SkyFart's
   implementation (`features/impl/inventory/InventoryScale.kt`, `ScreenMixin`, `GuiMixin`, `MouseHandlerMixin`,
   `GuiGraphicsExtractorMixin`) is written for the 26.x GUI pipeline.
+- Also used as ideas only, with no code taken: Cooldown Display (show ability cooldowns as the item's
+  durability bar, by hooking `Item.isBarVisible` / `getBarWidth`; SkyFart reads the cooldown from the item's
+  lore and Hypixel's chat messages instead of DulkirMod's per-item sound table) and hiding large explosion
+  particles and lightning (DulkirMod removes lightning entities; SkyFart only skips drawing them).
 
 ## Patcher
 
@@ -131,6 +140,7 @@ For more information, please refer to <http://unlicense.org/>
 - Licence: CC BY-NC-SA 4.0
 - Use: looked at as the idea behind Replace Roman Numerals. No Patcher code or text is used; SkyFart's
   numeral converter (`utils/RomanNumerals.kt`) is its own implementation.
+  Also the idea behind removing the nausea effect (Overlay Tweaks) and Fullbright; no Patcher code is used for either.
 
 ## Bundled libraries
 

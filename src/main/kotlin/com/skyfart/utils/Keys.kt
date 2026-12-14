@@ -16,6 +16,7 @@ object Keys {
     *///?}
 
     const val F: Int = InputConstants.KEY_F
+    const val K: Int = InputConstants.KEY_K
     const val L: Int = InputConstants.KEY_L
     const val LEFT: Int = InputConstants.KEY_LEFT
     const val RIGHT: Int = InputConstants.KEY_RIGHT

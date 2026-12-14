@@ -12,13 +12,10 @@ import com.skyfart.features.Module
 import com.skyfart.features.impl.inventory.ContainerHooks.hovered
 import com.skyfart.features.impl.inventory.ContainerHooks.matches
 import com.skyfart.features.impl.inventory.ContainerHooks.plainTitle
-import com.skyfart.utils.Color
 import com.skyfart.utils.modMessage
-import com.skyfart.utils.render.hollowFill
 import com.skyfart.utils.skyblock.SkyBlockItem
 import net.fabricmc.fabric.api.client.item.v1.ItemTooltipCallback
 import net.minecraft.ChatFormatting
-import net.minecraft.client.gui.GuiGraphicsExtractor
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen
 import net.minecraft.core.component.DataComponents
 import net.minecraft.network.chat.Component
@@ -49,8 +46,7 @@ object ProtectItem : Module(
         .onPress { toggleHeld() }
     private val protectStarred by BooleanSetting("Protect Starred", false, desc = "Also protects every starred (dungeon upgraded) item.")
     private val protectRecombobulated by BooleanSetting("Protect Recombobulated", false, desc = "Also protects every recombobulated item.")
-    private val slotMarker by BooleanSetting("Slot Marker", true, desc = "Outlines protected items in menus.")
-    private val tooltipLine by BooleanSetting("Tooltip Line", true, desc = "Adds a line to the tooltip of protected items.")
+    private val tooltipLine by BooleanSetting("Tooltip Line", true, desc = "Adds \"Protected by SkyFart\" at the bottom of protected items' tooltips.")
 
     private val file = File(SkyFart.configDir, "protected_items.json")
     private val gson = GsonBuilder().setPrettyPrinting().create()
@@ -61,7 +57,6 @@ object ProtectItem : Module(
     /** Protected stackable item types. */
     val ids: MutableSet<String> = linkedSetOf()
 
-    private val markerColor = Color(255, 255, 255, 0.6f)
     private var lastNotice = 0L
 
     /** Number of clicks or drops blocked since start, read by the self-test. */
@@ -71,7 +66,7 @@ object ProtectItem : Module(
     init {
         load()
         ItemTooltipCallback.EVENT.register { stack, _, _, lines ->
-            if (tooltipLine && isProtected(stack)) lines.add(Component.literal("Protected").withStyle(ChatFormatting.GRAY))
+            if (tooltipLine && isProtected(stack)) lines.add(TOOLTIP_LINE)
         }
     }
 
@@ -184,22 +179,9 @@ object ProtectItem : Module(
         modMessage("§7Stopped §r${stack.hoverName.string}§7 from being $action. §8(protected)")
     }
 
-    // --- rendering
-
-    /** Outlines protected items. The pose is at the container origin. */
-    fun drawSlots(screen: AbstractContainerScreen<*>, graphics: GuiGraphicsExtractor) {
-        if (!enabled || !slotMarker) return
-        for (slot in screen.menu.slots) {
-            if (slot.isActive && isProtected(slot.item)) drawMarker(graphics, slot.x, slot.y)
-        }
-    }
-
-    fun drawMarker(graphics: GuiGraphicsExtractor, x: Int, y: Int) {
-        graphics.hollowFill(x, y, 16, 16, 1, markerColor)
-        graphics.fill(x + 13, y + 1, x + 15, y + 3, 0xFFFFFFFF.toInt())
-    }
-
-    fun showsMarkers(): Boolean = enabled && slotMarker
+    /** The line added to protected items' tooltips: `§7Protected by §fSkyFart`. */
+    val TOOLTIP_LINE: Component = Component.literal("Protected by ").withStyle(ChatFormatting.GRAY)
+        .append(Component.literal("SkyFart").withStyle(ChatFormatting.WHITE))
 
     // --- storage
 

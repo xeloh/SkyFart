@@ -3,6 +3,7 @@ package com.skyfart.mixin;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.skyfart.features.impl.inventory.ProtectItem;
+import com.skyfart.features.impl.inventory.SlotBinding;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import org.spongepowered.asm.mixin.Final;
@@ -16,13 +17,15 @@ public abstract class MinecraftMixin {
     @Shadow @Final public net.minecraft.client.Options options;
 
     /**
-     * Protect Item: the drop key outside of menus. The click is still consumed, so it does not fire later,
+     * Protect Item and Slot Locking: the drop key (and, for locked slots, the swap-offhand key) outside of menus. The click is still consumed, so it does not fire later,
      * but a protected held item is not dropped.
      */
     @WrapOperation(method = "handleKeybinds", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/KeyMapping;consumeClick()Z"))
     private boolean skyfart$protectDrop(KeyMapping mapping, Operation<Boolean> original) {
         boolean clicked = original.call(mapping);
-        if (clicked && mapping == this.options.keyDrop && ProtectItem.blockHeldDrop()) return false;
+        if (!clicked) return false;
+        if (mapping == this.options.keyDrop && (ProtectItem.blockHeldDrop() || SlotBinding.blockHeldDrop())) return false;
+        if (mapping == this.options.keySwapOffhand && SlotBinding.blockOffhandSwap()) return false;
         return clicked;
     }
 }
