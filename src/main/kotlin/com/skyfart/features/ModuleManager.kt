@@ -1,0 +1,116 @@
+package com.skyfart.features
+
+import com.mojang.blaze3d.platform.InputConstants
+import com.skyfart.SkyFart
+import com.skyfart.SkyFart.mc
+import com.skyfart.clickgui.HudManager
+import com.skyfart.clickgui.settings.impl.HUDSetting
+import com.skyfart.clickgui.settings.impl.KeybindSetting
+import com.skyfart.config.ModuleConfig
+import com.skyfart.features.impl.audio.SoundTweaks
+import com.skyfart.features.impl.audio.TestActions
+import com.skyfart.features.impl.chat.ChatFilter
+import com.skyfart.features.impl.chat.ChatTimestamps
+import com.skyfart.features.impl.hud.CoordinatesHud
+import com.skyfart.features.impl.hud.FpsHud
+import com.skyfart.features.impl.inventory.ItemProtection
+import com.skyfart.features.impl.inventory.SlotLocking
+import com.skyfart.features.impl.overlay.TestOverlay
+import com.skyfart.features.impl.render.ClickGUIModule
+import com.skyfart.features.impl.render.TestRender
+import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry
+import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements
+import net.minecraft.client.DeltaTracker
+import net.minecraft.client.gui.GuiGraphicsExtractor
+import net.minecraft.resources.Identifier
+import java.io.File
+
+/**
+ * # Module Manager
+ *
+ * Stores all [Modules][Module] and provides functionality to [HUDs][Module.HUD].
+ *
+ * Ported from Odin (BSD-3-Clause, Copyright (c) 2025, odtheking).
+ */
+object ModuleManager {
+
+    /** All modules, where the key is the module's name in lowercase. */
+    val modules: LinkedHashMap<String, Module> = linkedMapOf()
+
+    /** All modules under their category. */
+    val modulesByCategory: HashMap<Category, ArrayList<Module>> = hashMapOf()
+
+    /** All configurations handled by SkyFart. */
+    val configs: HashSet<ModuleConfig> = hashSetOf()
+
+    val keybindSettingsCache: ArrayList<KeybindSetting> = arrayListOf()
+    val hudSettingsCache: ArrayList<HUDSetting> = arrayListOf()
+
+    private val HUD_LAYER: Identifier = Identifier.fromNamespaceAndPath(SkyFart.MOD_ID, "skyfart_hud")
+
+    /** `config/skyfart/skyfart-config.json` */
+    val mainConfig by lazy { ModuleConfig(File(SkyFart.configDir, "skyfart-config.json")) }
+
+    fun init() {
+        registerModules(
+            mainConfig,
+            // Chat
+            ChatFilter, ChatTimestamps,
+            // Inventory
+            ItemProtection, SlotLocking,
+            // HUD
+            FpsHud, CoordinatesHud,
+            // Render
+            ClickGUIModule, TestRender,
+            // Overlay
+            TestOverlay,
+            // Audio & Misc
+            SoundTweaks, TestActions,
+        )
+
+        HudElementRegistry.attachElementBefore(VanillaHudElements.SLEEP, HUD_LAYER, ::render)
+    }
+
+    /**
+     * Registers modules to the [ModuleManager] and loads their settings from [config].
+     */
+    fun registerModules(config: ModuleConfig, vararg modules: Module) {
+        for (module in modules) {
+            val lowercase = module.name.lowercase()
+            config.modules[lowercase] = module
+            module.config = config
+            this.modules[lowercase] = module
+            this.modulesByCategory.getOrPut(module.category) { arrayListOf() }.add(module)
+
+            module.key?.let { keybind ->
+                val setting = KeybindSetting("Keybind", keybind, "Toggles this module.")
+                setting.onPress = module::onKeybind
+                module.registerSetting(setting)
+            }
+
+            for ((_, setting) in module.settings) {
+                when (setting) {
+                    is KeybindSetting -> keybindSettingsCache.add(setting)
+                    is HUDSetting -> hudSettingsCache.add(setting)
+                }
+            }
+        }
+        configs.add(config)
+        config.load()
+    }
+
+    /** Called from the KeyMapping mixin whenever a key or mouse button is pressed outside a screen. */
+    fun onKeyPressed(key: InputConstants.Key) {
+        if (key == InputConstants.UNKNOWN) return
+        for (setting in keybindSettingsCache) {
+            if (setting.boundKey == key) setting.onPress?.invoke()
+        }
+    }
+
+    fun saveAll() = configs.forEach { it.save() }
+
+    private fun render(graphics: GuiGraphicsExtractor, tickCounter: DeltaTracker) {
+        if (mc.level == null || mc.player == null || mc.gui.screen() == HudManager) return
+        for (setting in hudSettingsCache) if (setting.isEnabled) setting.draw(graphics)
+    }
+}

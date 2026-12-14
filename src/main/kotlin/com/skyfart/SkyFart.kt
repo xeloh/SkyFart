@@ -1,0 +1,81 @@
+package com.skyfart
+
+import com.skyfart.clickgui.ClickGUI
+import com.skyfart.clickgui.ui.Panel
+import com.skyfart.commands.SkyFartCommand
+import com.skyfart.dev.SelfTest
+import com.skyfart.features.Category
+import com.skyfart.features.ModuleManager
+import com.skyfart.features.impl.render.ClickGUIModule
+import com.skyfart.utils.render.CustomRenderPipelines
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import net.fabricmc.api.ClientModInitializer
+import net.fabricmc.fabric.api.client.command.v2.ClientCommandRegistrationCallback
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents
+import net.fabricmc.loader.api.FabricLoader
+import net.minecraft.client.Minecraft
+import net.minecraft.client.gui.screens.Screen
+import org.apache.logging.log4j.LogManager
+import org.apache.logging.log4j.Logger
+import java.io.File
+
+object SkyFart : ClientModInitializer {
+
+    const val MOD_ID = "skyfart"
+    const val MOD_NAME = "SkyFart"
+
+    val logger: Logger = LogManager.getLogger(MOD_NAME)
+
+    @JvmStatic
+    val mc: Minecraft get() = Minecraft.getInstance()
+
+    val scope = CoroutineScope(SupervisorJob())
+    val ioDispatcher: CoroutineDispatcher = Dispatchers.IO.limitedParallelism(1)
+
+    /** `config/skyfart/` */
+    val configDir: File by lazy {
+        FabricLoader.getInstance().configDir.resolve(MOD_ID).toFile().also { dir ->
+            if (dir.isFile) dir.delete()
+            dir.mkdirs()
+        }
+    }
+
+    val version: String by lazy {
+        FabricLoader.getInstance().getModContainer(MOD_ID).map { it.metadata.version.friendlyString }.orElse("dev")
+    }
+
+    val clickGUI: ClickGUI by lazy {
+        ClickGUI(Category.categories.values.mapNotNull { category ->
+            val modules = ModuleManager.mainConfig.modules.values.filter { it.category == category }.ifEmpty { return@mapNotNull null }
+            val data = ClickGUIModule.panelSetting.getOrPut(category.name) { ClickGUIModule.PanelData(category.x, category.y) }
+            Panel(category, modules, data)
+        })
+    }
+
+    /** Screen to open on the next client tick (commands run while the chat screen is still closing). */
+    private var pendingScreen: Screen? = null
+
+    fun openScreen(screen: Screen) {
+        pendingScreen = screen
+    }
+
+    override fun onInitializeClient() {
+        CustomRenderPipelines.init()
+        ModuleManager.init()
+        SelfTest.init()
+
+        ClientCommandRegistrationCallback.EVENT.register { dispatcher, _ -> SkyFartCommand.register(dispatcher) }
+
+        ClientTickEvents.END_CLIENT_TICK.register { client ->
+            pendingScreen?.let {
+                pendingScreen = null
+                client.setScreenAndShow(it)
+            }
+        }
+
+        logger.info("$MOD_NAME $version initialized with ${ModuleManager.modules.size} modules")
+    }
+}
