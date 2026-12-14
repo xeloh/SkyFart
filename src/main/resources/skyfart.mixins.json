@@ -7,6 +7,18 @@
     "defaultRequire": 1
   },
   "client": [
-    "KeyMappingMixin"
+    "AbstractContainerScreenAccessor",
+    "AbstractContainerScreenMixin",
+    "AbstractRecipeBookScreenMixin",
+    "ChatComponentAccessor",
+    "ChatComponentMixin",
+    "ChatScreenMixin",
+    "GuiGraphicsExtractorMixin",
+    "GuiMixin",
+    "HudMixin",
+    "KeyMappingMixin",
+    "MouseHandlerAccessor",
+    "MouseHandlerMixin",
+    "ScreenMixin"
   ]
 }

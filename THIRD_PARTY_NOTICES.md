@@ -27,6 +27,8 @@ This file is also shipped inside the mod jar as `THIRD_PARTY_NOTICES_SkyFart.md`
   - `utils/render/RoundedRect.kt`, `RoundedRectRenderer.kt`, `CustomRenderPipelines.kt`, `Scissor.kt`,
     `DrawUtils.kt` — the SDF rounded-rectangle GUI renderer.
   - `mixin/KeyMappingMixin.java` — key press hook for module keybinds.
+  - `features/impl/inventory/NoCursorReset.kt` and the No Cursor Reset hooks in
+    `mixin/MouseHandlerMixin.java` (`src/main/java/com/skyfart`) — Odin's No Cursor Reset module and mouse mixin.
   - Assets: `assets/skyfart/textures/chevron.png`, `huegradient.png`, `movementicon.png`, and the
     `round_rect` shaders under `src/versioned/26.3/assets/skyfart/shaders` (the 26.2 copies are
     rewritten for 26.2's shader dialect).
@@ -67,7 +69,8 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 - Project: [LayBalt/LayBalt-QOL](https://github.com/LayBalt/LayBalt-QOL)
 - Licence: The Unlicense (public domain dedication, full text below)
 - Use: reference for the Gradle build setup for Minecraft 26.2 (Fabric Loom, Fabric Language Kotlin,
-  Java 25 toolchain). No LayBalt-QOL UI, theme or rendering code is used. The Unlicense does not
+  Java 25 toolchain), and for which Minecraft 26.2 methods the Batch 1 mixins hook (recipe book button,
+  held item name, mouse release, tooltip drawing). No LayBalt-QOL UI, theme or rendering code is used. The Unlicense does not
   require attribution; it is given here as thanks.
 
 ```
@@ -96,6 +99,15 @@ OTHER DEALINGS IN THE SOFTWARE.
 
 For more information, please refer to <http://unlicense.org/>
 ```
+
+## DulkirMod-Fabric
+
+- Project: [inglettronald/DulkirMod-Fabric](https://github.com/inglettronald/DulkirMod-Fabric)
+- Licence: Mozilla Public License 2.0
+- Use: idea and approach for Inventory Scale (scale container screens on their own, shrink their layout
+  size and map the mouse into the scaled space). No DulkirMod-Fabric source files are included; SkyFart's
+  implementation (`features/impl/inventory/InventoryScale.kt`, `ScreenMixin`, `GuiMixin`, `MouseHandlerMixin`,
+  `GuiGraphicsExtractorMixin`) is written for the 26.x GUI pipeline.
 
 ## Bundled libraries
 

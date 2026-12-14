@@ -9,12 +9,18 @@ import com.skyfart.clickgui.settings.impl.KeybindSetting
 import com.skyfart.config.ModuleConfig
 import com.skyfart.features.impl.audio.SoundTweaks
 import com.skyfart.features.impl.audio.TestActions
-import com.skyfart.features.impl.chat.ChatFilter
-import com.skyfart.features.impl.chat.ChatTimestamps
+import com.skyfart.features.impl.chat.ChatMacros
+import com.skyfart.features.impl.chat.CommandAliases
+import com.skyfart.features.impl.chat.CompactChat
+import com.skyfart.features.impl.chat.CopyChat
+import com.skyfart.features.impl.chat.TransparentChat
 import com.skyfart.features.impl.hud.CoordinatesHud
 import com.skyfart.features.impl.hud.FpsHud
-import com.skyfart.features.impl.inventory.ItemProtection
-import com.skyfart.features.impl.inventory.SlotLocking
+import com.skyfart.features.impl.inventory.ContainerBackground
+import com.skyfart.features.impl.inventory.InventoryScale
+import com.skyfart.features.impl.inventory.NoCursorReset
+import com.skyfart.features.impl.inventory.ScrollableTooltips
+import com.skyfart.features.impl.inventory.Tweaker
 import com.skyfart.features.impl.overlay.TestOverlay
 import com.skyfart.features.impl.render.ClickGUIModule
 import com.skyfart.features.impl.render.TestRender
@@ -55,9 +61,9 @@ object ModuleManager {
         registerModules(
             mainConfig,
             // Chat
-            ChatFilter, ChatTimestamps,
+            CompactChat, CopyChat, TransparentChat, ChatMacros, CommandAliases,
             // Inventory
-            ItemProtection, SlotLocking,
+            ScrollableTooltips, InventoryScale, ContainerBackground, NoCursorReset, Tweaker,
             // HUD
             FpsHud, CoordinatesHud,
             // Render
