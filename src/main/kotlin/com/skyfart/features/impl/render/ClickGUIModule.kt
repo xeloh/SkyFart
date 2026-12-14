@@ -31,11 +31,11 @@ object ClickGUIModule : Module(
     val favoriteColors by MapSetting("Favorite Colors", mutableMapOf<Int, Color>())
 
     override fun onKeybind() {
-        mc.setScreenAndShow(SkyFart.clickGUI)
+        SkyFart.openClickGui()
     }
 
     override fun onEnable() {
-        mc.setScreenAndShow(SkyFart.clickGUI)
+        SkyFart.openClickGui()
         super.onEnable()
         toggle()
     }

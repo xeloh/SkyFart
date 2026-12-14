@@ -62,6 +62,17 @@ object SoundMixerScreen : SkyFartScreen(Component.literal("Sound Mixer")) {
     /** Every sound id, loaded once the menu opens (resource packs and servers can add sounds). */
     private var allSounds: List<String> = emptyList()
 
+    /** Readable name of every sound id. */
+    private var names: Map<String, String> = emptyMap()
+
+    private class Lists(val recent: List<String>, val changed: List<String>)
+
+    private var lists by mutableStateOf(Lists(emptyList(), emptyList()))
+
+    private fun takeSnapshot() {
+        lists = Lists(SoundMixer.recent.take(20), SoundMixer.entries.keys.sortedBy { SoundMixer.displayName(it) })
+    }
+
     fun open() = SkyFart.openScreen(this)
 
     private fun panelHeight() = (ui.height - 40).coerceIn(140, 380)
@@ -81,21 +92,28 @@ object SoundMixerScreen : SkyFartScreen(Component.literal("Sound Mixer")) {
                 }.size(WIDTH, SEARCH).background(0f) { GuiTheme.background.rgba }
 
                 ScrollColumn(WIDTH, { panelHeight() - HEADER - SEARCH - FOOTER }) {
-                    val query = watch { search.trim().lowercase() }
+                    // The lists are snapshots: sounds playing in the world or a slider being dragged never reorder
+                    // rows. They change only when the menu opens, on Refresh, or when the search changes.
+                    val query = search.trim().lowercase()
+                    val snapshot = lists
                     if (query.isEmpty()) {
-                        val recent = watch { SoundMixer.recent.take(20) }
-                        val changed = watch { SoundMixer.entries.keys.toList() }
-                        Group("Recently Played", recent, "Sounds you hear show up here.")
-                        Group("Changed (${changed.size})", changed, "Sounds you turn down or off show up here.")
+                        Group("Recently Played", snapshot.recent, "Sounds you hear show up here (press Refresh).")
+                        Group("Changed (${snapshot.changed.size})", snapshot.changed, "Sounds you turn down or off show up here.")
                     } else {
-                        val matches = allSounds.filter { query in it }
+                        val matches = remember(query, snapshot) {
+                            allSounds.filter { query in it || query in names.getValue(it).lowercase() }
+                        }
                         val title = if (matches.size > MAX_RESULTS) "Results (first $MAX_RESULTS of ${matches.size})" else "Results (${matches.size})"
                         Group(title, matches.take(MAX_RESULTS), "No sound matches \"$query\".")
                     }
                 }.background(0f) { GuiTheme.background.rgba }
 
                 Box {
-                    Button("Reset All", 70, 18) { SoundMixer.resetAll() }.at(WIDTH - PAD - 70, 3)
+                    Button("Refresh", 60, 18) { takeSnapshot() }.at(WIDTH - PAD - 70 - 6 - 60, 3)
+                    Button("Reset All", 70, 18) {
+                        SoundMixer.resetAll()
+                        takeSnapshot()
+                    }.at(WIDTH - PAD - 70, 3)
                 }
                     .size(WIDTH, FOOTER)
                     .drawBehind { graphics ->
@@ -125,7 +143,8 @@ object SoundMixerScreen : SkyFartScreen(Component.literal("Sound Mixer")) {
         val hover = rememberHover()
         val volume = watch { SoundMixer.entry(id).volume }
         val on = watch { !SoundMixer.entry(id).muted }
-        val label = id.removePrefix("minecraft:")
+        val label = names[id] ?: SoundMixer.displayName(id)
+        val rawId = id.removePrefix("minecraft:")
         val switchX = WIDTH - PAD - SWITCH_WIDTH
         val percentWidth = mc.font.width("100%")
         val sliderX = switchX - 8 - percentWidth - 6 - SLIDER
@@ -144,6 +163,12 @@ object SoundMixerScreen : SkyFartScreen(Component.literal("Sound Mixer")) {
                 if (changed) graphics.fill(x + 2, y + 4, x + 2 + GuiTheme.ACCENT_BAR, bottom - 4, GuiTheme.accent.rgba)
                 val shown = if (mc.font.width(label) <= textWidth) label else mc.font.plainSubstrByWidth(label, textWidth - mc.font.width("…")) + "…"
                 graphics.textMiddle(shown, x + PAD + 4, y, bottom, if (on) Colors.WHITE.rgba else GuiTheme.disabledText.rgba)
+                // The raw id, dimmed, in whatever room the name leaves.
+                val idSpace = textWidth - mc.font.width(shown) - 6
+                if (idSpace > 24) {
+                    val idText = if (mc.font.width(rawId) <= idSpace) rawId else mc.font.plainSubstrByWidth(rawId, idSpace - mc.font.width("…")) + "…"
+                    graphics.textMiddle("§8$idText", x + PAD + 4 + mc.font.width(shown) + 6, y, bottom, GuiTheme.disabledText.rgba)
+                }
                 val percent = if (on) "$volume%" else "off"
                 graphics.textMiddle(percent, x + switchX - 8 - mc.font.width(percent), y, bottom, if (on) Colors.WHITE.rgba else GuiTheme.disabledText.rgba)
             }
@@ -156,7 +181,10 @@ object SoundMixerScreen : SkyFartScreen(Component.literal("Sound Mixer")) {
 
     override fun init() {
         super.init()
-        allSounds = mc.soundManager.availableSounds.map { it.toString() }.sorted()
+        allSounds = mc.soundManager.availableSounds.map { it.toString() }
+        names = allSounds.associateWith { SoundMixer.displayName(it) }
+        allSounds = allSounds.sortedBy { names.getValue(it) }
+        takeSnapshot()
         ui.scale = ClickGUIModule.clickGuiScale / mc.window.guiScale
         ui.focus(searchFocus)
     }

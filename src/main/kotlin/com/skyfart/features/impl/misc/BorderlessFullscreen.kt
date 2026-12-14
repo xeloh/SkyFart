@@ -15,7 +15,7 @@ import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents
 object BorderlessFullscreen : Module(
     name = "Borderless Fullscreen",
     category = Category.AUDIO_MISC,
-    description = "Fullscreen as a borderless window, so Alt-Tab does not minimize the game.",
+    description = "Fullscreen as a borderless window, so Alt-Tab does not minimize the game. Works best with Video Settings → Exclusive Fullscreen: Off (borderless).",
 ) {
     private var applied = false
 

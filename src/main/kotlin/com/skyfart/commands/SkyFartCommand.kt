@@ -79,7 +79,7 @@ object SkyFartCommand {
     private fun build(name: String): LiteralArgumentBuilder<FabricClientCommandSource> =
         literal(name)
             .executes {
-                SkyFart.openScreen(SkyFart.clickGUI)
+                SkyFart.openClickGui()
                 1
             }
             .then(argument("arguments", StringArgumentType.greedyString())
@@ -154,7 +154,7 @@ object SkyFartCommand {
         } catch (error: SyntaxError) {
             return usage(head, error.message)
         }
-        if (tokens.isEmpty()) return SkyFart.openScreen(SkyFart.clickGUI)
+        if (tokens.isEmpty()) return SkyFart.openClickGui()
         val command = tokens[0].text.lowercase()
         val args = tokens.drop(1)
         fun rest(from: Int): String = input.substring(args[from].start).trim()

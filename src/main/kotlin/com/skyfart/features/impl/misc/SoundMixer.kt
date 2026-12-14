@@ -5,11 +5,8 @@ import com.google.gson.JsonObject
 import com.mojang.blaze3d.platform.InputConstants
 import com.skyfart.SkyFart
 import com.skyfart.SkyFart.mc
-import com.skyfart.clickgui.settings.RenderableSetting.Companion.withDependency
 import com.skyfart.clickgui.settings.impl.ActionSetting
-import com.skyfart.clickgui.settings.impl.BooleanSetting
 import com.skyfart.clickgui.settings.impl.KeybindSetting
-import com.skyfart.clickgui.settings.impl.NumberSetting
 import com.skyfart.features.Category
 import com.skyfart.features.Module
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents
@@ -19,20 +16,17 @@ import java.io.File
 
 /**
  * Sound Mixer: a volume (0-100 %) and a mute switch for every single sound, set in a searchable menu
- * (`/sf sounds`), saved in `config/skyfart/sound_mixer.json`. Unfocused Sounds turns the game down while its
- * window is in the background. Hook: `SoundEngineMixin` (the volume a sound starts with and keeps while playing).
+ * (`/sf sounds`), saved in `config/skyfart/sound_mixer.json`. The volume hook also applies Mute Game Audio on Alt
+ * Tab ([MuteOnAltTab]). Hook: `SoundEngineMixin` (the volume a sound starts with and keeps while playing).
  * Written for SkyFart.
  */
 object SoundMixer : Module(
     name = "Sound Mixer",
     category = Category.AUDIO_MISC,
-    description = "Volume and mute for each sound (/sf sounds), and a lower volume in the background.",
+    description = "Volume and mute for each sound, in a searchable menu (/sf sounds).",
 ) {
     private val openMenu by ActionSetting("Open Mixer", desc = "Opens the Sound Mixer (also /sf sounds).") { SoundMixerScreen.open() }
     private val menuKey = +KeybindSetting("Mixer Key", InputConstants.UNKNOWN, "Opens the Sound Mixer.").onPress { SoundMixerScreen.open() }
-    private val unfocused by BooleanSetting("Unfocused Sounds", false, desc = "Changes the game's volume while its window is in the background.")
-    private val unfocusedVolume by NumberSetting("Unfocused Volume", 25, 0..100, 5, desc = "Game volume while the window is in the background.", unit = "%")
-        .withDependency { unfocused }
 
     class Entry(var volume: Int = 100, var muted: Boolean = false) {
         val isDefault get() = volume == 100 && !muted
@@ -52,8 +46,8 @@ object SoundMixer : Module(
     init {
         load()
         ClientTickEvents.END_CLIENT_TICK.register {
-            // Sounds already playing take a new volume when focus or the background volume changes.
-            val key = "$enabled|$unfocused|$unfocusedVolume|${mc.isWindowActive}"
+            // Sounds already playing take a new volume when the mixer, focus or the background volume changes.
+            val key = "$enabled|${MuteOnAltTab.stateKey()}"
             if (key != appliedKey) {
                 appliedKey = key
                 refresh()
@@ -88,13 +82,21 @@ object SoundMixer : Module(
         if (mc.level != null || mc.gui.screen() != null) mc.soundManager.refreshCategoryVolume(SoundSource.MASTER)
     }
 
+    private val CATEGORIES = setOf("entity", "block", "item", "ambient", "music", "music_disc", "ui", "weather", "event", "enchant", "particle")
+
+    /** A readable name for a sound id: `minecraft:entity.ender_dragon.hurt` becomes `Ender Dragon Hurt`. */
+    fun displayName(id: String): String {
+        val parts = id.substringAfter(':').split('.').toMutableList()
+        if (parts.size > 1 && parts[0] in CATEGORIES) parts.removeAt(0)
+        return parts.flatMap { it.split('_', '/') }.filter { it.isNotEmpty() }
+            .joinToString(" ") { word -> word.replaceFirstChar { it.uppercaseChar() } }
+    }
+
     /** Mixer volume for [instance], applied on top of vanilla's [volume]. */
     @JvmStatic
     fun volume(instance: SoundInstance, volume: Float): Float {
-        if (!enabled) return volume
-        var result = volume
-        entries[instance.identifier.toString()]?.let { result *= if (it.muted) 0f else it.volume / 100f }
-        if (unfocused && !mc.isWindowActive) result *= unfocusedVolume / 100f
+        var result = volume * MuteOnAltTab.factor()
+        if (enabled) entries[instance.identifier.toString()]?.let { result *= if (it.muted) 0f else it.volume / 100f }
         return result
     }
 

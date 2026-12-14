@@ -17,6 +17,7 @@ import com.skyfart.features.impl.hud.TpsHud
 import com.skyfart.features.impl.misc.AutoSprint
 import com.skyfart.features.impl.misc.BorderlessFullscreen
 import com.skyfart.features.impl.misc.SoundMixer
+import com.skyfart.features.impl.misc.MuteOnAltTab
 import com.skyfart.features.impl.overlay.HideHunger
 import com.skyfart.features.impl.overlay.OverlayTweaks
 import com.skyfart.features.impl.render.CustomFov
@@ -27,7 +28,6 @@ import com.skyfart.features.impl.render.EtherwarpDisplay
 import com.skyfart.features.impl.render.SlayerHelper
 import com.skyfart.features.impl.render.Fullbright
 import com.skyfart.features.impl.render.ItemAnimations
-import com.skyfart.features.impl.render.PlayerSize
 import com.skyfart.features.impl.render.LavaToWater
 import com.skyfart.features.impl.render.HidePlayers
 import com.skyfart.features.impl.render.HitParticles
@@ -100,12 +100,12 @@ object ModuleManager {
             FpsHud, CoordinatesHud, TpsHud, PingHud, KickTimer, CooldownDisplay, CustomCrosshair,
             // Render
             ClickGUIModule, Fullbright, CustomFov, HideWorldEffects, ItemAnimations, BlockOutline,
-            EtherwarpDisplay, SlayerHelper, BlazeSlayer, DamageSplash, PlayerSize, LavaToWater, HidePlayers,
+            EtherwarpDisplay, SlayerHelper, BlazeSlayer, DamageSplash, LavaToWater, HidePlayers,
             HitParticles, HideMobNametags, NoDeathAnimation, CleanProjectiles, NoGlintSkulls, CleanView,
             // Overlay
             HideHunger, OverlayTweaks,
             // Audio & Misc
-            AutoSprint, SoundMixer, BorderlessFullscreen,
+            AutoSprint, SoundMixer, MuteOnAltTab, BorderlessFullscreen,
         )
 
         HudElementRegistry.attachElementBefore(VanillaHudElements.SLEEP, HUD_LAYER, ::render)

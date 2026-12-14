@@ -19,6 +19,7 @@
     "ClientLevelMixin",
     "ClientPacketListenerMixin",
     "ContainerScreenMixin",
+    "CritParticleMixin",
     "CustomHeadLayerMixin",
     "EffectsInInventoryMixin",
     "EntityRenderDispatcherMixin",

@@ -67,6 +67,15 @@ object SkyFart : ClientModInitializer {
         pendingScreen = screen
     }
 
+    /** Opens the ClickGUI, only while on Hypixel SkyBlock. */
+    fun openClickGui() {
+        if (!com.skyfart.utils.skyblock.SkyBlockLocation.inSkyBlock) {
+            com.skyfart.utils.modMessage("§f[SkyFart] §7You must be in Hypixel SkyBlock to open the menu.", prefix = "")
+            return
+        }
+        openScreen(clickGUI)
+    }
+
     override fun onInitializeClient() {
         CustomRenderPipelines.init()
         WorldRenderer.init()

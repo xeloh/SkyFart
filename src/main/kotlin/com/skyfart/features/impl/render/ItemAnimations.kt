@@ -32,7 +32,10 @@ import java.util.Base64
 import kotlin.math.roundToInt
 
 /**
- * Moves, rotates and scales the first-person held item, changes the swing speed, and has classic (1.7-style) options:
+ * Animations & Size: one module for Item Animations (below) and Player Size (`PlayerSize`), each with its own
+ * switch, both edited in the two-tab menu (`/sf animations`).
+ *
+ * Item Animations moves, rotates and scales the first-person held item, changes the swing speed, and has classic (1.7-style) options:
  * no re-equip dip, no drink/eat rotation and a sword block pose while the use key is held. Settings can be saved as
  * named presets and shared as clipboard strings with `/animations`.
  *
@@ -42,12 +45,15 @@ import kotlin.math.roundToInt
  * Hooks: `HeldItemRendererMixin`, `HeldItemTickMixin`, `LivingEntityMixin`.
  */
 object ItemAnimations : Module(
-    name = "Item Animations",
+    name = "Animations & Size",
     category = Category.RENDER,
-    description = "Held item position, rotation, scale and swing speed, with classic animations. /animations for presets.",
+    description = "Held item animations and player model size, edited in /sf animations.",
 ) {
     private val openMenu by ActionSetting("Open Menu", desc = "Opens the Animations & Size menu (also /sf animations or /animations).") { AnimationsScreen.open(AnimationsScreen.Tab.ITEM_ANIMATIONS) }
     private val menuKey = +KeybindSetting("Menu Key", InputConstants.UNKNOWN, "Opens the Animations & Size menu.").onPress { AnimationsScreen.open(AnimationsScreen.Tab.ITEM_ANIMATIONS) }
+
+    /** The Item Animations part; Player Size has its own switch. */
+    var itemAnimations: Boolean by BooleanSetting("Item Animations", true, desc = "Turns the held item animations on or off.")
 
     private var offsetX: Float by NumberSetting("X Offset", 0f, -1.5..1.5, 0.01, desc = "Moves the item right (+) or left (-). Mirrored for the off hand.")
     private var offsetY: Float by NumberSetting("Y Offset", 0f, -1.5..1.5, 0.01, desc = "Moves the item up (+) or down (-).")
@@ -63,6 +69,7 @@ object ItemAnimations : Module(
     private var noDrinkRotation: Boolean by BooleanSetting("No Drink Rotation", false, desc = "Keeps food and potions in place while using them instead of turning them to your mouth.")
     private var blockAnimation: Boolean by BooleanSetting("1.7 Sword Block", false, desc = "1.7-style sword block pose while the use key is held with a sword.")
     private var offHand: Boolean by BooleanSetting("Apply to Off Hand", true, desc = "Also moves the off-hand item, mirrored.")
+    private var ignoreHaste: Boolean by BooleanSetting("Ignore Haste", false, desc = "Your swing speed ignores Haste and Mining Fatigue, so it stays the same with any potion or beacon effect.")
 
     private val resetAction by ActionSetting("Reset", desc = "Resets every animation setting to vanilla.") { applyValues(Values()) }
     private val exportAction by ActionSetting("Export to Clipboard", desc = "Copies these settings as a string (also /animations export).") { export() }
@@ -95,11 +102,20 @@ object ItemAnimations : Module(
 
     /** Setting names edited in the menu instead of the ClickGUI. */
     val POSITION_SETTINGS = listOf("X Offset", "Y Offset", "Z Offset", "X Rotation", "Y Rotation", "Z Rotation", "X Scale", "Y Scale", "Z Scale")
-    val OPTION_SETTINGS = listOf("Swing Speed", "No Re-equip", "No Drink Rotation", "1.7 Sword Block", "Apply to Off Hand")
+    val OPTION_SETTINGS = listOf("Swing Speed", "No Re-equip", "No Drink Rotation", "1.7 Sword Block", "Ignore Haste", "Apply to Off Hand")
 
     init {
+        for (setting in PlayerSize.settings) registerSetting(setting)
         loadSaved()
-        hideMenuSettings(this, POSITION_SETTINGS + OPTION_SETTINGS + listOf("Reset", "Export to Clipboard", "Import from Clipboard"))
+        hideMenuSettings(this, listOf("Item Animations") + POSITION_SETTINGS + OPTION_SETTINGS + listOf("Reset", "Export to Clipboard", "Import from Clipboard") + PlayerSize.MENU_SETTINGS)
+    }
+
+    private val active get() = enabled && itemAnimations
+
+    /** Turns the module and its Item Animations part on (applying a preset does this). */
+    fun turnOn() {
+        if (!enabled) toggle()
+        itemAnimations = true
     }
 
     fun current() = Values(
@@ -120,27 +136,51 @@ object ItemAnimations : Module(
 
     // --- presets
 
-    fun preset(name: String): Values? = saved[name.lowercase()] ?: builtIn[name.lowercase()]
+    /** Built-in presets the player deleted; [restoreDefaults] brings them back. */
+    val hiddenBuiltIns: LinkedHashSet<String> = linkedSetOf()
+
+    /** The built-in presets still in the list. */
+    val visibleBuiltIns: Map<String, Values> get() = builtIn.filterKeys { it !in hiddenBuiltIns }
+
+    fun preset(name: String): Values? = saved[name.lowercase()] ?: visibleBuiltIns[name.lowercase()]
 
     fun save(name: String) {
         saved[name.lowercase()] = current()
         writeSaved()
     }
 
-    fun delete(name: String): Boolean = (saved.remove(name.lowercase()) != null).also { if (it) writeSaved() }
+    /** Deletes a saved preset, or removes a built-in one from the list. */
+    fun delete(name: String): Boolean {
+        val key = name.lowercase()
+        val removed = saved.remove(key) != null || (key in builtIn && hiddenBuiltIns.add(key))
+        if (removed) writeSaved()
+        return removed
+    }
+
+    fun restoreDefaults() {
+        hiddenBuiltIns.clear()
+        writeSaved()
+    }
+
+    private const val HIDDEN_KEY = "_deletedDefaults"
 
     private fun loadSaved() {
         if (!presetsFile.exists()) return
         runCatching {
             val json = JsonParser.parseString(presetsFile.readText()).asJsonObject
-            for ((name, value) in json.entrySet()) saved[name.lowercase()] = gson.fromJson(value, Values::class.java)
+            for ((name, value) in json.entrySet()) {
+                if (name == HIDDEN_KEY) value.asJsonArray.forEach { hiddenBuiltIns += it.asString.lowercase() }
+                else saved[name.lowercase()] = gson.fromJson(value, Values::class.java)
+            }
         }.onFailure { SkyFart.logger.error("Failed to read ${presetsFile.name}", it) }
     }
 
     private fun writeSaved() {
         runCatching {
             presetsFile.parentFile.mkdirs()
-            presetsFile.writeText(gson.toJson(saved))
+            val json = gson.toJsonTree(saved).asJsonObject
+            if (hiddenBuiltIns.isNotEmpty()) json.add(HIDDEN_KEY, gson.toJsonTree(hiddenBuiltIns.toList()))
+            presetsFile.writeText(gson.toJson(json))
         }.onFailure { SkyFart.logger.error("Failed to write ${presetsFile.name}", it) }
     }
 
@@ -192,26 +232,31 @@ object ItemAnimations : Module(
 
     /** The equip dip ("inverse arm height"): 0 keeps the item fully raised. */
     @JvmStatic
-    fun armHeight(vanilla: Float): Float = if (enabled && noReequip) 0f else vanilla
+    fun armHeight(vanilla: Float): Float = if (active && noReequip) 0f else vanilla
 
     /** The attack-strength dip the renderer eases toward each tick: 1 means none. */
     @JvmStatic
-    fun swapScale(vanilla: Float): Float = if (enabled && noReequip) 1f else vanilla
+    fun swapScale(vanilla: Float): Float = if (active && noReequip) 1f else vanilla
 
     @JvmStatic
-    fun noDrinkRotation(): Boolean = enabled && noDrinkRotation
+    fun noDrinkRotation(): Boolean = active && noDrinkRotation
 
-    /** Swing duration in ticks for [entity]; only the local player's swing changes. */
+    /**
+     * Swing duration in ticks for [entity]; only the local player's swing changes. [base] is the item's own
+     * duration before Haste and Mining Fatigue, used instead of [vanilla] with Ignore Haste.
+     */
     @JvmStatic
-    fun swingDuration(entity: LivingEntity, vanilla: Int): Int {
-        if (!enabled || swingSpeed == 1f || entity !== mc.player) return vanilla
-        return (vanilla / swingSpeed).roundToInt().coerceAtLeast(1)
+    fun swingDuration(entity: LivingEntity, vanilla: Int, base: Int): Int {
+        if (!active || entity !== mc.player) return vanilla
+        val duration = if (ignoreHaste) base else vanilla
+        if (swingSpeed == 1f) return duration
+        return (duration / swingSpeed).roundToInt().coerceAtLeast(1)
     }
 
     /** Applied right after vanilla places the arm, before the swing: moves and turns the item. */
     @JvmStatic
     fun transform(poseStack: PoseStack, arm: HumanoidArm) {
-        if (!enabled) return
+        if (!active) return
         val player = mc.player ?: return
         val mainArm = arm == player.mainArm
         if (!mainArm && !offHand) return
@@ -234,7 +279,7 @@ object ItemAnimations : Module(
     /** Applied right before the item is drawn, after the swing: resizes the item around its own origin. */
     @JvmStatic
     fun scaleItem(poseStack: PoseStack, mainHand: Boolean) {
-        if (!enabled || (!mainHand && !offHand)) return
+        if (!active || (!mainHand && !offHand)) return
         if (scaleX != 1f || scaleY != 1f || scaleZ != 1f) poseStack.scale(scaleX, scaleY, scaleZ)
     }
 

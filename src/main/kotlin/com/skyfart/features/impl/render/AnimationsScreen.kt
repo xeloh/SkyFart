@@ -77,7 +77,7 @@ object AnimationsScreen : SkyFartScreen(Component.literal("Animations & Size")) 
                 }.background(0f) { GuiTheme.background.rgba }
 
                 val current = watch { tab }
-                ModuleRow(if (current == Tab.ITEM_ANIMATIONS) ItemAnimations else PlayerSize)
+                PartRow(current)
 
                 ScrollColumn(WIDTH, { panelHeight() - HEADER - TABS - MODULE_ROW - FOOTER }) {
                     Row(PAD) {
@@ -98,11 +98,11 @@ object AnimationsScreen : SkyFartScreen(Component.literal("Animations & Size")) 
                         } else {
                             Column {
                                 Label("Size")
-                                Settings(PlayerSize, PlayerSize.MENU_SETTINGS.subList(0, 5))
+                                Settings(ItemAnimations, PlayerSize.MENU_SETTINGS.subList(1, 6))
                             }
                             Column {
                                 Label("Who")
-                                Settings(PlayerSize, PlayerSize.MENU_SETTINGS.subList(5, 7))
+                                Settings(ItemAnimations, PlayerSize.MENU_SETTINGS.subList(6, 8))
                             }
                         }
                     }.offset({ PAD })
@@ -134,18 +134,35 @@ object AnimationsScreen : SkyFartScreen(Component.literal("Animations & Size")) 
             }
     }
 
+    private fun partOn(part: Tab) = if (part == Tab.ITEM_ANIMATIONS) ItemAnimations.itemAnimations else PlayerSize.partOn
+
+    private fun setPart(part: Tab, value: Boolean) {
+        if (part == Tab.ITEM_ANIMATIONS) ItemAnimations.itemAnimations = value else PlayerSize.partOn = value
+    }
+
+    /** The tab's own switch; turning a part on also turns the Animations & Size module on. */
     @Composable
-    private fun ModuleRow(module: Module) {
-        val on = watch { module.enabled }
+    private fun PartRow(part: Tab) {
+        val on = watch { ItemAnimations.enabled && partOn(part) }
         Box {
-            Switch(on) { module.toggle() }.at(WIDTH - PAD - 24, (MODULE_ROW - SWITCH_HEIGHT) / 2)
+            Switch(on) {
+                if (on) setPart(part, false)
+                else {
+                    setPart(part, true)
+                    if (!ItemAnimations.enabled) ItemAnimations.toggle()
+                }
+            }.at(WIDTH - PAD - 24, (MODULE_ROW - SWITCH_HEIGHT) / 2)
         }
             .size(WIDTH, MODULE_ROW)
             .background(0f) { GuiTheme.background.rgba }
             .drawBehind { graphics ->
                 if (on) graphics.fill(x + 2, y + 5, x + 2 + GuiTheme.ACCENT_BAR, bottom - 5, GuiTheme.accent.rgba)
-                graphics.textMiddle(module.name, x + PAD + 4, y, bottom, if (on) Colors.WHITE.rgba else GuiTheme.disabledText.rgba)
-                val note = if (on) "§7on" else "§8off: settings are kept"
+                graphics.textMiddle(part.title, x + PAD + 4, y, bottom, if (on) Colors.WHITE.rgba else GuiTheme.disabledText.rgba)
+                val note = when {
+                    on -> "§7on"
+                    !ItemAnimations.enabled -> "§8module off: settings are kept"
+                    else -> "§8off: settings are kept"
+                }
                 graphics.textMiddle(note, right - PAD - 30 - mc.font.width(note), y, bottom, GuiTheme.disabledText.rgba)
             }
     }
@@ -173,17 +190,23 @@ object AnimationsScreen : SkyFartScreen(Component.literal("Animations & Size")) 
     @Composable
     private fun Presets() {
         Label("Presets")
-        val saved = watch { ItemAnimations.saved.keys.toList() }
-        for (name in ItemAnimations.builtIn.keys + saved) key(name) {
-            val custom = name in saved
+        val names = watch { (ItemAnimations.visibleBuiltIns.keys + ItemAnimations.saved.keys).toList() }
+        val deleted = watch { ItemAnimations.hiddenBuiltIns.size }
+        for (name in names) key(name) {
             Box {
-                Button(name, if (custom) COLUMN - PRESET - 4 else COLUMN, PRESET - 2) { apply(name) }.at(0, 1)
-                if (custom) Button("×", PRESET - 2, PRESET - 2) {
+                Button(name, COLUMN - PRESET - 4, PRESET - 2) { apply(name) }.at(0, 1)
+                Button("×", PRESET - 2, PRESET - 2) {
                     ItemAnimations.delete(name)
                     modMessage("§7Deleted preset §f$name§7.")
                 }.at(COLUMN - PRESET + 2, 1)
             }.size(COLUMN, PRESET)
         }
+        if (deleted > 0) Box {
+            Button("Restore Defaults ($deleted)", COLUMN, PRESET - 2) {
+                ItemAnimations.restoreDefaults()
+                modMessage("§fRestored the built-in presets.")
+            }.at(0, 1)
+        }.size(COLUMN, PRESET)
         Box {
             TextBox(presetName, { presetName = it }, placeholder = "Preset name...", maxLength = 24)
                 .size(COLUMN - 46, 16).at(0, 3)
@@ -203,14 +226,14 @@ object AnimationsScreen : SkyFartScreen(Component.literal("Animations & Size")) 
     private fun apply(name: String) {
         val values = ItemAnimations.preset(name) ?: return
         ItemAnimations.applyValues(values)
-        if (!ItemAnimations.enabled) ItemAnimations.toggle()
+        ItemAnimations.turnOn()
         modMessage("§fApplied the §7$name§f preset.")
     }
 
     private fun save() {
         val name = presetName.trim()
         if (name.isEmpty()) return modMessage("§7Type a name for the preset first.")
-        if (name.lowercase() in ItemAnimations.builtIn) return modMessage("§7\"$name\" is a built-in preset; pick another name.")
+        if (name.lowercase() in ItemAnimations.visibleBuiltIns) return modMessage("§7\"$name\" is a built-in preset; pick another name.")
         ItemAnimations.save(name)
         presetName = ""
         modMessage("§fSaved the current settings as §7$name§f.")

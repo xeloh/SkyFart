@@ -11,7 +11,7 @@ An open-source Hypixel SkyBlock quality-of-life mod for Fabric.
 
 | Action | How |
 | --- | --- |
-| Open the ClickGUI | `/sf`, `/skyfart`, or the **Right Shift** keybind (change it under *Render → Click GUI → Keybind*) |
+| Open the ClickGUI | `/sf`, `/skyfart`, or the **Right Shift** keybind (change it under *Render → Click GUI → Keybind*); only on Hypixel SkyBlock |
 | Open the HUD editor | `/sf hud`, or *Render → Click GUI → Open HUD Editor* |
 | Reset HUD positions | `/sf resethud` |
 | Reset panel positions | `/sf resetgui` |
@@ -21,7 +21,7 @@ An open-source Hypixel SkyBlock quality-of-life mod for Fabric.
 | Chat Bloat menu | `/sf bloat` (or *Chat → Chat Bloat → Open Bloat Menu*, or its *Menu Key*) |
 | Custom chat filters | `/sf filter "text"` (or `/sf filter add "text"`; toggles the filter if it exists, or the preset the text names or matches), `/sf filter remove "text"`, `/sf filter list`, `/sf filter clear` |
 | List every command | `/sf help` |
-| Animations & Size menu | `/sf animations` or `/animations` (or *Render → Item Animations / Player Size → Open Menu*, or the Item Animations *Menu Key*) |
+| Animations & Size menu | `/sf animations` or `/animations` (or *Render → Animations & Size → Open Menu*, or its *Menu Key*) |
 | Sound Mixer | `/sf sounds` (or *Audio & Misc → Sound Mixer → Open Mixer*, or its *Mixer Key*) |
 | Item animation presets | `/animations presets`, `/animations preset <name>`, `/animations save <name>`, `/animations delete <name>` |
 | Share item animations | `/animations export` (copies a string), `/animations import` (applies a copied string, DulkirMod strings too), `/animations reset` |
@@ -119,20 +119,22 @@ Settings are saved to `config/skyfart/skyfart-config.json`. Other data in `confi
 - **Custom FOV**: field of view from 30 to 170, past vanilla's 110. Sprint and speed FOV changes follow
   vanilla's *FOV Effects* video setting.
 - **Hide World Effects**: hides large explosion particles and/or lightning bolts.
-- **Item Animations**: moves (X/Y/Z), rotates and scales (X/Y/Z) the first-person held item, sets your swing
-  speed, and has classic 1.7-style options: *No Re-equip* (no dip when switching items or after attacking),
-  *No Drink Rotation* and *1.7 Sword Block* (the old block pose while the use key is held with a sword). Built-in
-  presets: `default`, `classic`, `small`, `low`, `fast`, `slow`; save your own and share settings as clipboard
-  strings. All of it is edited in the two-tab Animations & Size menu (`/sf animations`), or with `/animations`
-  subcommands.
-- **Player Size**: client-side size of player models, one uniform scale or width/height/depth (negative height
-  turns the model upside down), for yourself only or all players, optionally also in the inventory preview.
-  Edited in the *Player Size* tab of `/sf animations`.
+- **Animations & Size**: one module with two parts, each with its own switch, both edited in the two-tab
+  Animations & Size menu (`/sf animations`, `/animations`, the module's *Open Menu* button or *Menu Key*):
+  - *Item Animations*: moves (X/Y/Z), rotates and scales (X/Y/Z) the first-person held item, sets your swing
+    speed (*Ignore Haste* keeps it the same under Haste and Mining Fatigue), and has classic 1.7-style options:
+    *No Re-equip* (no dip when switching items or after attacking), *No Drink Rotation* and *1.7 Sword Block*
+    (the old block pose while the use key is held with a sword). Built-in presets: `default`, `classic`,
+    `small`, `low`, `fast`, `slow`; any preset can be deleted, and *Restore Defaults* (or `/animations restore`)
+    brings deleted built-in ones back. Save your own and share settings as clipboard strings.
+  - *Player Size*: client-side size of player models, one uniform scale or width/height/depth (negative height
+    turns the model upside down), for yourself only or all players, optionally also in the inventory preview.
+    The name tag moves with the model's height, so it stays right above a shrunk or grown player.
 - **Lava to Water**: draws lava with the water texture, optionally tinted with your own color.
 - **Hide Players**: hides other players (never NPCs): all of them, those within a distance of you, near the
   world spawn or near your fishing bobber, or everyone while you are in a dungeon or Kuudra.
-- **Hit Particles**: shows or hides crit and sharpness hit particles, spawns more or fewer of them and resizes
-  them.
+- **Hit Particles**: shows or hides crit and sharpness hit particles (also the ones the server sends), spawns
+  more or fewer of them, resizes them and can recolor each type.
 - **Hide Mob Nametags**: hides mob health and level tags (and optionally custom mob names); player and NPC
   names stay.
 - **No Death Animation**: dying mobs vanish instead of tipping over in red; hides their tags and tags showing
@@ -166,10 +168,14 @@ Settings are saved to `config/skyfart/skyfart-config.json`. Other data in `confi
 - **Auto Sprint**: sprints whenever you move forward, as if the sprint key were held. Toggle it in the
   ClickGUI or with its *Keybind* setting.
 - **Sound Mixer**: a volume (0-100 %) and an on/off switch for every sound, in a searchable menu (`/sf sounds`)
-  that lists recently heard and changed sounds; click a name to hear it. *Unfocused Sounds* turns the game down
-  while its window is in the background.
+  that lists recently heard and changed sounds (as of opening the menu or pressing *Refresh*, so rows never
+  jump while you browse); sounds show readable names (`Ender Dragon Hurt`) with the raw id beside them, and the
+  search matches both. Click a name to hear it.
+- **Mute Game Audio on Alt Tab**: mutes the game while its window is in the background; set *Background
+  Volume* above 0% to keep some sound instead.
 - **Borderless Fullscreen**: fullscreen as a borderless window covering the monitor, so Alt-Tab does not
-  minimize the game (on 26.3 it keeps the game's own borderless mode on).
+  minimize the game (on 26.3 it keeps the game's own borderless mode on). Works best with *Video Settings →
+  Exclusive Fullscreen: Off*.
 
 ## Building
 
