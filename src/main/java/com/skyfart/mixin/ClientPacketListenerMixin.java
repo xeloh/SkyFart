@@ -1,15 +1,21 @@
 package com.skyfart.mixin;
 
+import com.skyfart.features.impl.render.EtherwarpDisplay;
 import com.skyfart.utils.ServerStats;
+import com.skyfart.utils.skyblock.SlayerTracker;
 import net.minecraft.client.multiplayer.ClientPacketListener;
 import net.minecraft.network.protocol.game.ClientboundSetTimePacket;
+import net.minecraft.network.protocol.game.ClientboundSoundPacket;
 import net.minecraft.network.protocol.ping.ClientboundPongResponsePacket;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-/** TPS and Ping Display: time updates and ping answers. */
+/**
+ * TPS and Ping Display: time updates and ping answers. Slayer tracking: the boss spawn sound. Etherwarp Display:
+ * drops the server's Etherwarp sound after SkyFart already played it.
+ */
 @Mixin(ClientPacketListener.class)
 public abstract class ClientPacketListenerMixin {
 
@@ -22,5 +28,12 @@ public abstract class ClientPacketListenerMixin {
     @Inject(method = "handlePongResponse", at = @At("HEAD"))
     private void skyfart$pong(ClientboundPongResponsePacket packet, CallbackInfo ci) {
         ServerStats.onPong(packet.time());
+    }
+
+    /** On the client thread, before the sound plays. */
+    @Inject(method = "handleSoundEvent", at = @At(value = "INVOKE", target = "Lnet/minecraft/network/protocol/PacketUtils;ensureRunningOnSameThread(Lnet/minecraft/network/protocol/Packet;Lnet/minecraft/network/PacketListener;Lnet/minecraft/network/PacketProcessor;)V", shift = At.Shift.AFTER), cancellable = true)
+    private void skyfart$sound(ClientboundSoundPacket packet, CallbackInfo ci) {
+        SlayerTracker.onSound(packet);
+        if (EtherwarpDisplay.cancelSound(packet)) ci.cancel();
     }
 }

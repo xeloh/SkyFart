@@ -21,6 +21,8 @@
     "EntityRenderDispatcherMixin",
     "GuiGraphicsExtractorMixin",
     "GuiMixin",
+    "HeldItemRendererMixin",
+    "HeldItemTickMixin",
     "HudMixin",
     "ItemMixin",
     "ItemStackMixin",

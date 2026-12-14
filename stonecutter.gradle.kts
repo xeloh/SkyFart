@@ -16,6 +16,9 @@ stonecutter parameters {
             replace("import com.mojang.blaze3d.pipeline.RenderPipeline", "import com.mojang.renderpearl.api.pipeline.RenderPipeline")
             replace("import com.mojang.blaze3d.textures.FilterMode", "import com.mojang.renderpearl.api.textures.FilterMode")
             replace("import com.mojang.blaze3d.vertex.VertexFormat", "import com.mojang.renderpearl.api.vertex.VertexFormat")
+            replace("import com.mojang.blaze3d.pipeline.BlendFunction", "import com.mojang.renderpearl.api.pipeline.BlendFunction")
+            replace("import com.mojang.blaze3d.pipeline.ColorTargetState", "import com.mojang.renderpearl.api.pipeline.ColorTargetState")
+            replace("import com.mojang.blaze3d.pipeline.DepthStencilState", "import com.mojang.renderpearl.api.pipeline.DepthStencilState")
             // Mixin descriptors that name the pipeline class.
             replace("Lcom/mojang/blaze3d/pipeline/RenderPipeline;", "Lcom/mojang/renderpearl/api/pipeline/RenderPipeline;")
         }

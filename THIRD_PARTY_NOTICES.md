@@ -27,6 +27,12 @@ This file is also shipped inside the mod jar as `THIRD_PARTY_NOTICES_SkyFart.md`
   - `utils/render/RoundedRect.kt`, `RoundedRectRenderer.kt`, `CustomRenderPipelines.kt`, `Scissor.kt`,
     `DrawUtils.kt` — the SDF rounded-rectangle GUI renderer.
   - `mixin/KeyMappingMixin.java` — key press hook for module keybinds.
+  - `utils/render/WorldRenderer.kt` — world boxes (wireframes and fills, with or without the depth test) from
+    Odin's `RenderUtils`, `CustomRenderType`, `CustomRenderPipelines` and `NoDepthFeatureRenderer`, without the
+    26.3-only order-independent-transparency pipelines so it also runs on 26.2.
+  - `features/impl/render/EtherwarpDisplay.kt` — Odin's Etherwarp module: the Etherwarp item check, distance
+    (57 + Tuned Transmission), eye heights, the voxel ray walk (credited by Odin to Bloom) and the block rules for
+    a valid landing spot. SkyFart adds the Etherwarp key option and the instant sound.
   - `features/impl/inventory/NoCursorReset.kt` and the No Cursor Reset hooks in
     `mixin/MouseHandlerMixin.java` (`src/main/java/com/skyfart`) — Odin's No Cursor Reset module and mouse mixin
     (the container grace window is SkyFart's).
@@ -88,6 +94,8 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
       locked-page icons, and caching page contents as NBT.
   - `utils/SuccessSound.kt`: the Hypixel Etherwarp sound (`entity.ender_dragon.hurt` at pitch 0.53968257) as
     identified by LayBalt-QOL's Etherwarp feature, used for the Kick Timer, Slot Binding and Protect Item sounds.
+  - Etherwarp Display's *Etherwarp Sound*: playing the Etherwarp sound client-side the moment you click and
+    dropping the server's copy, as LayBalt-QOL's Zero-Ping Sound does (rewritten in SkyFart's own code).
   - Batch 3 hook points, rewritten in SkyFart's own code: which 26.x methods to hook for Fullbright (raising
     the lightmap's ambient light in `Lightmap.render`, `mixin/LightmapMixin.java`), the crosshair
     (`Hud.extractCrosshair`), the fire and water overlays (`ScreenEffectRenderer.submitFire` / `submitWater`),
@@ -126,12 +134,29 @@ For more information, please refer to <http://unlicense.org/>
 ## DulkirMod-Fabric
 
 - Project: [inglettronald/DulkirMod-Fabric](https://github.com/inglettronald/DulkirMod-Fabric)
-- Licence: Mozilla Public License 2.0
-- Use: idea and approach for Inventory Scale (scale container screens on their own, shrink their layout
-  size and map the mouse into the scaled space). No DulkirMod-Fabric source files are included; SkyFart's
-  implementation (`features/impl/inventory/InventoryScale.kt`, `ScreenMixin`, `GuiMixin`, `MouseHandlerMixin`,
-  `GuiGraphicsExtractorMixin`) is written for the 26.x GUI pipeline.
-- Also used as ideas only, with no code taken: Cooldown Display (show ability cooldowns as the item's
+- Licence: Mozilla Public License 2.0 (https://mozilla.org/MPL/2.0/)
+- Ported code (Phase A). MPL-2.0 is a file-level licence: the files below contain code adapted from
+  DulkirMod-Fabric, carry the MPL-2.0 notice at their top and stay available under MPL-2.0. MPL-2.0 allows them
+  to be combined with the rest of SkyFart, which is LGPL-3.0. Paths are under `src/main/kotlin/com/skyfart`
+  unless noted.
+  - `features/impl/render/ItemAnimations.kt`, `commands/AnimationsCommand.kt`, and `mixin/HeldItemRendererMixin.java`
+    / `HeldItemTickMixin.java` (`src/main/java/com/skyfart`) — DulkirMod's held item animations: the item
+    position/rotation/scale transform, cancel re-equip, rotationless drink, and `/animations import|export` as
+    Base64 JSON on the clipboard (DulkirMod strings can be imported). SkyFart adds X/Y/Z scale, swing speed as a
+    swing duration hook, the sword block pose, named presets and the off hand.
+  - `features/impl/render/BlockOutline.kt` — DulkirMod's Custom Block Outline (cancel vanilla's outline in
+    `BEFORE_BLOCK_OUTLINE` and redraw it). SkyFart adds the fill and draws each part of the block's shape.
+  - `features/impl/render/SlayerHelper.kt` and `utils/skyblock/SlayerTracker.kt` — DulkirMod's MiniBossHighlight
+    (miniboss names and box sizes), BossTimer (spawn-to-kill time) and slayer detection (the sidebar quest line,
+    the boss spawn sound, the quest complete/failed chat lines). SkyFart's spawn alert watches name tags instead.
+  - `features/impl/render/BlazeSlayer.kt` — DulkirMod's Demonlord feature (hide particles and small fireballs while
+    in the boss, attunement colors and box). SkyFart hides fireballs from drawing instead of removing them.
+  - `features/impl/render/DamageSplash.kt` — DulkirMod's DamageNumbers (hide or rename the damage armor stands,
+    crit color cycle). SkyFart's shortening keeps two decimals and also covers normal hits.
+  - The Etherwarp Display's module idea and target box (`EtherwarpHighlight`); its code is Odin's (see Odin).
+- Ideas only, with no code taken: Inventory Scale (scale container screens on their own, shrink their layout
+  size and map the mouse into the scaled space; `features/impl/inventory/InventoryScale.kt`, `ScreenMixin`,
+  `GuiMixin`, `MouseHandlerMixin`, `GuiGraphicsExtractorMixin`), Cooldown Display (show ability cooldowns as the item's
   durability bar, by hooking `Item.isBarVisible` / `getBarWidth`; SkyFart reads the cooldown from the item's
   lore and Hypixel's chat messages instead of DulkirMod's per-item sound table) and hiding large explosion
   particles and lightning (DulkirMod removes lightning entities; SkyFart only skips drawing them).

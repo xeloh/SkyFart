@@ -18,7 +18,13 @@ import com.skyfart.features.impl.misc.AutoSprint
 import com.skyfart.features.impl.overlay.HideHunger
 import com.skyfart.features.impl.overlay.OverlayTweaks
 import com.skyfart.features.impl.render.CustomFov
+import com.skyfart.features.impl.render.BlazeSlayer
+import com.skyfart.features.impl.render.BlockOutline
+import com.skyfart.features.impl.render.DamageSplash
+import com.skyfart.features.impl.render.EtherwarpDisplay
+import com.skyfart.features.impl.render.SlayerHelper
 import com.skyfart.features.impl.render.Fullbright
+import com.skyfart.features.impl.render.ItemAnimations
 import com.skyfart.features.impl.render.HideWorldEffects
 import com.skyfart.features.impl.chat.CommandAliases
 import com.skyfart.features.impl.chat.CompactChat
@@ -82,7 +88,8 @@ object ModuleManager {
             // HUD
             FpsHud, CoordinatesHud, TpsHud, PingHud, KickTimer, CooldownDisplay, CustomCrosshair,
             // Render
-            ClickGUIModule, Fullbright, CustomFov, HideWorldEffects,
+            ClickGUIModule, Fullbright, CustomFov, HideWorldEffects, ItemAnimations, BlockOutline,
+            EtherwarpDisplay, SlayerHelper, BlazeSlayer, DamageSplash,
             // Overlay
             HideHunger, OverlayTweaks,
             // Audio & Misc

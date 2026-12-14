@@ -4,7 +4,8 @@ An open-source Hypixel SkyBlock quality-of-life mod for Fabric.
 
 - Minecraft **26.2** and **26.3** (multi-version via [Stonecutter](https://stonecutter.kikugie.dev/))
 - Fabric Loader, Fabric API, Fabric Language Kotlin, Java 25
-- Licence: **LGPL-3.0** ([LICENSE](LICENSE), [COPYING](COPYING)); see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)
+- Licence: **LGPL-3.0** ([LICENSE](LICENSE), [COPYING](COPYING)); a few files adapted from DulkirMod-Fabric are
+  MPL-2.0, as marked at their top. See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)
 
 ## Usage
 
@@ -20,6 +21,8 @@ An open-source Hypixel SkyBlock quality-of-life mod for Fabric.
 | Chat Bloat menu | `/sf bloat` (or *Chat → Chat Bloat → Open Bloat Menu*, or its *Menu Key*) |
 | Custom chat filters | `/sf filter "text"` (or `/sf filter add "text"`; toggles the filter if it exists, or the preset the text names or matches), `/sf filter remove "text"`, `/sf filter list`, `/sf filter clear` |
 | List every command | `/sf help` |
+| Item animation presets | `/animations presets`, `/animations preset <name>`, `/animations save <name>`, `/animations delete <name>` |
+| Share item animations | `/animations export` (copies a string), `/animations import` (applies a copied string, DulkirMod strings too), `/animations reset` |
 
 Any wrong `/sf` input (unknown subcommand, missing or extra arguments, missing quotes) prints the valid
 format of that command.
@@ -34,7 +37,7 @@ HUD editor: drag elements to move them (they snap to screen edges, centres and o
 
 Settings are saved to `config/skyfart/skyfart-config.json`. Other data in `config/skyfart/`:
 `aliases.json` (command aliases; it starts with `/dt` → `/warp dungeon_hub`), `protected_items.json`
-(Protect Item), `chat_bloat.json` (Chat Bloat presets and custom filters), `slot_binds.json` (Slot Binding binds and locked slots) and `storage/<account uuid>.nbt` (Storage Overlay cache).
+(Protect Item), `animation_presets.json` (saved Item Animations presets), `chat_bloat.json` (Chat Bloat presets and custom filters), `slot_binds.json` (Slot Binding binds and locked slots) and `storage/<account uuid>.nbt` (Storage Overlay cache).
 
 ## Features
 
@@ -114,6 +117,24 @@ Settings are saved to `config/skyfart/skyfart-config.json`. Other data in `confi
 - **Custom FOV**: field of view from 30 to 170, past vanilla's 110. Sprint and speed FOV changes follow
   vanilla's *FOV Effects* video setting.
 - **Hide World Effects**: hides large explosion particles and/or lightning bolts.
+- **Item Animations**: moves (X/Y/Z), rotates and scales (X/Y/Z) the first-person held item, sets your swing
+  speed, and has classic 1.7-style options: *No Re-equip* (no dip when switching items or after attacking),
+  *No Drink Rotation* and *Sword Block* (the old block pose while the use key is held with a sword). Built-in
+  presets: `default`, `classic`, `small`, `low`, `fast`, `slow`; save your own and share settings as clipboard
+  strings with `/animations`.
+- **Block Outline**: the outline of the block you look at in your own color (with alpha) and thickness, with an
+  optional translucent fill.
+- **Etherwarp Display**: while you hold an Etherwarp item (Aspect of the Void/End with Etherwarp Merger, or the
+  Etherwarp Conduit) and your Etherwarp key, shows where you will land: green if the Etherwarp works, red if not
+  (outline, fill or both; optionally through walls). The *Etherwarp Key* is your Sneak key by default (it follows
+  your Sneak binding and toggle sneak); turn off *Use Sneak Key* to pick another key. *Etherwarp Sound* plays
+  the Etherwarp sound the moment you click a valid spot instead of when the server answers. Display only.
+- **Slayer Helper**: boxes around Slayer minibosses during a Slayer quest (optionally through walls), a
+  `MINIBOSS` title and sound when one spawns near you, and your boss's spawn-to-kill time in chat.
+- **Blaze Slayer**: while your Inferno Demonlord is up, hides all particles and small fireballs; *Attunement
+  Boxes* outline demons in the color of their attunement (Crystal, Ashen, Auric, Spirit).
+- **Damage Splash**: hides damage numbers or shortens them (`1,250,000` → `1.25M`), set separately for crits
+  and normal hits.
 
 **Overlay**
 

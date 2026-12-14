@@ -2,14 +2,17 @@ package com.skyfart
 
 import com.skyfart.clickgui.ClickGUI
 import com.skyfart.clickgui.ui.Panel
+import com.skyfart.commands.AnimationsCommand
 import com.skyfart.commands.SkyFartCommand
 import com.skyfart.dev.SelfTest
 import com.skyfart.features.Category
 import com.skyfart.features.ModuleManager
 import com.skyfart.features.impl.inventory.ContainerHooks
 import com.skyfart.utils.ServerStats
+import com.skyfart.utils.skyblock.SlayerTracker
 import com.skyfart.features.impl.render.ClickGUIModule
 import com.skyfart.utils.render.CustomRenderPipelines
+import com.skyfart.utils.render.WorldRenderer
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -66,12 +69,17 @@ object SkyFart : ClientModInitializer {
 
     override fun onInitializeClient() {
         CustomRenderPipelines.init()
+        WorldRenderer.init()
         ModuleManager.init()
         ContainerHooks.init()
         ServerStats.init()
+        SlayerTracker.init()
         SelfTest.init()
 
-        ClientCommandRegistrationCallback.EVENT.register { dispatcher, _ -> SkyFartCommand.register(dispatcher) }
+        ClientCommandRegistrationCallback.EVENT.register { dispatcher, _ ->
+            SkyFartCommand.register(dispatcher)
+            AnimationsCommand.register(dispatcher)
+        }
 
         ClientTickEvents.END_CLIENT_TICK.register { client ->
             pendingScreen?.let {
