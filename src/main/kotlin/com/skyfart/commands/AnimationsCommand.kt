@@ -8,6 +8,7 @@ package com.skyfart.commands
 
 import com.mojang.brigadier.CommandDispatcher
 import com.mojang.brigadier.arguments.StringArgumentType
+import com.skyfart.features.impl.render.AnimationsScreen
 import com.skyfart.features.impl.render.ItemAnimations
 import com.skyfart.utils.modMessage
 import net.fabricmc.fabric.api.client.command.v2.ClientCommands.argument
@@ -17,7 +18,7 @@ import net.fabricmc.fabric.api.client.command.v2.FabricClientCommandSource
 /**
  * `/animations`: Item Animations presets and clipboard strings.
  *
- * - `/animations` or `/animations help` lists the commands
+ * - `/animations` opens the Animations & Size menu, `/animations help` lists the commands
  * - `/animations presets` lists built-in and saved presets, `/animations preset <name>` applies one
  * - `/animations save <name>` saves the current settings, `/animations delete <name>` removes a saved preset
  * - `/animations export` copies the settings as a string, `/animations import` applies a copied one
@@ -41,7 +42,10 @@ object AnimationsCommand {
     fun register(dispatcher: CommandDispatcher<FabricClientCommandSource>) {
         dispatcher.register(
             literal("animations")
-                .executes { help(); 1 }
+                .executes {
+                    AnimationsScreen.open()
+                    1
+                }
                 .then(argument("arguments", StringArgumentType.greedyString())
                     .suggests { _, builder ->
                         val input = builder.remaining

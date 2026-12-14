@@ -15,6 +15,8 @@ import com.skyfart.features.impl.hud.KickTimer
 import com.skyfart.features.impl.hud.PingHud
 import com.skyfart.features.impl.hud.TpsHud
 import com.skyfart.features.impl.misc.AutoSprint
+import com.skyfart.features.impl.misc.BorderlessFullscreen
+import com.skyfart.features.impl.misc.SoundMixer
 import com.skyfart.features.impl.overlay.HideHunger
 import com.skyfart.features.impl.overlay.OverlayTweaks
 import com.skyfart.features.impl.render.CustomFov
@@ -25,6 +27,15 @@ import com.skyfart.features.impl.render.EtherwarpDisplay
 import com.skyfart.features.impl.render.SlayerHelper
 import com.skyfart.features.impl.render.Fullbright
 import com.skyfart.features.impl.render.ItemAnimations
+import com.skyfart.features.impl.render.PlayerSize
+import com.skyfart.features.impl.render.LavaToWater
+import com.skyfart.features.impl.render.HidePlayers
+import com.skyfart.features.impl.render.HitParticles
+import com.skyfart.features.impl.render.HideMobNametags
+import com.skyfart.features.impl.render.NoDeathAnimation
+import com.skyfart.features.impl.render.CleanProjectiles
+import com.skyfart.features.impl.render.NoGlintSkulls
+import com.skyfart.features.impl.render.CleanView
 import com.skyfart.features.impl.render.HideWorldEffects
 import com.skyfart.features.impl.chat.CommandAliases
 import com.skyfart.features.impl.chat.CompactChat
@@ -89,11 +100,12 @@ object ModuleManager {
             FpsHud, CoordinatesHud, TpsHud, PingHud, KickTimer, CooldownDisplay, CustomCrosshair,
             // Render
             ClickGUIModule, Fullbright, CustomFov, HideWorldEffects, ItemAnimations, BlockOutline,
-            EtherwarpDisplay, SlayerHelper, BlazeSlayer, DamageSplash,
+            EtherwarpDisplay, SlayerHelper, BlazeSlayer, DamageSplash, PlayerSize, LavaToWater, HidePlayers,
+            HitParticles, HideMobNametags, NoDeathAnimation, CleanProjectiles, NoGlintSkulls, CleanView,
             // Overlay
             HideHunger, OverlayTweaks,
             // Audio & Misc
-            AutoSprint,
+            AutoSprint, SoundMixer, BorderlessFullscreen,
         )
 
         HudElementRegistry.attachElementBefore(VanillaHudElements.SLEEP, HUD_LAYER, ::render)

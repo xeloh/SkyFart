@@ -11,6 +11,8 @@ import com.skyfart.features.impl.chat.ChatBloat
 import com.skyfart.features.impl.chat.ChatMacros
 import com.skyfart.features.impl.chat.CommandAliases
 import com.skyfart.features.impl.inventory.ProtectItem
+import com.skyfart.features.impl.render.AnimationsScreen
+import com.skyfart.features.impl.misc.SoundMixerScreen
 import com.skyfart.features.impl.render.ClickGUIModule
 import com.skyfart.utils.modMessage
 import net.fabricmc.fabric.api.client.command.v2.ClientCommands.argument
@@ -29,6 +31,8 @@ import java.util.concurrent.CompletableFuture
  * - `/sf macro [list]`, `/sf macro set <slot> <text>`, `/sf macro clear <slot>`
  * - `/sf protectitem [list]`
  * - `/sf bloat` opens the Chat Bloat menu
+ * - `/sf animations` opens the Animations & Size menu
+ * - `/sf sounds` opens the Sound Mixer
  * - `/sf filter [add] "text"`, `/sf filter remove "text"`, `/sf filter list`, `/sf filter clear`
  */
 object SkyFartCommand {
@@ -50,6 +54,8 @@ object SkyFartCommand {
         ),
         "protectitem" to listOf("/sf protectitem §8- protect/unprotect the held item", "/sf protectitem list"),
         "bloat" to listOf("/sf bloat §8- open the Chat Bloat menu"),
+        "animations" to listOf("/sf animations §8- open the Animations & Size menu (also /animations)"),
+        "sounds" to listOf("/sf sounds §8- open the Sound Mixer"),
         "filter" to listOf(
             "/sf filter [add] \"text\" §8- hide messages containing the text (toggles if it exists)",
             "/sf filter remove \"text\"",
@@ -175,6 +181,8 @@ object SkyFartCommand {
                 else -> usage(command, "Unknown option \"${args[0].text}\".")
             }
             "bloat" -> if (args.isEmpty()) ChatBloat.open() else usage(command, "/sf bloat takes no arguments.")
+            "animations" -> if (args.isEmpty()) AnimationsScreen.open() else usage(command, "/sf animations takes no arguments; use /animations for presets.")
+            "sounds" -> if (args.isEmpty()) SoundMixerScreen.open() else usage(command, "/sf sounds takes no arguments.")
             "filter" -> filter(args)
             else -> {
                 modMessage("§cUnknown command \"/sf ${tokens[0].text}\".")

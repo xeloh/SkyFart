@@ -21,6 +21,8 @@ An open-source Hypixel SkyBlock quality-of-life mod for Fabric.
 | Chat Bloat menu | `/sf bloat` (or *Chat → Chat Bloat → Open Bloat Menu*, or its *Menu Key*) |
 | Custom chat filters | `/sf filter "text"` (or `/sf filter add "text"`; toggles the filter if it exists, or the preset the text names or matches), `/sf filter remove "text"`, `/sf filter list`, `/sf filter clear` |
 | List every command | `/sf help` |
+| Animations & Size menu | `/sf animations` or `/animations` (or *Render → Item Animations / Player Size → Open Menu*, or the Item Animations *Menu Key*) |
+| Sound Mixer | `/sf sounds` (or *Audio & Misc → Sound Mixer → Open Mixer*, or its *Mixer Key*) |
 | Item animation presets | `/animations presets`, `/animations preset <name>`, `/animations save <name>`, `/animations delete <name>` |
 | Share item animations | `/animations export` (copies a string), `/animations import` (applies a copied string, DulkirMod strings too), `/animations reset` |
 
@@ -37,7 +39,7 @@ HUD editor: drag elements to move them (they snap to screen edges, centres and o
 
 Settings are saved to `config/skyfart/skyfart-config.json`. Other data in `config/skyfart/`:
 `aliases.json` (command aliases; it starts with `/dt` → `/warp dungeon_hub`), `protected_items.json`
-(Protect Item), `animation_presets.json` (saved Item Animations presets), `chat_bloat.json` (Chat Bloat presets and custom filters), `slot_binds.json` (Slot Binding binds and locked slots) and `storage/<account uuid>.nbt` (Storage Overlay cache).
+(Protect Item), `animation_presets.json` (saved Item Animations presets), `chat_bloat.json` (Chat Bloat presets and custom filters), `sound_mixer.json` (Sound Mixer volumes and mutes), `slot_binds.json` (Slot Binding binds and locked slots) and `storage/<account uuid>.nbt` (Storage Overlay cache).
 
 ## Features
 
@@ -119,9 +121,27 @@ Settings are saved to `config/skyfart/skyfart-config.json`. Other data in `confi
 - **Hide World Effects**: hides large explosion particles and/or lightning bolts.
 - **Item Animations**: moves (X/Y/Z), rotates and scales (X/Y/Z) the first-person held item, sets your swing
   speed, and has classic 1.7-style options: *No Re-equip* (no dip when switching items or after attacking),
-  *No Drink Rotation* and *Sword Block* (the old block pose while the use key is held with a sword). Built-in
+  *No Drink Rotation* and *1.7 Sword Block* (the old block pose while the use key is held with a sword). Built-in
   presets: `default`, `classic`, `small`, `low`, `fast`, `slow`; save your own and share settings as clipboard
-  strings with `/animations`.
+  strings. All of it is edited in the two-tab Animations & Size menu (`/sf animations`), or with `/animations`
+  subcommands.
+- **Player Size**: client-side size of player models, one uniform scale or width/height/depth (negative height
+  turns the model upside down), for yourself only or all players, optionally also in the inventory preview.
+  Edited in the *Player Size* tab of `/sf animations`.
+- **Lava to Water**: draws lava with the water texture, optionally tinted with your own color.
+- **Hide Players**: hides other players (never NPCs): all of them, those within a distance of you, near the
+  world spawn or near your fishing bobber, or everyone while you are in a dungeon or Kuudra.
+- **Hit Particles**: shows or hides crit and sharpness hit particles, spawns more or fewer of them and resizes
+  them.
+- **Hide Mob Nametags**: hides mob health and level tags (and optionally custom mob names); player and NPC
+  names stay.
+- **No Death Animation**: dying mobs vanish instead of tipping over in red; hides their tags and tags showing
+  0❤.
+- **Clean Projectiles**: hides your own projectiles for a moment after you shoot, arrows lying in blocks, and
+  arrows stuck in players.
+- **Disable Glint & Skulls**: removes the enchantment glint, and optionally hides placed skulls, skulls worn by
+  players and mobs, and floating skulls on armor stands.
+- **Clean View**: hides block-breaking particles and potion swirls (your own, or everyone's).
 - **Block Outline**: the outline of the block you look at in your own color (with alpha) and thickness, with an
   optional translucent fill.
 - **Etherwarp Display**: while you hold an Etherwarp item (Aspect of the Void/End with Etherwarp Merger, or the
@@ -145,6 +165,11 @@ Settings are saved to `config/skyfart/skyfart-config.json`. Other data in `confi
 
 - **Auto Sprint**: sprints whenever you move forward, as if the sprint key were held. Toggle it in the
   ClickGUI or with its *Keybind* setting.
+- **Sound Mixer**: a volume (0-100 %) and an on/off switch for every sound, in a searchable menu (`/sf sounds`)
+  that lists recently heard and changed sounds; click a name to hear it. *Unfocused Sounds* turns the game down
+  while its window is in the background.
+- **Borderless Fullscreen**: fullscreen as a borderless window covering the monitor, so Alt-Tab does not
+  minimize the game (on 26.3 it keeps the game's own borderless mode on).
 
 ## Building
 

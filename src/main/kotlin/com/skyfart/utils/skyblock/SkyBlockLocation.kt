@@ -27,6 +27,35 @@ object SkyBlockLocation {
             return cached
         }
 
+    enum class Area { DUNGEON, KUUDRA, OTHER }
+
+    private var lastAreaCheck = 0L
+    private var cachedArea = Area.OTHER
+
+    /** Where on SkyBlock the player is, from the sidebar (checked at most once a second). */
+    val area: Area
+        get() {
+            val now = System.currentTimeMillis()
+            if (now - lastAreaCheck >= 1000) {
+                lastAreaCheck = now
+                cachedArea = readArea()
+            }
+            return cachedArea
+        }
+
+    val inDungeon: Boolean get() = area == Area.DUNGEON
+    val inKuudra: Boolean get() = area == Area.KUUDRA
+
+    private fun readArea(): Area {
+        if (!inSkyBlock) return Area.OTHER
+        val lines = SlayerTracker.sidebarLines()
+        return when {
+            lines.any { it.contains("The Catacombs") } -> Area.DUNGEON
+            lines.any { it.contains("Kuudra's Hollow") } -> Area.KUUDRA
+            else -> Area.OTHER
+        }
+    }
+
     private fun check(): Boolean {
         val scoreboard = mc.level?.scoreboard ?: return false
         val objective = scoreboard.getDisplayObjective(DisplaySlot.SIDEBAR) ?: return false

@@ -10,12 +10,14 @@ import com.google.gson.Gson
 import com.google.gson.GsonBuilder
 import com.google.gson.JsonObject
 import com.google.gson.JsonParser
+import com.mojang.blaze3d.platform.InputConstants
 import com.mojang.blaze3d.vertex.PoseStack
 import com.mojang.math.Axis
 import com.skyfart.SkyFart
 import com.skyfart.SkyFart.mc
 import com.skyfart.clickgui.settings.impl.ActionSetting
 import com.skyfart.clickgui.settings.impl.BooleanSetting
+import com.skyfart.clickgui.settings.impl.KeybindSetting
 import com.skyfart.clickgui.settings.impl.NumberSetting
 import com.skyfart.features.Category
 import com.skyfart.features.Module
@@ -44,6 +46,9 @@ object ItemAnimations : Module(
     category = Category.RENDER,
     description = "Held item position, rotation, scale and swing speed, with classic animations. /animations for presets.",
 ) {
+    private val openMenu by ActionSetting("Open Menu", desc = "Opens the Animations & Size menu (also /sf animations or /animations).") { AnimationsScreen.open(AnimationsScreen.Tab.ITEM_ANIMATIONS) }
+    private val menuKey = +KeybindSetting("Menu Key", InputConstants.UNKNOWN, "Opens the Animations & Size menu.").onPress { AnimationsScreen.open(AnimationsScreen.Tab.ITEM_ANIMATIONS) }
+
     private var offsetX: Float by NumberSetting("X Offset", 0f, -1.5..1.5, 0.01, desc = "Moves the item right (+) or left (-). Mirrored for the off hand.")
     private var offsetY: Float by NumberSetting("Y Offset", 0f, -1.5..1.5, 0.01, desc = "Moves the item up (+) or down (-).")
     private var offsetZ: Float by NumberSetting("Z Offset", 0f, -1.5..1.5, 0.01, desc = "Moves the item away (-) or closer (+).")
@@ -56,7 +61,7 @@ object ItemAnimations : Module(
     private var swingSpeed: Float by NumberSetting("Swing Speed", 1f, 0.25..3.0, 0.05, desc = "1 is vanilla; higher swings faster. Only your own swing.", unit = "x")
     private var noReequip: Boolean by BooleanSetting("No Re-equip", false, desc = "Removes the dip when switching items or after attacking (1.7 style).")
     private var noDrinkRotation: Boolean by BooleanSetting("No Drink Rotation", false, desc = "Keeps food and potions in place while using them instead of turning them to your mouth.")
-    private var blockAnimation: Boolean by BooleanSetting("Sword Block", false, desc = "1.7-style sword block pose while the use key is held with a sword.")
+    private var blockAnimation: Boolean by BooleanSetting("1.7 Sword Block", false, desc = "1.7-style sword block pose while the use key is held with a sword.")
     private var offHand: Boolean by BooleanSetting("Apply to Off Hand", true, desc = "Also moves the off-hand item, mirrored.")
 
     private val resetAction by ActionSetting("Reset", desc = "Resets every animation setting to vanilla.") { applyValues(Values()) }
@@ -88,8 +93,13 @@ object ItemAnimations : Module(
     private val presetsFile = File(SkyFart.configDir, "animation_presets.json")
     val saved: LinkedHashMap<String, Values> = linkedMapOf()
 
+    /** Setting names edited in the menu instead of the ClickGUI. */
+    val POSITION_SETTINGS = listOf("X Offset", "Y Offset", "Z Offset", "X Rotation", "Y Rotation", "Z Rotation", "X Scale", "Y Scale", "Z Scale")
+    val OPTION_SETTINGS = listOf("Swing Speed", "No Re-equip", "No Drink Rotation", "1.7 Sword Block", "Apply to Off Hand")
+
     init {
         loadSaved()
+        hideMenuSettings(this, POSITION_SETTINGS + OPTION_SETTINGS + listOf("Reset", "Export to Clipboard", "Import from Clipboard"))
     }
 
     fun current() = Values(
@@ -198,7 +208,7 @@ object ItemAnimations : Module(
         return (vanilla / swingSpeed).roundToInt().coerceAtLeast(1)
     }
 
-    /** Applied right after vanilla places the arm, before the swing: moves, turns and scales the item. */
+    /** Applied right after vanilla places the arm, before the swing: moves and turns the item. */
     @JvmStatic
     fun transform(poseStack: PoseStack, arm: HumanoidArm) {
         if (!enabled) return
@@ -211,7 +221,6 @@ object ItemAnimations : Module(
         if (rotationX != 0f) poseStack.rotate(Axis.XP, rotationX)
         if (rotationY != 0f) poseStack.rotate(Axis.YP, rotationY * invert)
         if (rotationZ != 0f) poseStack.rotate(Axis.ZP, rotationZ * invert)
-        if (scaleX != 1f || scaleY != 1f || scaleZ != 1f) poseStack.scale(scaleX, scaleY, scaleZ)
 
         if (mainArm && blocking()) {
             // The 1.8 sword block pose, in the modern first-person item space.
@@ -220,6 +229,13 @@ object ItemAnimations : Module(
             poseStack.rotate(Axis.YP, invert * 13.365f)
             poseStack.rotate(Axis.ZP, invert * 78.05f)
         }
+    }
+
+    /** Applied right before the item is drawn, after the swing: resizes the item around its own origin. */
+    @JvmStatic
+    fun scaleItem(poseStack: PoseStack, mainHand: Boolean) {
+        if (!enabled || (!mainHand && !offHand)) return
+        if (scaleX != 1f || scaleY != 1f || scaleZ != 1f) poseStack.scale(scaleX, scaleY, scaleZ)
     }
 
     private fun blocking(): Boolean {

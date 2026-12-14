@@ -33,6 +33,11 @@ This file is also shipped inside the mod jar as `THIRD_PARTY_NOTICES_SkyFart.md`
   - `features/impl/render/EtherwarpDisplay.kt` — Odin's Etherwarp module: the Etherwarp item check, distance
     (57 + Tuned Transmission), eye heights, the voxel ray walk (credited by Odin to Bloom) and the block rules for
     a valid landing spot. SkyFart adds the Etherwarp key option and the instant sound.
+  - `features/impl/render/HidePlayers.kt` — Odin's HidePlayers: only real players (UUID version 4) are hidden,
+    within a distance or all of them (the spawn, bobber, dungeon and Kuudra rules are SkyFart's).
+  - `features/impl/render/NoDeathAnimation.kt` — from Odin's RenderOptimizer: dying mobs are not drawn, and
+    neither is the tag of a dying mob (the armor stand with the next entity id). The 0❤ tag check is SkyFart's.
+  - `features/impl/render/PlayerSize.kt` — Odin's player size scale, by way of LayBalt-QOL (see below).
   - `features/impl/inventory/NoCursorReset.kt` and the No Cursor Reset hooks in
     `mixin/MouseHandlerMixin.java` (`src/main/java/com/skyfart`) — Odin's No Cursor Reset module and mouse mixin
     (the container grace window is SkyFart's).
@@ -100,6 +105,19 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
     the lightmap's ambient light in `Lightmap.render`, `mixin/LightmapMixin.java`), the crosshair
     (`Hud.extractCrosshair`), the fire and water overlays (`ScreenEffectRenderer.submitFire` / `submitWater`),
     custom FOV (`Camera.calculateFov`) and client particles (`ClientLevel.doAddParticle`).
+  - Phase B ports (The Unlicense allows direct porting):
+    - `features/impl/render/PlayerSize.kt` and `mixin/AvatarRendererMixin.java` — LayBalt-QOL's PlayerSize
+      (itself from Odin, see below): the model scale in `AvatarRenderer.scale`. The uniform scale and the
+      UI-preview switch (`mixin/GuiEntityRendererMixin.java`) are SkyFart's.
+    - `features/impl/render/LavaToWater.kt` and `mixin/FluidStateModelSetMixin.java` — LayBalt-QOL's
+      LavaToWater: lava's fluid model swapped for water's in `FluidStateModelSet.get`, optionally tinted.
+    - `features/impl/render/HitParticles.kt` and the `createParticle` hooks in `mixin/ParticleEngineMixin.java` —
+      LayBalt-QOL's ParticleMultiplier (drop/copy chance and resize when a particle is created), limited to the
+      crit and sharpness particles.
+    - `features/impl/render/HidePlayers.kt` — the real-player check and distance rule as in LayBalt-QOL's and
+      Odin's HidePlayers.
+    - Where LayBalt-QOL's Item Animations hooks the held item (`submitArmWithItem` before the item is drawn), used
+      for the Item Animations scale in `mixin/HeldItemRendererMixin.java`.
   - No LayBalt-QOL UI, theme or rendering code is used: the Storage Overlay, Container Value panel and slot
     lock icon, crosshair and HUD elements are drawn by SkyFart. The Unlicense does not require
     attribution; it is given here as thanks.
@@ -168,6 +186,17 @@ For more information, please refer to <http://unlicense.org/>
 - Use: looked at as the idea behind Replace Roman Numerals. No Patcher code or text is used; SkyFart's
   numeral converter (`utils/RomanNumerals.kt`) is its own implementation.
   Also the idea behind removing the nausea effect (Overlay Tweaks) and Fullbright; no Patcher code is used for either.
+- Phase B, clean-room: Patcher was read only for feature ideas and which vanilla methods to hook, never copied.
+  Clean Projectiles (your projectiles hidden for their first ticks, grounded and stuck arrows), Disable Glint &
+  Skulls, Clean View (breaking particles, potion swirls around the camera), the Sound Mixer with Unfocused
+  Sounds, and Borderless Fullscreen are SkyFart's own Kotlin and Java, written for Minecraft 26.x's renderer,
+  particle engine, sound engine and window code, with no Patcher code, text or regexes.
+
+## BloomModule
+
+- Use: read only for feature logic, vanilla hook locations and design ideas, never copied. Hide Mob Nametags (which
+  armor stand tags count as mob tags), No Death Animation (0❤ tags) and Disable Glint & Skulls are SkyFart's own
+  code; the tag checks (`❤`, `[Lv..]`, and the 0 health pattern) are SkyFart's own regexes.
 
 ## SkytilsMod
 

@@ -2,6 +2,7 @@ package com.skyfart.mixin;
 
 import com.llamalad7.mixinextras.injector.ModifyReturnValue;
 import com.skyfart.features.impl.inventory.ReplaceRomanNumerals;
+import com.skyfart.features.impl.render.NoGlintSkulls;
 import java.util.List;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.ItemStack;
@@ -18,5 +19,11 @@ public abstract class ItemStackMixin {
     @ModifyReturnValue(method = "getTooltipLines", at = @At("RETURN"))
     private List<Component> skyfart$romanNumerals(List<Component> lines) {
         return ReplaceRomanNumerals.tooltip(lines);
+    }
+
+    /** Disable Glint & Skulls: no enchantment glint. */
+    @ModifyReturnValue(method = "hasFoil", at = @At("RETURN"))
+    private boolean skyfart$noGlint(boolean foil) {
+        return NoGlintSkulls.foil(foil);
     }
 }

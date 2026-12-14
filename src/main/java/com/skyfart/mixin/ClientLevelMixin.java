@@ -1,6 +1,7 @@
 package com.skyfart.mixin;
 
 import com.skyfart.features.impl.render.BlazeSlayer;
+import com.skyfart.features.impl.render.CleanView;
 import com.skyfart.features.impl.render.HideWorldEffects;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.core.particles.ParticleOptions;
@@ -15,6 +16,6 @@ public abstract class ClientLevelMixin {
 
     @Inject(method = "doAddParticle", at = @At("HEAD"), cancellable = true)
     private void skyfart$hideParticle(ParticleOptions particle, boolean overrideLimiter, boolean alwaysShowParticles, double x, double y, double z, double xd, double yd, double zd, CallbackInfo ci) {
-        if (HideWorldEffects.hideParticle(particle) || BlazeSlayer.hideParticle(particle)) ci.cancel();
+        if (HideWorldEffects.hideParticle(particle) || BlazeSlayer.hideParticle(particle) || CleanView.hideParticle(particle, x, y, z)) ci.cancel();
     }
 }

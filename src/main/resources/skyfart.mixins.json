@@ -7,18 +7,24 @@
     "defaultRequire": 1
   },
   "client": [
+    "AbstractArrowAccessor",
     "AbstractContainerScreenAccessor",
     "AbstractContainerScreenMixin",
     "AbstractRecipeBookScreenMixin",
+    "AvatarRendererMixin",
+    "CameraMixin",
     "ChatComponentAccessor",
     "ChatComponentMixin",
-    "CameraMixin",
     "ChatScreenMixin",
     "ClientLevelMixin",
     "ClientPacketListenerMixin",
     "ContainerScreenMixin",
+    "CustomHeadLayerMixin",
     "EffectsInInventoryMixin",
     "EntityRenderDispatcherMixin",
+    "EntityRendererMixin",
+    "FluidStateModelSetMixin",
+    "GuiEntityRendererMixin",
     "GuiGraphicsExtractorMixin",
     "GuiMixin",
     "HeldItemRendererMixin",
@@ -33,7 +39,11 @@
     "MinecraftMixin",
     "MouseHandlerAccessor",
     "MouseHandlerMixin",
+    "ParticleEngineMixin",
     "ScreenEffectRendererMixin",
-    "ScreenMixin"
+    "ScreenMixin",
+    "SkullBlockRendererMixin",
+    "SoundEngineMixin",
+    "WindowMixin"
   ]
 }

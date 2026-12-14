@@ -179,7 +179,8 @@ class NumberSetting<E>(
 }
 
 @Composable
-private fun Slider(value: Float, onValueChange: (Float) -> Unit): UiNode {
+/** The ClickGUI slider: [value] and the new value from a drag are 0..1. */
+fun Slider(value: Float, onValueChange: (Float) -> Unit): UiNode {
     val interaction = remember { InteractionSource() }
     var dragging by remember { mutableStateOf(false) }
     val fill = remember { Animatable(value) }
