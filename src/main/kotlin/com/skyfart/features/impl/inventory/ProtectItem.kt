@@ -12,6 +12,7 @@ import com.skyfart.features.Module
 import com.skyfart.features.impl.inventory.ContainerHooks.hovered
 import com.skyfart.features.impl.inventory.ContainerHooks.matches
 import com.skyfart.features.impl.inventory.ContainerHooks.plainTitle
+import com.skyfart.utils.SuccessSound
 import com.skyfart.utils.modMessage
 import com.skyfart.utils.skyblock.SkyBlockItem
 import net.fabricmc.fabric.api.client.item.v1.ItemTooltipCallback
@@ -47,6 +48,7 @@ object ProtectItem : Module(
     private val protectStarred by BooleanSetting("Protect Starred", false, desc = "Also protects every starred (dungeon upgraded) item.")
     private val protectRecombobulated by BooleanSetting("Protect Recombobulated", false, desc = "Also protects every recombobulated item.")
     private val tooltipLine by BooleanSetting("Tooltip Line", true, desc = "Adds \"Protected by SkyFart\" at the bottom of protected items' tooltips.")
+    private val protectSound by BooleanSetting("Protect Sound", true, desc = "Plays the Etherwarp sound when an item is protected or unprotected.")
 
     private val file = File(SkyFart.configDir, "protected_items.json")
     private val gson = GsonBuilder().setPrettyPrinting().create()
@@ -90,6 +92,7 @@ object ProtectItem : Module(
         save()
         val what = if (item.uuid != null) "" else " §8(every ${item.id})"
         modMessage(if (nowProtected) "§fProtected §r${stack.hoverName.string}$what§f." else "§7Removed protection from §r${stack.hoverName.string}$what§7.")
+        if (protectSound) SuccessSound.play()
         return nowProtected
     }
 

@@ -49,7 +49,8 @@ object CommandAliases : Module(
 
     fun remove(name: String): Boolean = (aliases.remove(normalize(name)) != null).also { if (it) save() }
 
-    fun normalize(name: String): String = name.trim().removePrefix("/").lowercase()
+    /** Alias names are stored without leading slashes and in lower case: `/b`, `//b` and `B` are all `b`. */
+    fun normalize(name: String): String = name.trim().trimStart('/').trim().lowercase()
 
     private fun load() {
         aliases.clear()

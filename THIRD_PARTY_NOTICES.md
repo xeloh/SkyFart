@@ -86,6 +86,8 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
     - `features/impl/inventory/StorageOverlay.kt` and `StorageCache.kt`: the `/storage` page model
       (Ender Chest pages 1-9, Backpacks 1-18), the menu title patterns, the overview slot layout and its
       locked-page icons, and caching page contents as NBT.
+  - `utils/SuccessSound.kt`: the Hypixel Etherwarp sound (`entity.ender_dragon.hurt` at pitch 0.53968257) as
+    identified by LayBalt-QOL's Etherwarp feature, used for the Kick Timer, Slot Binding and Protect Item sounds.
   - Batch 3 hook points, rewritten in SkyFart's own code: which 26.x methods to hook for Fullbright (raising
     the lightmap's ambient light in `Lightmap.render`, `mixin/LightmapMixin.java`), the crosshair
     (`Hud.extractCrosshair`), the fire and water overlays (`ScreenEffectRenderer.submitFire` / `submitWater`),
@@ -141,6 +143,14 @@ For more information, please refer to <http://unlicense.org/>
 - Use: looked at as the idea behind Replace Roman Numerals. No Patcher code or text is used; SkyFart's
   numeral converter (`utils/RomanNumerals.kt`) is its own implementation.
   Also the idea behind removing the nausea effect (Overlay Tweaks) and Fullbright; no Patcher code is used for either.
+
+## SkytilsMod
+
+- Project: [Skytils/SkytilsMod](https://github.com/Skytils/SkytilsMod)
+- Licence: GNU AGPL-3.0
+- Use: inspiration only for organising spam filters into categories with a switch per message type (Chat
+  Bloat). No SkytilsMod code, regexes or data files are used: the Chat Bloat presets, regexes, menu and
+  `/sf filter` command are SkyFart's own, so SkyFart stays under LGPL-3.0.
 
 ## Bundled libraries
 

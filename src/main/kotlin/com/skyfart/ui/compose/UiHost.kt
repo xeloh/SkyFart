@@ -87,7 +87,11 @@ class UiHost(content: @Composable () -> Unit) {
         ancestry(target) { it.onPress?.invoke(); false }
 
         Pointer.doubleClick = doubleClick
-        val handler = ancestry(target) { it.pointer?.onPress?.invoke(it, event) == true } ?: return false
+        val handler = ancestry(target) { it.pointer?.onPress?.invoke(it, event) == true }
+        if (handler == null) {
+            if (focused?.blurOnOutsideClick == true) setFocused(null)
+            return false
+        }
         pressed = handler
         setFocused(handler)
         return true

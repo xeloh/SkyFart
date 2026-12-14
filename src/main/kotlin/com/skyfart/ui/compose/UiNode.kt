@@ -49,6 +49,9 @@ class UiNode {
     var onChar: (UiNode.(event: CharacterEvent) -> Boolean)? = null
     var onFocusChanged: ((focused: Boolean) -> Unit)? = null
 
+    /** When focused, a click on empty space (nothing that takes the click) removes the focus. */
+    var blurOnOutsideClick = false
+
     var tag: Any? = null
     fun reset() {
         widthOf = null
@@ -66,6 +69,7 @@ class UiNode {
         onKey = null
         onChar = null
         onFocusChanged = null
+        blurOnOutsideClick = false
         tag = null
     }
 

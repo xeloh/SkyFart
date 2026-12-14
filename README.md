@@ -14,19 +14,27 @@ An open-source Hypixel SkyBlock quality-of-life mod for Fabric.
 | Open the HUD editor | `/sf hud`, or *Render → Click GUI → Open HUD Editor* |
 | Reset HUD positions | `/sf resethud` |
 | Reset panel positions | `/sf resetgui` |
-| List / add / remove command aliases | `/sf alias list`, `/sf alias add <name> <command>`, `/sf alias remove <name>` |
+| List / add / remove command aliases | `/sf alias list`, `/sf alias <name> <command>` (or `/sf alias add ...`; a leading `/` on the name is fine: `/sf alias /b /hub`), `/sf alias remove <name>` |
 | List / set / clear chat macros | `/sf macro list`, `/sf macro set <slot> <text>`, `/sf macro clear <slot>` |
 | Protect / unprotect the held item | `/sf protectitem` (or the *Protect Key* over an item in a menu); `/sf protectitem list` |
+| Chat Bloat menu | `/sf bloat` (or *Chat → Chat Bloat → Open Bloat Menu*, or its *Menu Key*) |
+| Custom chat filters | `/sf filter "text"` (or `/sf filter add "text"`; toggles the filter if it exists, or the preset the text names or matches), `/sf filter remove "text"`, `/sf filter list`, `/sf filter clear` |
+| List every command | `/sf help` |
+
+Any wrong `/sf` input (unknown subcommand, missing or extra arguments, missing quotes) prints the valid
+format of that command.
 
 ClickGUI: left-click a module to toggle it, right-click to expand its settings, drag a panel header to
 move it, right-click a header to collapse it, scroll inside a panel, `Ctrl+F` focuses the search bar.
+Double-click the value of any slider to type a number: `Enter` or a click elsewhere sets it (clamped to the
+slider's range and rounded to its step), `Escape` cancels.
 
 HUD editor: drag elements to move them (they snap to screen edges, centres and other elements; hold
 **Shift** to disable snapping), scroll or press `+`/`-` to scale, arrow keys to nudge.
 
 Settings are saved to `config/skyfart/skyfart-config.json`. Other data in `config/skyfart/`:
 `aliases.json` (command aliases; it starts with `/dt` → `/warp dungeon_hub`), `protected_items.json`
-(Protect Item), `slot_binds.json` (Slot Binding binds and locked slots) and `storage/<account uuid>.nbt` (Storage Overlay cache).
+(Protect Item), `chat_bloat.json` (Chat Bloat presets and custom filters), `slot_binds.json` (Slot Binding binds and locked slots) and `storage/<account uuid>.nbt` (Storage Overlay cache).
 
 ## Features
 
@@ -41,6 +49,15 @@ Settings are saved to `config/skyfart/skyfart-config.json`. Other data in `confi
   with `/sf macro`.
 - **Command Aliases**: short commands that expand to longer ones, keeping any extra arguments
   (`/dt` → `/warp dungeon_hub`). Edit them with `/sf alias`.
+- **Chat Bloat**: hides chat spam. Presets in four groups, each on its own switch: *Item Ability Casts &
+  Cooldown/Mana Alerts* (Implosion, Molten Wave, Guided Bat, Giant's Slam, Livid Dagger and Rising Sun hits,
+  ability cooldown, not enough mana, blocks in the way, item cooldown notices), *Dungeons & NPC Dialogue*
+  (blessings, key/TNT/Revive Stone pickups, Mort, Oruo, essence unlocks, and boss dialogue, which is off by
+  default because it carries phase cues), *Pets, Combos & Healing* (Autopet rules, kill combos, healing) and
+  *Fishing, Mining & Skill Procs* (Blessing enchant, bait, Good Catch and common sea creatures, Compact,
+  pickaxe abilities, profile join info). Your own filters (`/sf filter "text"`) hide every message that
+  contains their text and are listed under *Custom Filters*, where they can be switched off or deleted.
+  Everything is edited in the searchable `/sf bloat` menu.
 
 **Inventory**
 
@@ -62,12 +79,14 @@ Settings are saved to `config/skyfart/skyfart-config.json`. Other data in `confi
 - **Protect Item**: stops protected items from being dropped (drop key, Q in menus, dragging out),
   sold to NPCs, put into trades or salvaged. Toggle with `/sf protectitem` (held item) or the *Protect Key*
   (hovered item in a menu, held item outside). Can also protect every starred or recombobulated item.
-  Protected items get a `Protected by SkyFart` line at the bottom of their tooltip.
+  Protected items get a `Protected by SkyFart` line at the bottom of their tooltip. *Protect Sound*
+  plays the Etherwarp sound when an item is protected or unprotected.
 - **Slot Binding**: press the *Bind Key* (default `L`) over an inventory slot and then a hotbar slot to bind
   them; Shift + click either one to swap the two items in one click. Binds are drawn as white connector lines.
   *Slot Locking*: the *Lock Key* (default `K`) over any slot of your inventory locks or unlocks it. A locked
   slot's item cannot be picked up, moved, swapped (number keys, offhand key) or dropped, and the slot shows a
   small lock in its corner. A locked slot that is also bound still swaps with its partner on Shift + click.
+  *Bind Sound* and *Lock Sound* play the Etherwarp sound when a bind is made or a slot is locked/unlocked.
 - **Wardrobe Keybinds**: keys for Wardrobe slots 1-18, Equipment Loadout slots 1-12, page arrows and
   unequip. They only work while that menu is already open, and each press is one click in it.
 - **Replace Roman Numerals**: shows I-XX as 1-20 in tooltips (enchantments, potion levels), item names
@@ -82,7 +101,7 @@ Settings are saved to `config/skyfart/skyfart-config.json`. Other data in `confi
   every two seconds; until the first answer the tab-list latency is shown.
 - **SkyBlock Kick Timer**: after "You were kicked while joining that server!", "There was a problem joining
   SkyBlock, try again in a moment!" or a kick to the lobby, counts down the 60 second wait from `1:00` to
-  `0:00`, with an optional chat message when it is over.
+  `0:00`, with an optional chat message and an optional *Rejoin Sound* (the Etherwarp sound) when it is over.
 - **Cooldown Display**: when you right-click an item whose lore has a right-click ability and a
   `Cooldown: Ns` line, its cooldown shows as a durability bar on the item that fills back up. Hypixel's
   "on cooldown" and "not enough mana" messages correct the timer.

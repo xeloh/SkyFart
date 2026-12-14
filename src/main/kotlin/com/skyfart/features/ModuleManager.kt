@@ -7,6 +7,7 @@ import com.skyfart.clickgui.HudManager
 import com.skyfart.clickgui.settings.impl.HUDSetting
 import com.skyfart.clickgui.settings.impl.KeybindSetting
 import com.skyfart.config.ModuleConfig
+import com.skyfart.features.impl.chat.ChatBloat
 import com.skyfart.features.impl.chat.ChatMacros
 import com.skyfart.features.impl.hud.CooldownDisplay
 import com.skyfart.features.impl.hud.CustomCrosshair
@@ -74,7 +75,7 @@ object ModuleManager {
         registerModules(
             mainConfig,
             // Chat
-            CompactChat, CopyChat, TransparentChat, ChatMacros, CommandAliases,
+            CompactChat, CopyChat, TransparentChat, ChatMacros, CommandAliases, ChatBloat,
             // Inventory
             ScrollableTooltips, InventoryScale, ContainerBackground, NoCursorReset, Tweaker,
             StorageOverlay, ContainerValue, ProtectItem, SlotBinding, WardrobeKeybinds, ReplaceRomanNumerals,

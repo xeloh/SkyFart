@@ -4,6 +4,7 @@ import com.skyfart.clickgui.settings.impl.BooleanSetting
 import com.skyfart.features.Category
 import com.skyfart.features.Module
 import net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents
+import com.skyfart.utils.SuccessSound
 import net.minecraft.ChatFormatting
 import kotlin.math.ceil
 
@@ -26,6 +27,7 @@ object KickTimer : Module(
     )
 
     private val chatNotice by BooleanSetting("Ready Message", true, desc = "Prints a chat message when the wait is over.")
+    private val rejoinSound by BooleanSetting("Rejoin Sound", true, desc = "Plays the Etherwarp sound when the countdown reaches 0:00.")
 
     /** When the cooldown ends, in [System.currentTimeMillis] time; 0 when no countdown is running. */
     var endsAt = 0L
@@ -53,13 +55,17 @@ object KickTimer : Module(
         val plain = ChatFormatting.stripFormatting(message)?.trim() ?: return
         if (TRIGGERS.none { plain.contains(it) }) return
         endsAt = System.currentTimeMillis() + COOLDOWN_MS
-        if (chatNotice) scheduleNotice(endsAt)
+        scheduleNotice(endsAt)
     }
 
     private fun scheduleNotice(at: Long) {
         Thread.ofVirtual().start {
             Thread.sleep((at - System.currentTimeMillis()).coerceAtLeast(0L))
-            mc.execute { if (endsAt == at && enabled) com.skyfart.utils.modMessage("§7You can join §fSkyBlock§7 again.") }
+            mc.execute {
+                if (endsAt != at || !enabled) return@execute
+                if (chatNotice) com.skyfart.utils.modMessage("§7You can join §fSkyBlock§7 again.")
+                if (rejoinSound) SuccessSound.play()
+            }
         }
     }
 

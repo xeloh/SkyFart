@@ -11,6 +11,7 @@ import com.skyfart.clickgui.settings.Saving
 import com.skyfart.clickgui.ui.SettingRow
 import com.skyfart.clickgui.ui.animateProgress
 import com.skyfart.clickgui.ui.components.draggable
+import com.skyfart.clickgui.ui.components.TextBox
 import com.skyfart.utils.Colors
 import com.skyfart.utils.render.Corners
 import com.skyfart.utils.render.circle
@@ -87,10 +88,76 @@ class NumberSetting<E>(
         value = (value.toDouble() + steps * step).coerceIn(minimum, maximum).asE()
     }
 
+    /** The value as typed text, without the unit. */
+    private fun plain(): String {
+        val current = value.toDouble()
+        return if (current % 1.0 == 0.0) current.toLong().toString() else ((current * 1000).roundToLong() / 1000.0).toString()
+    }
+
+    /**
+     * Sets the value from typed text. The value is clamped to the range (and rounded to the step), so typing `100`
+     * where the maximum is `1` gives `1`. Returns false if the text is not a number.
+     */
+    fun setFromText(text: String): Boolean {
+        val number = text.trim().removeSuffix(unit).trim().replace(',', '.').toDoubleOrNull() ?: return false
+        if (number.isNaN()) return false
+        value = number.coerceIn(minimum, maximum).asE()
+        return true
+    }
+
+    private class EditSession {
+        var active = false
+    }
+
+    /**
+     * The value row and the slider. Double-click the value to type a number: Enter or a click elsewhere sets it,
+     * Escape cancels.
+     */
     @Composable
     override fun Content() {
+        val host = LocalHost.current
+        var editing by remember { mutableStateOf(false) }
+        var draft by remember { mutableStateOf("") }
+        val focus = remember { FocusRequester() }
+        val session = remember { EditSession() }
+
+        fun finish(commit: Boolean) {
+            if (!session.active) return
+            session.active = false
+            if (commit) setFromText(draft)
+            editing = false
+        }
+
+        LaunchedEffect(editing) { if (editing) host.focus(focus) }
+
         Column {
-            SettingRow(height = 18) { Text({ display }) }.clickable {}
+            SettingRow(height = 18) {
+                if (editing) {
+                    Box {
+                        TextBox(
+                            draft, { draft = it }, maxLength = 16, centered = true, radius = 3f,
+                            filter = { typed -> typed.filter { it.isDigit() || it == '.' || it == ',' || it == '-' } },
+                            focusRequester = focus,
+                            onFocusChanged = { focused -> if (!focused) finish(commit = true) },
+                        ).size(EDIT_WIDTH, EDIT_HEIGHT).apply { blurOnOutsideClick = true }
+                    }.onKey { event ->
+                        when (event.key) {
+                            InputConstants.KEY_RETURN, InputConstants.KEY_NUMPADENTER -> finish(commit = true)
+                            InputConstants.KEY_ESCAPE -> finish(commit = false)
+                        }
+                        // Keep every key in the box while editing, so the slider's arrow and +/- keys don't fire.
+                        true
+                    }
+                } else {
+                    Text({ display })
+                }
+            }.clickable {
+                if (Pointer.doubleClick && !editing) {
+                    draft = plain()
+                    session.active = true
+                    editing = true
+                }
+            }
             Slider(watch { percent }, { percent = it }).size(GuiTheme.INNER_WIDTH, 11).offset({ GuiTheme.PADDING })
         }
             .onKey { event ->
@@ -136,4 +203,6 @@ private fun Slider(value: Float, onValueChange: (Float) -> Unit): UiNode {
 }
 
 private const val TRACK_HEIGHT = 6
+private const val EDIT_WIDTH = 44
+private const val EDIT_HEIGHT = 14
 private val TRACK_CORNERS = Corners(3f)

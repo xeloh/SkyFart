@@ -13,6 +13,7 @@ import com.skyfart.features.impl.inventory.ContainerHooks.hovered
 import com.skyfart.features.impl.inventory.ContainerHooks.matches
 import com.skyfart.utils.Color
 import com.skyfart.utils.Keys
+import com.skyfart.utils.SuccessSound
 import com.skyfart.SkyFart.mc
 import com.skyfart.utils.modMessage
 import com.skyfart.utils.render.drawLine
@@ -55,6 +56,8 @@ object SlotBinding : Module(
     private val feedback by BooleanSetting("Chat Feedback", true, desc = "Prints a message when a bind or lock is added or removed.")
     private val lockKey = +KeybindSetting("Lock Key", Keys.K, "Press over a slot of your inventory to lock or unlock it. Locked slots cannot be picked up, moved, swapped or dropped.")
     private val lockIcon by BooleanSetting("Lock Icon", true, desc = "Shows a small lock in the corner of locked slots.")
+    private val bindSound by BooleanSetting("Bind Sound", true, desc = "Plays the Etherwarp sound when two slots are bound.")
+    private val lockSound by BooleanSetting("Lock Sound", true, desc = "Plays the Etherwarp sound when a slot is locked or unlocked.")
 
     private val file = File(SkyFart.configDir, "slot_binds.json")
     private val gson = GsonBuilder().setPrettyPrinting().create()
@@ -133,6 +136,7 @@ object SlotBinding : Module(
         binds[inventorySlot] = hotbarSlot
         save()
         message("§fBound slot $inventorySlot to hotbar ${hotbarSlot - 35}.")
+        if (bindSound) SuccessSound.play()
     }
 
     private fun message(text: String) {
@@ -171,6 +175,7 @@ object SlotBinding : Module(
         } else {
             message("§7Unlocked slot §f${slotName(index)}§7.")
         }
+        if (lockSound) SuccessSound.play()
         save()
     }
 
