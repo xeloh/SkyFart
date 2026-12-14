@@ -8,6 +8,7 @@ import com.skyfart.SkyFart
 import com.skyfart.clickgui.HudManager
 import com.skyfart.features.impl.chat.ChatMacros
 import com.skyfart.features.impl.chat.CommandAliases
+import com.skyfart.features.impl.inventory.ProtectItem
 import com.skyfart.features.impl.render.ClickGUIModule
 import com.skyfart.utils.modMessage
 import net.fabricmc.fabric.api.client.command.v2.ClientCommands.argument
@@ -22,6 +23,7 @@ import net.fabricmc.fabric.api.client.command.v2.FabricClientCommandSource
  * - `/sf resetgui` resets the ClickGUI panel positions
  * - `/sf alias list|add <name> <command>|remove <name>` edits command aliases
  * - `/sf macro list|set <slot> <text>|clear <slot>` edits chat macros
+ * - `/sf protectitem` toggles protection of the held item; `/sf protectitem list` shows how many items are protected
  */
 object SkyFartCommand {
 
@@ -52,6 +54,7 @@ object SkyFartCommand {
             })
             .then(alias())
             .then(macro())
+            .then(protectItem())
 
     private fun alias() = literal("alias")
         .executes { listAliases(); 1 }
@@ -84,6 +87,17 @@ object SkyFartCommand {
         modMessage("Aliases:$state")
         for ((aliasName, command) in CommandAliases.aliases) modMessage(" §f/$aliasName §8→ §7/$command")
     }
+
+    private fun protectItem() = literal("protectitem")
+        .executes {
+            ProtectItem.toggleHeld()
+            1
+        }
+        .then(literal("list").executes {
+            modMessage("§f${ProtectItem.uuids.size}§7 protected items and §f${ProtectItem.ids.size}§7 protected item types.")
+            if (!ProtectItem.enabled) modMessage("§7Protect Item is disabled, so nothing is blocked.")
+            1
+        })
 
     private fun macro() = literal("macro")
         .executes { listMacros(); 1 }

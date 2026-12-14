@@ -13,10 +13,13 @@
     "ChatComponentAccessor",
     "ChatComponentMixin",
     "ChatScreenMixin",
+    "ContainerScreenMixin",
+    "EffectsInInventoryMixin",
     "GuiGraphicsExtractorMixin",
     "GuiMixin",
     "HudMixin",
     "KeyMappingMixin",
+    "MinecraftMixin",
     "MouseHandlerAccessor",
     "MouseHandlerMixin",
     "ScreenMixin"

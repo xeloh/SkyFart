@@ -4,7 +4,7 @@ import com.skyfart.clickgui.settings.impl.BooleanSetting
 import com.skyfart.features.Category
 import com.skyfart.features.Module
 
-/** Test HUD element: drag/scale it in the HUD editor (`/sf hud`). */
+/** Shows your FPS as a movable HUD element (`/sf hud`). */
 object FpsHud : Module(
     name = "FPS Display",
     category = Category.HUD,

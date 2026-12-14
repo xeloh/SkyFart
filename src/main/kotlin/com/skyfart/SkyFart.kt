@@ -6,6 +6,7 @@ import com.skyfart.commands.SkyFartCommand
 import com.skyfart.dev.SelfTest
 import com.skyfart.features.Category
 import com.skyfart.features.ModuleManager
+import com.skyfart.features.impl.inventory.ContainerHooks
 import com.skyfart.features.impl.render.ClickGUIModule
 import com.skyfart.utils.render.CustomRenderPipelines
 import kotlinx.coroutines.CoroutineDispatcher
@@ -65,6 +66,7 @@ object SkyFart : ClientModInitializer {
     override fun onInitializeClient() {
         CustomRenderPipelines.init()
         ModuleManager.init()
+        ContainerHooks.init()
         SelfTest.init()
 
         ClientCommandRegistrationCallback.EVENT.register { dispatcher, _ -> SkyFartCommand.register(dispatcher) }

@@ -28,7 +28,11 @@ This file is also shipped inside the mod jar as `THIRD_PARTY_NOTICES_SkyFart.md`
     `DrawUtils.kt` — the SDF rounded-rectangle GUI renderer.
   - `mixin/KeyMappingMixin.java` — key press hook for module keybinds.
   - `features/impl/inventory/NoCursorReset.kt` and the No Cursor Reset hooks in
-    `mixin/MouseHandlerMixin.java` (`src/main/java/com/skyfart`) — Odin's No Cursor Reset module and mouse mixin.
+    `mixin/MouseHandlerMixin.java` (`src/main/java/com/skyfart`) — Odin's No Cursor Reset module and mouse mixin
+    (the container grace window is SkyFart's).
+  - `features/impl/inventory/SlotBinding.kt` — bind and swap logic of Odin's SlotBinds (drawing rewritten).
+  - `features/impl/inventory/WardrobeKeybinds.kt` — menu titles and slot layouts of Odin's WardrobeKeybinds
+    and LoadoutKeybinds.
   - Assets: `assets/skyfart/textures/chevron.png`, `huegradient.png`, `movementicon.png`, and the
     `round_rect` shaders under `src/versioned/26.3/assets/skyfart/shaders` (the 26.2 copies are
     rewritten for 26.2's shader dialect).
@@ -68,10 +72,22 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 - Project: [LayBalt/LayBalt-QOL](https://github.com/LayBalt/LayBalt-QOL)
 - Licence: The Unlicense (public domain dedication, full text below)
-- Use: reference for the Gradle build setup for Minecraft 26.2 (Fabric Loom, Fabric Language Kotlin,
-  Java 25 toolchain), and for which Minecraft 26.2 methods the Batch 1 mixins hook (recipe book button,
-  held item name, mouse release, tooltip drawing). No LayBalt-QOL UI, theme or rendering code is used. The Unlicense does not
-  require attribution; it is given here as thanks.
+- Use:
+  - Reference for the Gradle build setup for Minecraft 26.2 (Fabric Loom, Fabric Language Kotlin, Java 25
+    toolchain), and for which Minecraft 26.2 methods the Batch 1 mixins hook (recipe book button, held item
+    name, mouse release, tooltip drawing).
+  - Batch 2 data and container logic, adapted and rewritten in SkyFart's own code:
+    - `utils/skyblock/SkyBlockItem.kt`: how the SkyBlock id, uuid and price keys are read from an item's
+      custom data (pets from `petInfo`, books from `enchantments`, runes, potions).
+    - `utils/skyblock/PriceService.kt` and `features/impl/inventory/ContainerValue.kt`: the price sources
+      (Hypixel Bazaar, lowest-BIN data) and the lookup order, Bazaar first, then lowest BIN.
+    - `features/impl/inventory/ProtectItem.kt`: which menus count as selling (a "Sell Item" button or
+      "Click to buyback" lore) and salvaging, and the drop/throw cases to block.
+    - `features/impl/inventory/StorageOverlay.kt` and `StorageCache.kt`: the `/storage` page model
+      (Ender Chest pages 1-9, Backpacks 1-18), the menu title patterns, the overview slot layout and its
+      locked-page icons, and caching page contents as NBT.
+  - No LayBalt-QOL UI, theme or rendering code is used: the Storage Overlay, Container Value panel and slot
+    markers are drawn by SkyFart. The Unlicense does not require attribution; it is given here as thanks.
 
 ```
 This is free and unencumbered software released into the public domain.
@@ -108,6 +124,13 @@ For more information, please refer to <http://unlicense.org/>
   size and map the mouse into the scaled space). No DulkirMod-Fabric source files are included; SkyFart's
   implementation (`features/impl/inventory/InventoryScale.kt`, `ScreenMixin`, `GuiMixin`, `MouseHandlerMixin`,
   `GuiGraphicsExtractorMixin`) is written for the 26.x GUI pipeline.
+
+## Patcher
+
+- Project: [Sk1erLLC/Patcher](https://github.com/Sk1erLLC/Patcher)
+- Licence: CC BY-NC-SA 4.0
+- Use: looked at as the idea behind Replace Roman Numerals. No Patcher code or text is used; SkyFart's
+  numeral converter (`utils/RomanNumerals.kt`) is its own implementation.
 
 ## Bundled libraries
 

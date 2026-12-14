@@ -7,8 +7,6 @@ import com.skyfart.clickgui.HudManager
 import com.skyfart.clickgui.settings.impl.HUDSetting
 import com.skyfart.clickgui.settings.impl.KeybindSetting
 import com.skyfart.config.ModuleConfig
-import com.skyfart.features.impl.audio.SoundTweaks
-import com.skyfart.features.impl.audio.TestActions
 import com.skyfart.features.impl.chat.ChatMacros
 import com.skyfart.features.impl.chat.CommandAliases
 import com.skyfart.features.impl.chat.CompactChat
@@ -17,13 +15,17 @@ import com.skyfart.features.impl.chat.TransparentChat
 import com.skyfart.features.impl.hud.CoordinatesHud
 import com.skyfart.features.impl.hud.FpsHud
 import com.skyfart.features.impl.inventory.ContainerBackground
+import com.skyfart.features.impl.inventory.ContainerValue
 import com.skyfart.features.impl.inventory.InventoryScale
 import com.skyfart.features.impl.inventory.NoCursorReset
+import com.skyfart.features.impl.inventory.ProtectItem
+import com.skyfart.features.impl.inventory.ReplaceRomanNumerals
 import com.skyfart.features.impl.inventory.ScrollableTooltips
+import com.skyfart.features.impl.inventory.SlotBinding
+import com.skyfart.features.impl.inventory.StorageOverlay
 import com.skyfart.features.impl.inventory.Tweaker
-import com.skyfart.features.impl.overlay.TestOverlay
+import com.skyfart.features.impl.inventory.WardrobeKeybinds
 import com.skyfart.features.impl.render.ClickGUIModule
-import com.skyfart.features.impl.render.TestRender
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry
 import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements
 import net.minecraft.client.DeltaTracker
@@ -64,14 +66,11 @@ object ModuleManager {
             CompactChat, CopyChat, TransparentChat, ChatMacros, CommandAliases,
             // Inventory
             ScrollableTooltips, InventoryScale, ContainerBackground, NoCursorReset, Tweaker,
+            StorageOverlay, ContainerValue, ProtectItem, SlotBinding, WardrobeKeybinds, ReplaceRomanNumerals,
             // HUD
             FpsHud, CoordinatesHud,
             // Render
-            ClickGUIModule, TestRender,
-            // Overlay
-            TestOverlay,
-            // Audio & Misc
-            SoundTweaks, TestActions,
+            ClickGUIModule,
         )
 
         HudElementRegistry.attachElementBefore(VanillaHudElements.SLEEP, HUD_LAYER, ::render)

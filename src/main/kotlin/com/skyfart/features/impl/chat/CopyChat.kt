@@ -10,7 +10,6 @@ import com.skyfart.utils.modMessage
 import net.minecraft.ChatFormatting
 import net.minecraft.client.input.MouseButtonEvent
 import net.minecraft.client.multiplayer.chat.GuiMessage
-import net.minecraft.network.chat.Component
 import net.minecraft.util.FormattedCharSequence
 import kotlin.math.ceil
 import kotlin.math.floor
@@ -23,11 +22,10 @@ object CopyChat : Module(
     description = "Right-click (or Ctrl + click) a chat line to copy its text without formatting.",
 ) {
     enum class Trigger { RIGHT_CLICK, CTRL_CLICK, BOTH }
-    enum class Feedback { ACTION_BAR, CHAT, NONE }
 
     private val trigger by SelectorSetting("Trigger", Trigger.RIGHT_CLICK, desc = "Which click copies a line. Ctrl + Click uses the left mouse button.")
     private val wholeMessage by BooleanSetting("Whole Message", true, desc = "Copies the whole message instead of only the wrapped line you clicked.")
-    private val feedback by SelectorSetting("Feedback", Feedback.ACTION_BAR, desc = "How to confirm that a line was copied.")
+    private val notify by BooleanSetting("Notify", true, desc = "Prints a chat message when a line is copied.")
 
     /** Returns true when the click copied a line and should not be handled further. */
     @JvmStatic
@@ -48,11 +46,7 @@ object CopyChat : Module(
         if (text.isEmpty()) return false
 
         mc.keyboardHandler.clipboard = text
-        when (feedback) {
-            Feedback.ACTION_BAR -> mc.gui.hud.setOverlayMessage(Component.literal("§fCopied chat line to clipboard"), false)
-            Feedback.CHAT -> modMessage("Copied chat line to clipboard.")
-            Feedback.NONE -> Unit
-        }
+        if (notify) modMessage("§7Copied message to clipboard.", prefix = "§f[SkyFart] ")
         return true
     }
 

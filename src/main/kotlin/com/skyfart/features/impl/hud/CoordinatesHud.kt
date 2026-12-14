@@ -4,7 +4,7 @@ import com.skyfart.clickgui.settings.impl.NumberSetting
 import com.skyfart.features.Category
 import com.skyfart.features.Module
 
-/** Test HUD element with a setting that changes its size. */
+/** Shows your coordinates as a movable HUD element (`/sf hud`). */
 object CoordinatesHud : Module(
     name = "Coordinates",
     category = Category.HUD,
