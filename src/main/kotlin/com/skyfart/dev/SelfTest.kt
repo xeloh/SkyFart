@@ -11,7 +11,6 @@ import com.skyfart.features.impl.chat.CommandAliases
 import com.skyfart.features.impl.chat.CompactChat
 import com.skyfart.features.impl.chat.CopyChat
 import com.skyfart.features.impl.chat.TransparentChat
-import com.skyfart.clickgui.settings.impl.BooleanSetting
 import com.skyfart.features.impl.hud.CooldownDisplay
 import com.skyfart.features.impl.hud.CustomCrosshair
 import com.skyfart.features.impl.hud.KickTimer
@@ -360,7 +359,7 @@ object SelfTest {
                 listOf(TpsHud, PingHud, KickTimer, CooldownDisplay, CustomCrosshair, HideHunger, OverlayTweaks, HideWorldEffects, Fullbright, CustomFov, AutoSprint).forEach(::enable)
                 SkyBlockLocation.forced = true
                 setNumber(CustomFov, "FOV", 150)
-                (CustomFov.settings["Dynamic FOV"] as BooleanSetting).value = false
+                mc.options.fovEffectScale().set(0.0)
                 serverCommand("tellraw @a \"§cYou were kicked while joining that server!\"")
                 serverSet(1, wand)
                 serverCommand("time set midnight")

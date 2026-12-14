@@ -67,7 +67,7 @@ Settings are saved to `config/skyfart/skyfart-config.json`. Other data in `confi
   them; Shift + click either one to swap the two items in one click. Binds are drawn as white connector lines.
   *Slot Locking*: the *Lock Key* (default `K`) over any slot of your inventory locks or unlocks it. A locked
   slot's item cannot be picked up, moved, swapped (number keys, offhand key) or dropped, and the slot shows a
-  small lock in its corner.
+  small lock in its corner. A locked slot that is also bound still swaps with its partner on Shift + click.
 - **Wardrobe Keybinds**: keys for Wardrobe slots 1-18, Equipment Loadout slots 1-12, page arrows and
   unequip. They only work while that menu is already open, and each press is one click in it.
 - **Replace Roman Numerals**: shows I-XX as 1-20 in tooltips (enchantments, potion levels), item names
@@ -92,8 +92,8 @@ Settings are saved to `config/skyfart/skyfart-config.json`. Other data in `confi
 **Render**
 
 - **Fullbright**: lights up dark places through the lightmap (adjustable floor), without a night vision effect.
-- **Custom FOV**: field of view from 30 to 170, past vanilla's 110, with *Dynamic FOV* to keep or remove the
-  FOV changes from sprinting, speed and bows.
+- **Custom FOV**: field of view from 30 to 170, past vanilla's 110. Sprint and speed FOV changes follow
+  vanilla's *FOV Effects* video setting.
 - **Hide World Effects**: hides large explosion particles and/or lightning bolts.
 
 **Overlay**

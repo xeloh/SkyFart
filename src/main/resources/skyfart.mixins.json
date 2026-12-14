@@ -23,6 +23,7 @@
     "GuiMixin",
     "HudMixin",
     "ItemMixin",
+    "ItemStackMixin",
     "KeyboardInputMixin",
     "KeyMappingMixin",
     "LightmapMixin",

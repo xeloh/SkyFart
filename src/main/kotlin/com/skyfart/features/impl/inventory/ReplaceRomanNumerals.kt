@@ -4,12 +4,11 @@ import com.skyfart.clickgui.settings.impl.BooleanSetting
 import com.skyfart.features.Category
 import com.skyfart.features.Module
 import com.skyfart.utils.RomanNumerals
-import net.fabricmc.fabric.api.client.item.v1.ItemTooltipCallback
 import net.minecraft.network.chat.Component
 
 /**
  * Shows Roman numerals from I to XX as numbers: `Sharpness VI` → `Sharpness 6`, `Speed II` → `Speed 2`.
- * Hooks: tooltips through Fabric's tooltip callback, the held item name in `HudMixin`, potion effects in
+ * Hooks: the finished tooltip in `ItemStackMixin`, the held item name in `HudMixin`, potion effects in
  * `EffectsInInventoryMixin`.
  */
 object ReplaceRomanNumerals : Module(
@@ -21,13 +20,22 @@ object ReplaceRomanNumerals : Module(
     private val displayNames by BooleanSetting("Display Names", true, desc = "Replaces numerals in item names, in tooltips and above the hotbar.")
     private val potionEffects by BooleanSetting("Potion Effects", true, desc = "Replaces numerals in the potion effects shown next to the inventory.")
 
-    init {
-        ItemTooltipCallback.EVENT.register { _, _, _, lines ->
-            if (!enabled || lines.isEmpty()) return@register
-            for (i in lines.indices) {
-                if (if (i == 0) displayNames else tooltips) lines[i] = RomanNumerals.replace(lines[i])
-            }
+    /**
+     * The finished tooltip of an item (`ItemStackMixin`, at the return of `ItemStack.getTooltipLines`): line 0 is the
+     * item name, the rest is lore. Returns a new list when something changed, as the original may be immutable.
+     */
+    @JvmStatic
+    fun tooltip(lines: List<Component>): List<Component> {
+        if (!enabled || lines.isEmpty() || (!displayNames && !tooltips)) return lines
+        var result: MutableList<Component>? = null
+        for (i in lines.indices) {
+            if (!(if (i == 0) displayNames else tooltips)) continue
+            val replaced = RomanNumerals.replace(lines[i])
+            if (replaced === lines[i]) continue
+            val list = result ?: ArrayList(lines).also { result = it }
+            list[i] = replaced
         }
+        return result ?: lines
     }
 
     @JvmStatic

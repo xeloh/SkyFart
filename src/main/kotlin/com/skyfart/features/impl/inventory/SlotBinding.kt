@@ -37,6 +37,7 @@ import java.util.TreeSet
  *
  * Slot Locking: the Lock Key over a slot of your inventory (in any menu) locks or unlocks it. A locked slot's item
  * cannot be picked up, moved, swapped (also with number keys) or dropped; it shows a small lock in its corner.
+ * A locked slot that is also bound still swaps with its bound slot on Shift + click.
  *
  * Binds and locks are stored in `config/skyfart/slot_binds.json`.
  *
@@ -100,10 +101,8 @@ object SlotBinding : Module(
         val partner = binds[slot] ?: binds.entries.firstOrNull { it.value == slot }?.key ?: return false
         val inventorySlot = if (isHotbar(slot)) partner else slot
         val hotbarSlot = if (isHotbar(slot)) slot else partner
-        if (isLocked(screen.menu.slots.getOrNull(inventorySlot)) || isLocked(screen.menu.slots.getOrNull(hotbarSlot))) {
-            message("§7That bind has a locked slot.")
-            return true
-        }
+        // Locked slots still swap with their bound slot: this click goes straight to the game mode and not through
+        // slotClicked, where Slot Locking blocks every other click.
         ContainerHooks.clickSlot(inventorySlot, hotbarSlot - 36, ContainerInput.SWAP)
         return true
     }

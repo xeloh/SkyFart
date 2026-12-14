@@ -7,7 +7,7 @@ import net.minecraft.client.Camera;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 
-/** Custom FOV: the base FOV, the movement multiplier and a cap below 180 degrees. */
+/** Custom FOV: the base FOV and a cap below 180 degrees. */
 @Mixin(Camera.class)
 public abstract class CameraMixin {
 
@@ -19,10 +19,5 @@ public abstract class CameraMixin {
     @ModifyReturnValue(method = "calculateFov", at = @At("RETURN"))
     private float skyfart$capFov(float fov) {
         return CustomFov.result(fov);
-    }
-
-    @ModifyExpressionValue(method = "tickFov", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/player/AbstractClientPlayer;getFieldOfViewModifier(ZF)F"))
-    private float skyfart$dynamicFov(float modifier) {
-        return CustomFov.fovModifier(modifier);
     }
 }
