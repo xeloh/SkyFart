@@ -59,6 +59,7 @@ object PlayerSize {
 
     private fun appliesTo(id: Int): Boolean {
         if (!ItemAnimations.enabled || !on.value) return false
+        if (id <= 0) return false // no id yet, or a Profile Viewer model (FakePlayer)
         val self = mc.player ?: return false
         if (id == self.id) return true
         if (target.value == Target.SELF) return false

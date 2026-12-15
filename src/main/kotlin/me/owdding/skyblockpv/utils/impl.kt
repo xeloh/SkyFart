@@ -17,6 +17,7 @@ import tech.thatgravyboat.skyblockapi.helpers.McClient
 import tech.thatgravyboat.skyblockapi.platform.pushPop
 import java.util.*
 import java.util.concurrent.CompletableFuture
+import java.util.concurrent.atomic.AtomicInteger
 
 fun GuiGraphicsExtractor.drawRoundedRec(
     x: Int, y: Int, width: Int, height: Int,
@@ -45,14 +46,19 @@ class FakePlayer(
     val showName: Boolean = true,
 ) :
     ClientMannequin(McClient.self.level!!, McClient.self.playerSkinRenderCache()) {
+
+    init {
+        // First of all: a client level hands out no ids, and Entity.getId() (so also equals, hashCode and the
+        // renderer) throws until one is set. Negative, so it is never the id of somebody in the world.
+        id = nextId.getAndIncrement()
+    }
+
     private val _profile = ResolvableProfile.createResolved(gameProfile).apply {
         this.resolveProfile(McClient.self.services().profileResolver)
     }
     private var _skin: PlayerSkin = DEFAULT_SKIN
 
     init {
-        // Never the id of somebody in the world, or Player Size would take this for them
-        id = -1 - id
         equipment.set(HEAD, armor[3])
         equipment.set(CHEST, armor[2])
         equipment.set(LEGS, armor[1])
@@ -102,4 +108,7 @@ class FakePlayer(
 
     override fun position(): Vec3 = Minecraft.getInstance().cameraEntity?.position() ?: Vec3.ZERO
 
+    private companion object {
+        val nextId = AtomicInteger(Int.MIN_VALUE)
+    }
 }

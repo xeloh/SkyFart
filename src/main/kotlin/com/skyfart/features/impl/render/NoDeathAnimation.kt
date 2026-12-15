@@ -33,7 +33,8 @@ object NoDeathAnimation {
     @JvmStatic
     fun hideName(entity: Entity): Boolean {
         if (!CleanMobs.enabled || entity !is ArmorStand) return false
-        if (hideDyingTags.value && (entity.level().getEntity(entity.id - 1) as? LivingEntity)?.isDeadOrDying == true) return true
+        // tickCount: an entity only made to be drawn in a menu has no id, and reading it would throw
+        if (hideDyingTags.value && entity.tickCount > 0 && (entity.level().getEntity(entity.id - 1) as? LivingEntity)?.isDeadOrDying == true) return true
         if (!hideZero.value) return false
         val name = HideMobNametags.plainName(entity) ?: return false
         return zeroHealth.containsMatchIn(name)
