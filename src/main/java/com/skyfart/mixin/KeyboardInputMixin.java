@@ -14,7 +14,7 @@ import org.spongepowered.asm.mixin.injection.At;
 
 /**
  * Auto Sprint: the sprint key counts as held while the forward key is. Farm Keys Toggler: so does the jump key while
- * it is on.
+ * you hold the extra one.
  */
 @Mixin(KeyboardInput.class)
 public abstract class KeyboardInputMixin {

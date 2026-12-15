@@ -1,74 +1,45 @@
 package com.skyfart.features.impl.misc
 
+import com.mojang.blaze3d.platform.InputConstants
 import com.skyfart.clickgui.settings.impl.BooleanSetting
+import com.skyfart.clickgui.settings.impl.KeybindSetting
 import com.skyfart.features.Category
 import com.skyfart.features.Module
-import com.skyfart.features.impl.render.ClickGUIModule
-import com.skyfart.utils.modMessage
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents
+import com.skyfart.mixin.KeyMappingAccessor
+import com.skyfart.utils.HeldKeys
+import com.skyfart.utils.skyblock.SkyBlockLocation
 import net.minecraft.client.KeyMapping
-import net.minecraft.client.multiplayer.ClientLevel
 
 /**
- * Counts the attack and jump keys as held, and stops the mouse from turning the camera, while the module is on. The
- * key mappings themselves are never changed, so nothing can stay stuck: turning the module off is all it takes.
+ * A second key each for attack/destroy and jump, for farming. They only do something while you physically hold them:
+ * one press is one click, and letting go ends it at once. Nothing is held or repeated for the player, and the game's
+ * own key binds are not changed.
  *
- * It turns itself off when a screen opens, the world changes or you disconnect. Turned on in the ClickGUI, it starts
- * once the menu is closed.
- *
- * Hooks: `MinecraftMixin` (attack), `KeyboardInputMixin` (jump), `MouseHandlerMixin` (camera; the hook point is the
- * one of LayBalt-QOL's and OdinClient's Farm Keys, see THIRD_PARTY_NOTICES.md). The code is SkyFart's own.
+ * Hooks: `MinecraftMixin` (attack), `KeyboardInputMixin` (jump). Written for SkyFart.
  */
 object FarmKeys : Module(
     name = "Farm Keys Toggler",
     category = Category.MISC,
-    description = "Holds the break and jump keys for you and locks the camera, for farming. Set a Keybind to switch it. Turns itself off when a menu opens or you change worlds.",
+    description = "Extra keys for breaking blocks and jumping, which work only while you hold them down. Minecraft's own key binds keep working.",
 ) {
-    private val holdAttack by BooleanSetting("Break Key Overrider", true, desc = "Block Breaking Key Overrider: holds down your Attack/Destroy key while Farm Keys Toggler is on.")
-    private val holdJump by BooleanSetting("Jump Key Overrider", false, desc = "Holds down your Jump key while Farm Keys Toggler is on.")
-    private val lockCamera by BooleanSetting("Camera Lock", true, desc = "Mouse movement does not turn the camera while Farm Keys Toggler is on. The cursor in menus is not affected.")
+    private val attackKey: KeybindSetting = +KeybindSetting("Attack / Destroy Key", InputConstants.UNKNOWN, "A second key for Attack/Destroy. Works only while you hold it down.")
+        .onPress { pressAttack() }
+    private val jumpKey = +KeybindSetting("Jump Key", InputConstants.UNKNOWN, "A second key for Jump. Works only while you hold it down.")
+    private val onlyInGarden by BooleanSetting("Only In Garden", true, desc = "The keys only work in the SkyBlock Garden.")
 
-    /** The world the keys are being held in; null until the first tick without a screen after turning on. */
-    private var level: ClientLevel? = null
+    private val active: Boolean get() = enabled && mc.gui.screen() == null && (!onlyInGarden || SkyBlockLocation.inGarden)
 
-    private val active: Boolean get() = enabled && level != null && level === mc.level && mc.gui.screen() == null
-
-    init {
-        ClientTickEvents.END_CLIENT_TICK.register { if (enabled) tick() }
-    }
-
-    override fun onEnable() {
-        level = null
-    }
-
-    override fun onDisable() {
-        level = null
-    }
-
-    private fun tick() {
-        val current = mc.level
-        val started = level
-        when {
-            // Also when the game starts with the module saved as on.
-            current == null -> stop(null)
-            started == null -> if (mc.gui.screen() == null) level = current
-            started !== current -> stop("you changed worlds")
-            mc.gui.screen() != null -> stop("a menu was opened")
-        }
-    }
-
-    private fun stop(reason: String?) {
-        toggle()
-        config?.save()
-        if (reason != null && ClickGUIModule.enableNotification) modMessage("$name §7disabled, $reason.")
+    /** The click that comes with a press, as with the real key. Repeats the system sends for a held key do not count. */
+    private fun pressAttack() {
+        val mapping = mc.options.keyAttack
+        if (HeldKeys.repeated || mapping.matches(attackKey.boundKey) || !active) return
+        val clicks = mapping as KeyMappingAccessor
+        clicks.setSkyfartClickCount(clicks.skyfartClickCount + 1)
     }
 
     @JvmStatic
-    fun holdsAttack(mapping: KeyMapping): Boolean = active && holdAttack && mapping === mc.options.keyAttack
+    fun holdsAttack(mapping: KeyMapping): Boolean = mapping === mc.options.keyAttack && active && HeldKeys.isDown(attackKey.boundKey)
 
     @JvmStatic
-    fun holdsJump(mapping: KeyMapping): Boolean = active && holdJump && mapping === mc.options.keyJump
-
-    @JvmStatic
-    val cameraLocked: Boolean get() = active && lockCamera
+    fun holdsJump(mapping: KeyMapping): Boolean = mapping === mc.options.keyJump && active && HeldKeys.isDown(jumpKey.boundKey)
 }

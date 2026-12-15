@@ -25,4 +25,9 @@ public class KeyMappingMixin {
     private static void skyfart$onKeySet(InputConstants.Key key, boolean state, CallbackInfo ci) {
         HeldKeys.set(key, state);
     }
+
+    @Inject(method = "releaseAll", at = @At("HEAD"))
+    private static void skyfart$onReleaseAll(CallbackInfo ci) {
+        HeldKeys.clear();
+    }
 }

@@ -13,10 +13,12 @@ import com.skyfart.features.Category
 import com.skyfart.features.Module
 import com.skyfart.features.impl.misc.Nicknames
 import com.skyfart.features.impl.misc.SharedNicks
+import com.skyfart.features.impl.misc.StreamerNames
 import com.skyfart.utils.Color
 import com.skyfart.utils.modMessage
 import com.skyfart.utils.skyblock.SocialLists
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents
+import net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents
 import net.minecraft.world.entity.Entity
 import net.minecraft.world.entity.player.Player
 
@@ -27,11 +29,16 @@ import net.minecraft.world.entity.player.Player
 object Nicknaming : Module(
     name = "Nickname",
     category = Category.MISC,
-    description = "Nicknames and name colors for you and other players, and name tag hiding. Other players are nicknamed with /sf nick.",
+    description = "Nicknames and name colors for you and other players, Streamer Mode, and name tag hiding. Other players are nicknamed with /sf nick.",
     toggled = true,
 ) {
     override val legacyNames: List<String> get() = listOf("Nicknaming")
     override val legacySettings: Map<String, String> get() = mapOf("Recolor My Name" to "Recolor", "See Other SkyFart Users' Nicks" to "Shared Nicks")
+
+    private val streamer by BooleanSetting("Streamer Mode", false, desc = "Shows every player as SkyblockPlayer#0001, #0002, ... in chat, the tab list, the scoreboard and name tags. A player keeps their number until you close the game. Your own nickname stays if you set one.")
+
+    /** Whether names are hidden right now. */
+    val streamerMode: Boolean get() = enabled && streamer
 
     init {
         +SectionSetting("Nicknames")
@@ -76,23 +83,30 @@ object Nicknaming : Module(
         }.withDependency { seeOthers }
 
         ClientTickEvents.END_CLIENT_TICK.register { tick() }
+        // Before the message is shown, so a new player's name is never drawn.
+        ClientReceiveMessageEvents.ALLOW_GAME.register { message, overlay ->
+            if (!overlay && streamerMode && StreamerNames.readChat(message.string)) Nicknames.rebuild()
+            true
+        }
     }
 
     /** Everything that decides how names are drawn. */
     private data class Key(
         val enabled: Boolean, val name: String, val self: Boolean, val gradient: Boolean, val color: Int, val end: Int,
-        val format: List<Boolean>, val shared: Map<String, String>?, val filters: List<Any>,
+        val streamer: Boolean, val format: List<Boolean>, val shared: Map<String, String>?, val filters: List<Any>,
     )
 
     private var applied: Key? = null
     private var ticks = 0
 
     private fun tick() {
+        val newPlayers = streamerMode && StreamerNames.scan()
+        if (newPlayers) Nicknames.rebuild()
         if (++ticks % 5 != 0) return
         if (enabled && seeOthers) SharedNicks.refresh(url)
         if (ticks % 200 == 0) SocialLists.saveIfChanged()
         val key = Key(
-            enabled, mc.user.name, recolorSelf, gradient, nameColor.rgba, nameColorEnd.rgba, listOf(bold, italic, underline),
+            enabled, mc.user.name, recolorSelf, gradient, nameColor.rgba, nameColorEnd.rgba, streamerMode, listOf(bold, italic, underline),
             if (seeOthers) SharedNicks.nicks else null,
             if (!seeOthers) emptyList() else listOf(friendsOnly, guildOnly, whitelistOnly, whitelist.value, SocialLists.friends, SocialLists.guild),
         )

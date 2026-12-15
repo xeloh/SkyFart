@@ -21,6 +21,8 @@ import java.util.concurrent.ConcurrentHashMap
  * (a `§` color code right before it counts as a boundary), so a nickname for "Cat" never changes "Catch".
  * `&` color codes in nicknames work; the text after a nickname keeps the style it had before it.
  *
+ * With Streamer Mode on, every player's name is drawn as a number instead ([StreamerNames]).
+ *
  * Switched on, recolored and filtered by [Nicknaming]. Commands: `/sf nick`. Saved in
  * `config/skyfart/nicknames.json`. Hook: `StringDecomposerMixin`. Written for SkyFart.
  */
@@ -84,7 +86,17 @@ object Nicknames {
             for ((name, nick) in players) map[name.lowercase()] = look(nick, recolor = false)
             val own = mc.user.name
             map.remove(own.lowercase())
-            if (self != null || Nicknaming.recolorSelf) map[own.lowercase()] = look(self ?: own, Nicknaming.recolorSelf)
+            var nick = self
+            var name = own
+            if (Nicknaming.streamerMode) {
+                map.clear()
+                val alias = StreamerNames.aliasOf(own)
+                for ((player, other) in StreamerNames.aliases) map[player] = look(other)
+                // Your own nickname stays, unless your real name is in it.
+                nick = nick?.takeUnless { (ChatFormatting.stripFormatting(it) ?: it).contains(own, ignoreCase = true) }
+                name = alias.text
+            }
+            if (nick != null || Nicknaming.recolorSelf) map[own.lowercase()] = look(nick ?: name, Nicknaming.recolorSelf)
         }
         looks = map
         cache.clear()
@@ -95,8 +107,11 @@ object Nicknames {
     /**
      * A nickname ready to draw.
      * @property colors an RGB color per character, or null to use the § codes inside [text]
+     * @property alias the Streamer Mode name this is, which has rules of its own for where it counts
      */
-    private class Look(val text: String, val colors: IntArray?, val bold: Boolean, val italic: Boolean, val underlined: Boolean)
+    private class Look(val text: String, val colors: IntArray?, val bold: Boolean, val italic: Boolean, val underlined: Boolean, val alias: StreamerNames.Alias? = null)
+
+    private fun look(alias: StreamerNames.Alias): Look = Look(alias.text, null, bold = false, italic = false, underlined = false, alias)
 
     private fun look(nick: String, recolor: Boolean): Look {
         if (!recolor) return Look(nick, null, bold = false, italic = false, underlined = false)
@@ -203,7 +218,13 @@ object Nicknames {
             val start = i
             while (i < text.length && isNameChar(text[i])) i++
             if (i - start > 16) continue
-            val look = looks[text.substring(start, i).lowercase()] ?: continue
+            val name = text.substring(start, i)
+            val look = looks[name.lowercase()] ?: continue
+            val alias = look.alias
+            if (alias != null) {
+                if (alias.exact != null && alias.exact != name) continue
+                if (alias.word && !StreamerNames.inNamePlace(text, start, i)) continue
+            }
             matches = (matches ?: ArrayList()).apply { add(Match(start, i, look)) }
         }
         val result = matches?.let { Nicked(text, it) }

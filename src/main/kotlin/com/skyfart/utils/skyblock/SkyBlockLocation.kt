@@ -27,7 +27,7 @@ object SkyBlockLocation {
             return cached
         }
 
-    enum class Area { DUNGEON, KUUDRA, OTHER }
+    enum class Area { DUNGEON, KUUDRA, GARDEN, OTHER }
 
     private var lastAreaCheck = 0L
     private var cachedArea = Area.OTHER
@@ -45,6 +45,7 @@ object SkyBlockLocation {
 
     val inDungeon: Boolean get() = area == Area.DUNGEON
     val inKuudra: Boolean get() = area == Area.KUUDRA
+    val inGarden: Boolean get() = area == Area.GARDEN
 
     /** The zone named in the sidebar, such as `Village` or `The Catacombs (F7)`, or null. */
     val zone: String?
@@ -58,9 +59,18 @@ object SkyBlockLocation {
         return when {
             lines.any { it.contains("The Catacombs") } -> Area.DUNGEON
             lines.any { it.contains("Kuudra's Hollow") } -> Area.KUUDRA
+            // On a plot the sidebar names the plot: "Plot - 5".
+            lines.any { it.contains("The Garden") || plot.containsMatchIn(it) } || tabAreaIsGarden() -> Area.GARDEN
             else -> Area.OTHER
         }
     }
+
+    private val plot = Regex("\\bPlot - ")
+
+    /** The tab list's "Area: Garden" line. */
+    private fun tabAreaIsGarden(): Boolean = mc.connection?.onlinePlayers?.any { info ->
+        info.tabListDisplayName?.string?.let(ChatFormatting::stripFormatting)?.trim() == "Area: Garden"
+    } == true
 
     private fun check(): Boolean {
         val scoreboard = mc.level?.scoreboard ?: return false

@@ -7,10 +7,18 @@ import com.skyfart.SkyFart.mc
 object HeldKeys {
     private val held = HashSet<InputConstants.Key>()
 
+    /** True when the last press was of a key already held: the system repeats those, they are not presses. */
+    var repeated = false
+        private set
+
     @JvmStatic
     fun set(key: InputConstants.Key, down: Boolean) {
-        if (down) held += key else held -= key
+        if (down) repeated = !held.add(key) else held -= key
     }
+
+    /** Vanilla let go of every key (a screen opened); a release during it may never be reported. */
+    @JvmStatic
+    fun clear() = held.clear()
 
     /** Whether [key] is held while no screen is open. */
     fun isDown(key: InputConstants.Key): Boolean {

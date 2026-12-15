@@ -214,17 +214,24 @@ release, a highlighted line with its version and a clickable download link comes
   *Hide All Nametags*, and *Recolor*: a color, gradient, bold, italic or underline for your own name. *Shared Nicks*
   (off by default) downloads a public list of published nicknames in the background, filtered by *Friends Only*,
   *Guild Only* and *Whitelist Only* if you like. See [Shared nicknames](#shared-nicknames).
+  - *Streamer Mode* (off by default) shows every player as `SkyblockPlayer#0001`, `SkyblockPlayer#0002` and so on in
+    chat, the tab list, the scoreboard and name tags. A player keeps their number until you close the game. Your own
+    nickname stays if you set one. Players are known once they were in your tab list, near you or named in chat.
+  - Only drawing changes, so commands and copied chat use real names. It does not hide skins or what you type in
+    the chat box. A username that is also a common word (`Diamond`) is only replaced after a rank, level or channel or
+    before a colon, so that other text stays intact.
 - **Drill Fix**: fuel and stat updates on drills and other tools no longer reset the hand animation while mining.
   *All Items* covers everything with a SkyBlock UUID. *Keep Break Progress* (off by default) also stops such an
   update from aborting and restarting the block you are breaking; it changes which break packets are sent.
 - **Click GUI**: the accent color, size and keybind of this menu, and the HUD editor.
 - **Auto Sprint**: sprints whenever you move forward, as if the sprint key were held. Toggle it in the
   ClickGUI or with its *Keybind* setting.
-- **Farm Keys Toggler**: holds keys for you while it is on; set its *Keybind* to switch it. *Break Key Overrider* (on by
-  default) holds Attack/Destroy, *Jump Key Overrider* holds Jump, and *Camera Lock* (on by default) keeps the mouse
-  from turning the camera; the cursor in menus still works. It turns itself off when any menu or the chat opens, when
-  you change worlds and when you disconnect. Turned on in the ClickGUI, it starts once the menu is closed. Check the
-  server's rules on holding keys before you use it.
+- **Farm Keys Toggler**: a second key for Attack/Destroy (*Attack / Destroy Key*) and for Jump (*Jump Key*), for
+  farming. They work only while you physically hold them and stop the moment you let go; nothing is held, repeated or
+  clicked for you. Minecraft's own key binds stay as they are, so a key that already does something does both. *Only In
+  Garden* (on by default) limits them to the SkyBlock Garden, and they never work while a menu or the chat is open.
+- **Reconnect** (on by default): a *Reconnect* button next to *Back to Server List* on the disconnect screen, which
+  joins the last server again.
 - **Mute Game Audio on Alt Tab**: mutes the game while its window is in the background; set *Background
   Volume* above 0% to keep some sound instead.
 - **Borderless Fullscreen**: fullscreen as a borderless window covering the monitor, so Alt-Tab does not

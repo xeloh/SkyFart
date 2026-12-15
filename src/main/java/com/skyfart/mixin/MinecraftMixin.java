@@ -30,7 +30,7 @@ public abstract class MinecraftMixin {
         return clicked;
     }
 
-    /** Farm Keys Toggler: the attack key counts as held. */
+    /** Farm Keys Toggler: the attack key counts as held while you hold the extra one. */
     @WrapOperation(method = "handleKeybinds", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/KeyMapping;isDown()Z"))
     private boolean skyfart$holdAttack(KeyMapping mapping, Operation<Boolean> original) {
         return original.call(mapping) || FarmKeys.holdsAttack(mapping);

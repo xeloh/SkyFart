@@ -3,7 +3,6 @@ package com.skyfart.mixin;
 import com.llamalad7.mixinextras.injector.ModifyReturnValue;
 import com.skyfart.features.impl.inventory.InventoryScale;
 import com.skyfart.features.impl.inventory.NoCursorReset;
-import com.skyfart.features.impl.misc.FarmKeys;
 import net.minecraft.client.MouseHandler;
 import org.objectweb.asm.Opcodes;
 import org.spongepowered.asm.mixin.Mixin;
@@ -54,12 +53,6 @@ public abstract class MouseHandlerMixin {
             this.skyfart$restored = false;
             NoCursorReset.warpOsCursor(this.xpos, this.ypos);
         }
-    }
-
-    /** Farm Keys Toggler's Camera Lock. Only called while the mouse is grabbed, so menus keep their cursor. */
-    @Inject(method = "turnPlayer", at = @At("HEAD"), cancellable = true)
-    private void skyfart$lockCamera(double time, CallbackInfo ci) {
-        if (FarmKeys.getCameraLocked()) ci.cancel();
     }
 
     /** Inventory Scale: maps the cursor into a scaled container's coordinate space. */
