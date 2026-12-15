@@ -52,7 +52,7 @@ Settings are saved to `config/skyfart/skyfart-config.json`. Other data in `confi
 Updates: once per game session SkyFart asks GitHub for the latest release of the repository set as `github_repo`
 in `gradle.properties` (a plain public request with no player data; nothing is fetched when it is empty). On
 your first Hypixel join it prints one line with the version, or the newer release with a clickable download
-link, and a reminder that `/sf help` lists every command and menu.
+link, and a reminder that `/sf help` lists every command and menu. The line comes 10 seconds (200 ticks) after joining, after Hypixel's own join messages.
 
 ## Features
 
@@ -195,8 +195,9 @@ link, and a reminder that `/sf help` lists every command and menu.
 **Menus and commands**
 
 - **Item Customizer** (`/sf customize`): changes how the item in your hand looks, for you only (tooltips and
-  the server are unaffected). Bound to the item's SkyBlock UUID, so exactly that item changes; items without
-  one are bound by their SkyBlock id (or vanilla id). *Item Type* draws it as any vanilla item; *Head Texture*
+  the server are unaffected). Bound strictly to the item's SkyBlock UUID, so only that exact item changes;
+  *Apply to All of This Item Type* (off by default) changes every item with the same SkyBlock id instead. The
+  menu shows the held item's detected UUID and id, opens with an empty hand too, and lists every saved override. *Item Type* draws it as any vanilla item; *Head Texture*
   makes it a player head with any skin (a base64 texture value, skin URL or texture hash); leather armor gets a
   searchable grid of SkyBlock dyes with swatches and hex values (Necron, Carmine, Celadon, Celeste, Iceberg,
   Mango, Matcha, Mocha, Nadeshiko, Pearlescent, Pure Black/White/Blue/Yellow and more, plus the animated Warden

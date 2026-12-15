@@ -8,7 +8,9 @@ import com.skyfart.clickgui.SkyFartScreen
 import com.skyfart.clickgui.blend
 import com.skyfart.clickgui.ui.MenuParts
 import com.skyfart.clickgui.ui.components.Button
+import com.skyfart.clickgui.ui.components.SWITCH_HEIGHT
 import com.skyfart.clickgui.ui.components.ScrollColumn
+import com.skyfart.clickgui.ui.components.Switch
 import com.skyfart.clickgui.ui.components.TextBox
 import com.skyfart.clickgui.ui.components.background
 import com.skyfart.clickgui.ui.components.dropShadow
@@ -41,7 +43,7 @@ object CustomizeScreen : SkyFartScreen(Component.literal("Customize Item")) {
 
     private const val WIDTH = 330
     private const val PAD = MenuParts.PAD
-    private const val ITEM_ROW = 34
+    private const val ITEM_ROW = 46
     private const val FOOTER = 26
     private const val FIELD = 18
     private const val LINE = 14
@@ -57,6 +59,15 @@ object CustomizeScreen : SkyFartScreen(Component.literal("Customize Item")) {
     private var dyeSearch by mutableStateOf("")
     private var status by mutableStateOf("")
 
+    /** *Apply to All of This Item Type*: edits go to every item with the held item's SkyBlock id. Off by default. */
+    private var allOfType by mutableStateOf(false)
+
+    /** Where edits go: this exact item (its uuid), or its whole type when [allOfType]. Null: nothing to bind to. */
+    private fun editKey(): String? = if (target.isEmpty) null else CustomItems.keyFor(target, allOfType)
+
+    /** The entry being edited, if it exists. */
+    private fun current(): CustomItems.Custom? = editKey()?.let(CustomItems::get)
+
     fun open() = SkyFart.openScreen(this)
 
     private fun panelHeight() = (ui.height - 40).coerceIn(160, 400)
@@ -67,13 +78,25 @@ object CustomizeScreen : SkyFartScreen(Component.literal("Customize Item")) {
                 MenuParts.Header("Customize Item", WIDTH) { "§7${CustomItems.entries.size} saved" }
                 ItemRow()
                 ScrollColumn(WIDTH, { panelHeight() - MenuParts.HEADER - ITEM_ROW - FOOTER }) {
+                    val editing = watch { editKey() }
                     if (target.isEmpty) {
-                        Note("Hold an item, then run /sf customize.")
+                        Note("Hold an item, then run /sf customize to change its look.")
                     } else {
-                        TypeSection()
-                        SkullSection()
-                        DyeSection()
+                        ScopeRow()
+                        if (editing == null) {
+                            val ids = CustomItems.idsOf(target)
+                            if (ids.id == null) Note("§cNot a SkyBlock item (no uuid or id), so it cannot be customized.")
+                            else {
+                                Note("§cThis item has no SkyBlock UUID, so it cannot be changed on its own.")
+                                Note("Turn on Apply to All to change every ${ids.id}.")
+                            }
+                        } else key(editing) {
+                            TypeSection()
+                            SkullSection()
+                            DyeSection()
+                        }
                     }
+                    SavedSection()
                 }.background(0f) { GuiTheme.background.rgba }
                 Footer()
             }
@@ -91,43 +114,82 @@ object CustomizeScreen : SkyFartScreen(Component.literal("Customize Item")) {
                 return@drawBehind
             }
             graphics.item(CustomItems.apply(target), x + PAD, y + (ITEM_ROW - 16) / 2)
-            val name = target.hoverName.string
-            graphics.textMiddle(name, x + PAD + 22, y + 2, y + ITEM_ROW / 2 + 1, Colors.WHITE.rgba)
-            graphics.textMiddle(boundText(), x + PAD + 22, y + ITEM_ROW / 2 - 1, bottom - 2, GuiTheme.disabledText.rgba)
+            val ids = CustomItems.idsOf(target)
+            val textX = x + PAD + 22
+            graphics.textMiddle(target.hoverName.string, textX, y + 2, y + 14, Colors.WHITE.rgba)
+            graphics.textMiddle("§7UUID: " + (ids.uuid?.let { "§f$it" } ?: "§cnone"), textX, y + 15, y + 27, GuiTheme.disabledText.rgba)
+            graphics.textMiddle("§7ID: " + (ids.id?.let { "§f$it" } ?: "§cnone (not a SkyBlock item)"), textX, y + 28, y + 40, GuiTheme.disabledText.rgba)
         }
     }
 
-    private fun boundText(): String {
-        val key = CustomItems.keyOf(target) ?: return ""
-        return when {
-            key.startsWith("uuid:") -> "§8Bound to this exact item (UUID ${key.removePrefix("uuid:").take(8)}…)"
-            key.startsWith("id:") -> "§8Bound to every ${key.removePrefix("id:")} (no UUID)"
-            else -> "§8Bound to every ${key.removePrefix("item:minecraft:")}"
+    /** The *Apply to All of This Item Type* switch, and what edits apply to. */
+    @Composable
+    private fun ScopeRow() {
+        val ids = CustomItems.idsOf(target)
+        val all = watch { allOfType }
+        Box {
+            if (ids.id != null) Switch(all) { allOfType = !allOfType }.at(WIDTH - PAD - 24, (MenuParts.MODULE_ROW - SWITCH_HEIGHT) / 2)
+        }.size(WIDTH, MenuParts.MODULE_ROW).tooltip("Off: only this exact item (its UUID) changes. On: every item with this SkyBlock id changes.").drawBehind { graphics ->
+            graphics.textMiddle("Apply to All of This Item Type", x + PAD + 2, y, y + MenuParts.MODULE_ROW / 2 + 2, if (all) Colors.WHITE.rgba else GuiTheme.disabledText.rgba)
+            val scope = when {
+                all && ids.id != null -> "§eEdits change every ${ids.id}."
+                ids.uuid != null -> "§8Edits change only this exact item."
+                else -> "§8Off"
+            }
+            graphics.textMiddle(scope, x + PAD + 2, y + MenuParts.MODULE_ROW / 2 - 2, bottom, GuiTheme.disabledText.rgba)
+        }
+    }
+
+    /** Every saved override, removable one by one. */
+    @Composable
+    private fun SavedSection() {
+        val saved = watch { CustomItems.entries.entries.map { it.key to it.value.label } }
+        Section("Saved Overrides (${saved.size})")
+        if (saved.isEmpty()) Note("None yet.")
+        for ((entryKey, label) in saved) key(entryKey) {
+            val custom = CustomItems.get(entryKey) ?: return@key
+            val parts = listOfNotNull(
+                custom.type?.let { "type ${it.removePrefix("minecraft:")}" },
+                custom.skull?.let { "head texture" },
+                custom.dyeName?.let { "$it dye" } ?: custom.dye?.let { "dye #%06X".format(it) },
+            ).joinToString(", ")
+            val scope = if (entryKey.startsWith("type:")) "§eevery ${entryKey.removePrefix("type:")}" else "§8UUID ${entryKey.removePrefix("uuid:").take(8)}…"
+            Box {
+                Button("Remove", 52, 16) {
+                    CustomItems.remove(entryKey)
+                    status = "§aRemoved the override for $label."
+                }.at(WIDTH - PAD - 52, 3)
+            }.size(WIDTH, 22).tooltip(entryKey).drawBehind { graphics ->
+                val room = WIDTH - PAD * 2 - 60
+                val title = if (mc.font.width(label) <= room) label else mc.font.plainSubstrByWidth(label, room - mc.font.width("…")) + "…"
+                graphics.textMiddle(title, x + PAD + 2, y, y + 12, Colors.WHITE.rgba)
+                graphics.textMiddle("$scope §8· $parts", x + PAD + 2, y + 11, bottom, GuiTheme.disabledText.rgba)
+            }
         }
     }
 
     @Composable
     private fun TypeSection() {
         Section("Item Type")
-        val current = watch { CustomItems.get(target)?.type }
+        val shownType = watch { current()?.type }
         FieldRow(typeText, { typeText = it }, "e.g. diamond_sword or golden_helmet", 64, {
             val item = CustomItems.itemFor(typeText)
             if (item == null) status = "§cNo item called \"${typeText.trim()}\"."
             else edit { it.type = BuiltInRegistries.ITEM.getKey(item).toString() }
         }) { edit { it.type = null } }
-        Note(if (current != null) "Shown as §f${current.removePrefix("minecraft:")}§7." else "Shown as itself.")
+        Note(if (shownType != null) "Shown as §f${shownType.removePrefix("minecraft:")}§7." else "Shown as itself.")
     }
 
     @Composable
     private fun SkullSection() {
         Section("Head Texture")
-        val current = watch { CustomItems.get(target)?.skull != null }
+        val hasSkull = watch { current()?.skull != null }
         FieldRow(skullText, { skullText = it }, "Base64 value, skin URL or texture hash", 2048, {
             val value = CustomItems.skullValue(skullText)
             if (value == null) status = "§cNot a texture value, skin URL or hash."
             else edit { it.skull = value }
         }) { edit { it.skull = null } }
-        Note(if (current) "A custom head texture is set." else "Turns the item into a player head with this skin.")
+        Note(if (hasSkull) "A custom head texture is set." else "Turns the item into a player head with this skin.")
     }
 
     @Composable
@@ -139,8 +201,8 @@ object CustomizeScreen : SkyFartScreen(Component.literal("Customize Item")) {
             Note("(e.g. leather_chestplate) to dye any armor.")
             return
         }
-        val selectedName = watch { CustomItems.get(target)?.dyeName }
-        val selectedHex = watch { CustomItems.get(target)?.dye }
+        val selectedName = watch { current()?.dyeName }
+        val selectedHex = watch { current()?.dye }
         FieldRow(hexText, { hexText = it }, "Custom color, e.g. #E7413C", 7, {
             val rgb = hexText.trim().removePrefix("#").takeIf { it.length == 6 }?.toIntOrNull(16)
             if (rgb == null) status = "§cUse a 6-digit hex color, like #E7413C."
@@ -198,7 +260,12 @@ object CustomizeScreen : SkyFartScreen(Component.literal("Customize Item")) {
         val count = watch { CustomItems.entries.size }
         Box {
             Button("Reset Item", 76, 18) {
-                status = if (CustomItems.reset(target)) "§aThis item looks like itself again." else "§7This item has no changes."
+                val key = editKey()
+                status = when {
+                    key == null -> "§7Hold a SkyBlock item to reset it."
+                    CustomItems.remove(key) -> if (allOfType) "§aEvery item of this type looks like itself again." else "§aThis item looks like itself again."
+                    else -> "§7No changes to reset."
+                }
             }.at(WIDTH - PAD - 76 - 6 - 84, 3)
             Button("Clear All ($count)", 84, 18) {
                 val cleared = CustomItems.clearAll()
@@ -239,16 +306,17 @@ object CustomizeScreen : SkyFartScreen(Component.literal("Customize Item")) {
     }
 
     private fun edit(change: (CustomItems.Custom) -> Unit) {
-        val custom = CustomItems.edit(target) ?: return
-        change(custom)
-        CustomItems.changed(target)
+        val key = editKey() ?: return
+        change(CustomItems.edit(key, target.hoverName.string))
+        CustomItems.changed(key)
         status = "§aSaved."
     }
 
     override fun init() {
         super.init()
         target = mc.player?.mainHandItem?.copy() ?: ItemStack.EMPTY
-        val custom = CustomItems.get(target)
+        allOfType = false
+        val custom = current()
         typeText = custom?.type?.removePrefix("minecraft:") ?: ""
         skullText = ""
         hexText = custom?.dye?.let { "#%06X".format(it) } ?: ""

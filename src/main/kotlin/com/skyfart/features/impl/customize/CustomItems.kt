@@ -25,8 +25,9 @@ import java.util.WeakHashMap
  * Client-side looks for single items (`/sf customize`): another vanilla item type, a player head texture, or a
  * SkyBlock dye. Only drawing changes; the real item, its tooltip and what the server knows stay the same.
  *
- * Items are bound by their SkyBlock `uuid`, so one exact item is changed; items without one (stackables) are bound by
- * their SkyBlock id, and vanilla items by their item id. Saved in `config/skyfart/custom_items.json`.
+ * Items are bound strictly by their SkyBlock `uuid`, so only that exact item changes. A change for every item with the
+ * same SkyBlock id exists only when the player turns on *Apply to All of This Item Type* (off by default); there is
+ * no silent fallback to the SkyBlock or vanilla id. Saved in `config/skyfart/custom_items.json`.
  *
  * Hooks: `ItemModelResolverMixin` (every drawn item: menus, hands, dropped), `HumanoidMobRendererMixin` (worn armor)
  * and `LivingEntityRendererMixin` (worn heads). Written for SkyFart.
@@ -50,7 +51,10 @@ object CustomItems {
     private val file = File(SkyFart.configDir, "custom_items.json")
     private val gson = GsonBuilder().setPrettyPrinting().create()
 
-    /** Changes by key ([keyOf]). */
+    /**
+     * Changes by key: `uuid:<uuid>` for one exact item, or `type:<SkyBlock id>` for every item of a type, which
+     * exists only when the player turned on *Apply to All of This Item Type* for it.
+     */
     val entries: LinkedHashMap<String, Custom> = linkedMapOf()
 
     /** Bumped on every change, so cached copies are rebuilt. */
@@ -66,32 +70,43 @@ object CustomItems {
         load()
     }
 
-    /** The key [stack] is bound by: `uuid:<uuid>`, `id:<SkyBlock id>` or `item:<vanilla id>`. */
-    fun keyOf(stack: ItemStack): String? {
-        if (stack.isEmpty) return null
-        val item = SkyBlockItem.of(stack)
-        if (item != null && item.id.isNotEmpty()) return item.uuid?.let { "uuid:$it" } ?: "id:${item.id}"
-        return "item:${BuiltInRegistries.ITEM.getKey(stack.item)}"
+    /**
+     * The SkyBlock `uuid` and `id` of [stack], read from its custom data (top-level `uuid` and `id` string keys,
+     * as Hypixel sends them on 26.x). Null fields when the item has none.
+     */
+    class Ids(val uuid: String?, val id: String?)
+
+    fun idsOf(stack: ItemStack): Ids {
+        if (stack.isEmpty) return Ids(null, null)
+        val item = SkyBlockItem.of(stack) ?: return Ids(null, null)
+        return Ids(item.uuid?.trim()?.ifEmpty { null }, item.id.ifEmpty { null })
     }
 
-    fun get(stack: ItemStack): Custom? = keyOf(stack)?.let { entries[it] }
+    /** The key of this exact item, or null when it has no SkyBlock uuid (it can then only be changed type-wide). */
+    fun itemKey(stack: ItemStack): String? = idsOf(stack).uuid?.let { "uuid:$it" }
 
-    /** The changed entry for [stack], made if missing. */
-    fun edit(stack: ItemStack): Custom? {
-        val key = keyOf(stack) ?: return null
-        return entries.getOrPut(key) { Custom(label = stack.hoverName.string) }
-    }
+    /** The key for every item with the same SkyBlock id, or null for items without one. */
+    fun typeKey(stack: ItemStack): String? = idsOf(stack).id?.let { "type:$it" }
 
-    /** Call after changing an entry from [edit]. */
-    fun changed(stack: ItemStack) {
-        val key = keyOf(stack) ?: return
+    /** The key edits go to: the item's own, or its type's when [allOfType]. */
+    fun keyFor(stack: ItemStack, allOfType: Boolean): String? = if (allOfType) typeKey(stack) else itemKey(stack)
+
+    /** What is drawn for [stack]: its own change, else its type's change (only present when opted in). */
+    fun get(stack: ItemStack): Custom? = itemKey(stack)?.let { entries[it] } ?: typeKey(stack)?.let { entries[it] }
+
+    fun get(key: String): Custom? = entries[key]
+
+    /** The entry under [key], made if missing. */
+    fun edit(key: String, label: String): Custom = entries.getOrPut(key) { Custom(label = label) }
+
+    /** Call after changing the entry under [key]. */
+    fun changed(key: String) {
         if (entries[key]?.isEmpty == true) entries.remove(key)
         version++
         save()
     }
 
-    fun reset(stack: ItemStack): Boolean {
-        val key = keyOf(stack) ?: return false
+    fun remove(key: String): Boolean {
         val removed = entries.remove(key) != null
         if (removed) {
             version++
@@ -99,6 +114,10 @@ object CustomItems {
         }
         return removed
     }
+
+    /** Resets the held item: its own change, or, if it has none, its type's. */
+    fun reset(stack: ItemStack): Boolean =
+        itemKey(stack)?.let(::remove) == true || typeKey(stack)?.let(::remove) == true
 
     fun clearAll(): Int {
         val count = entries.size
@@ -176,9 +195,16 @@ object CustomItems {
 
     private fun load() {
         if (!file.exists()) return
+        var dropped = 0
         runCatching {
             val json = gson.fromJson(file.readText(), JsonObject::class.java) ?: return
             for ((key, value) in json.entrySet()) {
+                // Entries bound by SkyBlock or vanilla id came from an old silent fallback that changed every item of a
+                // type; they are dropped. Only per-item (uuid) and opted-in type-wide entries are kept.
+                if (!key.startsWith("uuid:") && !key.startsWith("type:")) {
+                    dropped++
+                    continue
+                }
                 val obj = value.asJsonObject
                 val custom = Custom(
                     label = obj.get("label")?.asString ?: "",
@@ -190,6 +216,10 @@ object CustomItems {
                 if (!custom.isEmpty) entries[key] = custom
             }
         }.onFailure { SkyFart.logger.error("Failed to read ${file.name}", it) }
+        if (dropped > 0) {
+            SkyFart.logger.info("Dropped $dropped type-wide custom item entries from an older version")
+            save()
+        }
     }
 
     private fun save() {

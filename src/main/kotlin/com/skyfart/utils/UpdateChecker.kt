@@ -4,8 +4,8 @@ import com.google.gson.JsonParser
 import com.skyfart.SkyFart
 import com.skyfart.SkyFart.mc
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents
 import net.fabricmc.loader.api.FabricLoader
 import net.minecraft.network.chat.ClickEvent
@@ -46,13 +46,20 @@ object UpdateChecker {
         ClientPlayConnectionEvents.JOIN.register { _, _, _ ->
             if (welcomed || mc.currentServer?.ip?.lowercase()?.contains("hypixel.net") != true) return@register
             welcomed = true
-            SkyFart.scope.launch {
-                // After the server's own join messages, and after the check had a moment to finish.
-                delay(4000)
-                welcome()
-            }
+            welcomeTicks = WELCOME_DELAY_TICKS
+        }
+        // Counted in client ticks, so it prints after Hypixel's own join messages instead of among them.
+        ClientTickEvents.END_CLIENT_TICK.register {
+            if (welcomeTicks <= 0) return@register
+            if (--welcomeTicks == 0 && mc.player != null) welcome()
         }
     }
+
+    /** 10 seconds after joining Hypixel. */
+    private const val WELCOME_DELAY_TICKS = 200
+
+    /** Ticks left until the welcome line; 0 when none is pending. */
+    private var welcomeTicks = 0
 
     private fun check() {
         if (repo.isEmpty() || !Regex("^[\\w.-]+/[\\w.-]+$").matches(repo)) return
