@@ -11,7 +11,7 @@
     "Owdding / Meowdding (SkyBlockPV, the profile viewer's base codebase)"
   ],
   "contact": {},
-  "license": ["LGPL-3.0-only", "LicenseRef-SkyBlockPv-1.1"],
+  "license": ["LGPL-3.0-only", "MPL-2.0", "LicenseRef-SkyBlockPv-1.1"],
   "environment": "client",
   "entrypoints": {
     "client": [

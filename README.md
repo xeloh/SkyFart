@@ -8,6 +8,17 @@ An open-source Hypixel SkyBlock quality-of-life mod for Fabric, with the classic
   MPL-2.0, as marked at their top, and the Profile Viewer's code and assets keep the licences of SkyBlockPV
   ([LICENSE_SkyBlockPv.md](LICENSE_SkyBlockPv.md)) and NotEnoughUpdates (LGPL-3.0). Portions of this code are from the SkyBlockPv mod. See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)
 
+## Editions
+
+Every release has two editions for each Minecraft version. Install only one of them.
+
+| Jar | What it is |
+| --- | --- |
+| `SkyFart-<version>+<minecraft>.jar` | Everything, with the Profile Viewer (`/pv`) and the libraries it needs built in |
+| `SkyFart-NoPV-<version>+<minecraft>.jar` | The same quality-of-life mod without the Profile Viewer; much smaller. Built from the [`no-pv`](https://github.com/xeloh/SkyFart/tree/no-pv) branch |
+
+Both use the same mod id and settings, so you can switch by replacing the jar.
+
 ## Usage
 
 | Action | How |
