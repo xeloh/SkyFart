@@ -146,25 +146,32 @@ object CustomizeScreen : SkyFartScreen(Component.literal("Customize Item")) {
         val saved = watch { CustomItems.entries.entries.map { it.key to it.value.label } }
         Section("Saved Overrides (${saved.size})")
         if (saved.isEmpty()) Note("None yet.")
-        for ((entryKey, label) in saved) key(entryKey) {
-            val custom = CustomItems.get(entryKey) ?: return@key
-            val parts = listOfNotNull(
-                custom.type?.let { "type ${it.removePrefix("minecraft:")}" },
-                custom.skull?.let { "head texture" },
-                custom.dyeName?.let { "$it dye" } ?: custom.dye?.let { "dye #%06X".format(it) },
-            ).joinToString(", ")
-            val scope = if (entryKey.startsWith("type:")) "§eevery ${entryKey.removePrefix("type:")}" else "§8UUID ${entryKey.removePrefix("uuid:").take(8)}…"
-            Box {
-                Button("Remove", 52, 16) {
-                    CustomItems.remove(entryKey)
-                    status = "§aRemoved the override for $label."
-                }.at(WIDTH - PAD - 52, 3)
-            }.size(WIDTH, 22).tooltip(entryKey).drawBehind { graphics ->
-                val room = WIDTH - PAD * 2 - 60
-                val title = if (mc.font.width(label) <= room) label else mc.font.plainSubstrByWidth(label, room - mc.font.width("…")) + "…"
-                graphics.textMiddle(title, x + PAD + 2, y, y + 12, Colors.WHITE.rgba)
-                graphics.textMiddle("$scope §8· $parts", x + PAD + 2, y + 11, bottom, GuiTheme.disabledText.rgba)
-            }
+        for ((entryKey, label) in saved) key(entryKey) { SavedRow(entryKey, label) }
+    }
+
+    /**
+     * One saved override. A function of its own, because an early `return@key` inside Compose's inline `key { }`
+     * compiles to a call to a method named `<anonymous>`, and the JVM then refuses to load this class.
+     */
+    @Composable
+    private fun SavedRow(entryKey: String, label: String) {
+        val custom = CustomItems.get(entryKey) ?: return
+        val parts = listOfNotNull(
+            custom.type?.let { "type ${it.removePrefix("minecraft:")}" },
+            custom.skull?.let { "head texture" },
+            custom.dyeName?.let { "$it dye" } ?: custom.dye?.let { "dye #%06X".format(it) },
+        ).joinToString(", ")
+        val scope = if (entryKey.startsWith("type:")) "§eevery ${entryKey.removePrefix("type:")}" else "§8UUID ${entryKey.removePrefix("uuid:").take(8)}…"
+        Box {
+            Button("Remove", 52, 16) {
+                CustomItems.remove(entryKey)
+                status = "§aRemoved the override for $label."
+            }.at(WIDTH - PAD - 52, 3)
+        }.size(WIDTH, 22).tooltip(entryKey).drawBehind { graphics ->
+            val room = WIDTH - PAD * 2 - 60
+            val title = if (mc.font.width(label) <= room) label else mc.font.plainSubstrByWidth(label, room - mc.font.width("…")) + "…"
+            graphics.textMiddle(title, x + PAD + 2, y, y + 12, Colors.WHITE.rgba)
+            graphics.textMiddle("$scope §8· $parts", x + PAD + 2, y + 11, bottom, GuiTheme.disabledText.rgba)
         }
     }
 

@@ -84,6 +84,13 @@ tasks.withType<KotlinCompile>().configureEach {
     compilerOptions {
         jvmTarget.set(JvmTarget.JVM_25)
     }
+    // An early `return@key`/`return@...` in an inline Compose lambda can compile to a call the JVM rejects when the
+    // class is loaded, which a normal build does not notice. Fail the build instead of the game.
+    doLast {
+        val broken = outputs.files.asFileTree.matching { include("**/*.class") }.files
+            .filter { String(it.readBytes(), Charsets.ISO_8859_1).contains("\$\$\$\$\$NON_LOCAL_RETURN") }
+        if (broken.isNotEmpty()) throw GradleException("Unresolved non-local return in: ${broken.joinToString { it.name }}")
+    }
 }
 
 val modJsonReplacements = mapOf(

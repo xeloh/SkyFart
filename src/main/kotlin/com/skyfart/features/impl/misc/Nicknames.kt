@@ -4,24 +4,32 @@ import com.google.gson.GsonBuilder
 import com.google.gson.JsonObject
 import com.skyfart.SkyFart
 import com.skyfart.SkyFart.mc
+import com.skyfart.features.impl.render.Nicknaming
+import com.skyfart.utils.PlayerNames
+import net.minecraft.ChatFormatting
+import net.minecraft.network.chat.Style
+import net.minecraft.util.FormattedCharSink
 import java.io.File
 import java.util.concurrent.ConcurrentHashMap
 
 /**
  * Client-side nicknames: your own name and other players' names are shown as a nickname of your choice wherever
  * text is drawn (chat, scoreboard, tab list, name tags, menus). Only drawing changes: copied chat, filters and
- * commands still see real names, and nobody else sees the nicknames.
+ * commands still see real names.
  *
  * Only whole names are replaced: a name counts when the characters around it are not letters, digits or `_`
  * (a `§` color code right before it counts as a boundary), so a nickname for "Cat" never changes "Catch".
- * `&` color codes in nicknames work; the text after a colored nickname keeps the color it had before it.
+ * `&` color codes in nicknames work; the text after a nickname keeps the style it had before it.
  *
- * Commands: `/sf nick`. Saved in `config/skyfart/nicknames.json`. Hook: `StringDecomposerMixin`. Written for SkyFart.
+ * Switched on, recolored and filtered by [Nicknaming]. Commands: `/sf nick`. Saved in
+ * `config/skyfart/nicknames.json`. Hook: `StringDecomposerMixin`. Written for SkyFart.
  */
 object Nicknames {
 
     private val file = File(SkyFart.configDir, "nicknames.json")
     private val gson = GsonBuilder().setPrettyPrinting().create()
+
+    const val MAX_LENGTH = 48
 
     /** Your own nickname, or null. */
     var self: String? = null
@@ -30,24 +38,21 @@ object Nicknames {
     /** Other players' nicknames by username (as typed; matched ignoring case). */
     val players: LinkedHashMap<String, String> = linkedMapOf()
 
-    private val validName = Regex("^[A-Za-z0-9_]{1,16}$")
+    /** How names are drawn right now: lowercase username to its look. Replaced as a whole. */
+    @Volatile private var looks: Map<String, Look> = emptyMap()
 
-    /** Usernames to nicknames, lowercase keys, with your own name included. Rebuilt on changes and name changes. */
-    @Volatile private var lookup: Map<String, String> = emptyMap()
-    @Volatile private var pattern: Regex? = null
-    private var builtFor: String? = null
-
-    /** Replaced strings by original. Text is drawn every frame, so this keeps the cost to a map lookup. */
-    private val cache = ConcurrentHashMap<String, String>()
+    /** Drawn strings by original, [UNCHANGED] for those without a nickname. Text is drawn every frame, so this keeps the cost to a map lookup. */
+    private val cache = ConcurrentHashMap<String, Any>()
+    private val UNCHANGED = Any()
 
     init {
         load()
     }
 
-    fun isValidName(name: String): Boolean = validName.matches(name)
+    fun isValidName(name: String): Boolean = PlayerNames.isValid(name)
 
     fun setSelf(nickname: String?) {
-        self = nickname?.let(::colorCodes)
+        self = nickname?.let(::colorCodes)?.ifBlank { null }
         changed()
     }
 
@@ -64,52 +69,152 @@ object Nicknames {
         return true
     }
 
-    private fun colorCodes(text: String): String = text.replace(Regex("&([0-9a-fk-orA-FK-OR])"), "§$1")
+    fun colorCodes(text: String): String = text.replace(Regex("&([0-9a-fk-orA-FK-OR])"), "§$1")
 
     private fun changed() {
-        builtFor = null
+        rebuild()
         save()
     }
 
-    private fun rebuild() {
-        val own = runCatching { mc.user.name }.getOrNull()
-        val map = LinkedHashMap<String, String>()
-        for ((name, nick) in players) map[name.lowercase()] = nick
-        if (own != null && self != null) map[own.lowercase()] = self!!
-        lookup = map
-        // Longest names first, so a name that starts another name never wins over it.
-        val names = map.keys.sortedByDescending { it.length }.joinToString("|") { Regex.escape(it) }
-        pattern = if (map.isEmpty()) null else Regex("""(?:(?<=§[0-9a-zA-Z])|(?<![A-Za-z0-9_§]))($names)(?![A-Za-z0-9_])""", RegexOption.IGNORE_CASE)
+    /** Rebuilds how every name is drawn. Called by [Nicknaming] when a setting, list or your name changes. */
+    fun rebuild() {
+        val map = HashMap<String, Look>()
+        if (Nicknaming.enabled) {
+            for ((name, nick) in Nicknaming.sharedNicks()) map[name.lowercase()] = look(nick, Nicknaming.recolorOthers)
+            for ((name, nick) in players) map[name.lowercase()] = look(nick, Nicknaming.recolorOthers)
+            val own = mc.user.name
+            map.remove(own.lowercase())
+            if (self != null || Nicknaming.recolorSelf) map[own.lowercase()] = look(self ?: own, Nicknaming.recolorSelf)
+        }
+        looks = map
         cache.clear()
-        builtFor = own ?: ""
     }
 
-    /** [text] with every whole username replaced by its nickname. */
-    @JvmStatic
-    fun replace(text: String): String {
-        if (self == null && players.isEmpty()) return text
-        if (builtFor == null || (self != null && builtFor != runCatching { mc.user.name }.getOrNull())) rebuild()
-        val regex = pattern ?: return text
-        if (text.isEmpty()) return text
-        cache[text]?.let { return it }
-        val result = if (!regex.containsMatchIn(text)) text else regex.replace(text) { match ->
-            val nick = lookup[match.value.lowercase()] ?: return@replace match.value
-            if ('§' !in nick) nick else nick + restoreCode(text, match.range.first)
+    // --- drawing
+
+    /**
+     * A nickname ready to draw.
+     * @property colors an RGB color per character, or null to use the § codes inside [text]
+     */
+    private class Look(val text: String, val colors: IntArray?, val bold: Boolean, val italic: Boolean, val underlined: Boolean)
+
+    private fun look(nick: String, recolor: Boolean): Look {
+        if (!recolor) return Look(nick, null, bold = false, italic = false, underlined = false)
+        val plain = ChatFormatting.stripFormatting(nick) ?: nick
+        val start = Nicknaming.nameColor
+        val end = if (Nicknaming.gradient) Nicknaming.nameColorEnd else start
+        val colors = IntArray(plain.length) { index ->
+            val t = if (plain.length < 2) 0f else index / (plain.length - 1f)
+            fun mix(a: Int, b: Int) = (a + (b - a) * t).toInt()
+            (mix(start.red, end.red) shl 16) or (mix(start.green, end.green) shl 8) or mix(start.blue, end.blue)
         }
+        return Look(plain, colors, Nicknaming.bold, Nicknaming.italic, Nicknaming.underline)
+    }
+
+    /** A name inside a string, at [start] until [end]. */
+    private class Match(val start: Int, val end: Int, val look: Look)
+
+    /** A string with nicknames in it. Draws the nicknames but reports positions in the original [text], as line wrapping needs. */
+    class Nicked internal constructor(private val text: String, matches: List<Any>) {
+        @Suppress("UNCHECKED_CAST")
+        private val matches = matches as List<Match>
+
+        /** Like vanilla's `StringDecomposer.iterateFormatted`, from [offset] on. */
+        fun emit(offset: Int, current: Style, reset: Style, output: FormattedCharSink): Boolean {
+            var style = current
+            var i = offset
+            var next = 0
+            while (i < text.length) {
+                while (next < matches.size && matches[next].start < i) next++
+                val match = matches.getOrNull(next)
+                if (match != null && match.start == i) {
+                    if (!emit(match, style, output)) return false
+                    i = match.end
+                    continue
+                }
+                val ch = text[i]
+                if (ch == '§') {
+                    if (i + 1 >= text.length) break
+                    ChatFormatting.getByCode(text[i + 1])?.let { style = if (it == ChatFormatting.RESET) reset else style.applyLegacyFormat(it) }
+                    i += 2
+                    continue
+                }
+                val codePoint = codePoint(text, i)
+                if (!output.accept(i, style, codePoint)) return false
+                i += if (codePoint > 0xFFFF) 2 else 1
+            }
+            return true
+        }
+
+        private fun emit(match: Match, around: Style, output: FormattedCharSink): Boolean {
+            val look = match.look
+            var style = around
+            if (look.bold) style = style.withBold(true)
+            if (look.italic) style = style.withItalic(true)
+            if (look.underlined) style = style.withUnderlined(true)
+            var i = 0
+            var drawn = 0
+            while (i < look.text.length) {
+                val ch = look.text[i]
+                if (ch == '§' && look.colors == null) {
+                    if (i + 1 >= look.text.length) break
+                    ChatFormatting.getByCode(look.text[i + 1])?.let { style = if (it == ChatFormatting.RESET) around else style.applyLegacyFormat(it) }
+                    i += 2
+                    continue
+                }
+                val codePoint = codePoint(look.text, i)
+                // A nickname counts as standing at the name's start, so a line breaks before it and not inside. Only
+                // at the very start of a string it moves along the name, since a break there would never advance.
+                val position = if (match.start > 0) match.start else minOf(drawn, match.end - 1)
+                val colored = look.colors?.let { style.withColor(it[i]) } ?: style
+                if (!output.accept(position, colored, codePoint)) return false
+                drawn++
+                i += if (codePoint > 0xFFFF) 2 else 1
+            }
+            return true
+        }
+
+        /** The character at [index], joining surrogate pairs; a lone half becomes the replacement character, as in vanilla. */
+        private fun codePoint(text: String, index: Int): Int {
+            val codePoint = text.codePointAt(index)
+            return if (codePoint in 0xD800..0xDFFF) 0xFFFD else codePoint
+        }
+    }
+
+    /** [text] with its nicknames, or null if it holds none. */
+    @JvmStatic
+    fun find(text: String): Nicked? {
+        val looks = looks
+        if (looks.isEmpty() || text.isEmpty()) return null
+        val cached = cache[text]
+        if (cached != null) return cached as? Nicked
+
+        var matches: ArrayList<Any>? = null
+        var i = 0
+        while (i < text.length) {
+            if (text[i] == '§') {
+                i += 2
+                continue
+            }
+            if (!isNameChar(text[i])) {
+                i++
+                continue
+            }
+            val start = i
+            while (i < text.length && isNameChar(text[i])) i++
+            if (i - start > 16) continue
+            val look = looks[text.substring(start, i).lowercase()] ?: continue
+            matches = (matches ?: ArrayList()).apply { add(Match(start, i, look)) }
+        }
+        val result = matches?.let { Nicked(text, it) }
         if (cache.size > 4096) cache.clear()
-        cache[text] = result
+        cache[text] = result ?: UNCHANGED
         return result
     }
 
-    /** The color code in effect before [index], to put back after a colored nickname. */
-    private fun restoreCode(text: String, index: Int): String {
-        var i = index - 2
-        while (i >= 0) {
-            if (text[i] == '§' && text[i + 1].lowercaseChar() in "0123456789abcdefr") return "§" + text[i + 1]
-            i--
-        }
-        return "§r"
-    }
+    private fun isNameChar(ch: Char): Boolean = ch in 'a'..'z' || ch in 'A'..'Z' || ch in '0'..'9' || ch == '_'
+
+    // --- storage
 
     private fun load() {
         if (!file.exists()) return

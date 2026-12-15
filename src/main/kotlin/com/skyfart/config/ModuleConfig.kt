@@ -40,7 +40,7 @@ class ModuleConfig(file: File) {
         // Modules merged from older ones: when an old module's entry is still in the file, read every entry of the
         // group (the module's own and the old ones) together. Settings of an entry that was on carry over; an entry
         // that was off has its switches turned off, so nothing the player had disabled turns on. The module is on
-        // if any entry was on.
+        // if any entry was on. A module that was only renamed (one old entry) keeps everything.
         val entries = jsonArray.mapNotNull { runCatching { it.asJsonObject }.getOrNull() }
         val byName = entries.associateBy { it.get("name")?.asString?.lowercase() }
         val migrated = hashSetOf<String>()
@@ -56,7 +56,7 @@ class ModuleConfig(file: File) {
                 for ((key, value) in settingObj) {
                     try {
                         val setting = module.settings[key] ?: continue
-                        if (wasOn) (setting as? Saving)?.read(value, gson)
+                        if (wasOn || group.size == 1) (setting as? Saving)?.read(value, gson)
                         else if (setting is BooleanSetting) setting.value = false
                     } catch (e: Exception) {
                         logger.error("Error migrating setting $key into ${module.name} from config $file", e)

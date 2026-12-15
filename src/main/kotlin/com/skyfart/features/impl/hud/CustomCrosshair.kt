@@ -1,5 +1,6 @@
 package com.skyfart.features.impl.hud
 
+import com.skyfart.SkyFart
 import com.skyfart.clickgui.settings.RenderableSetting.Companion.withDependency
 import com.skyfart.clickgui.settings.impl.BooleanSetting
 import com.skyfart.clickgui.settings.impl.ColorSetting
@@ -9,6 +10,7 @@ import com.skyfart.features.Category
 import com.skyfart.features.Module
 import com.skyfart.utils.Color
 import net.minecraft.client.gui.GuiGraphicsExtractor
+import kotlin.math.roundToInt
 
 /**
  * Draws a configurable crosshair in place of the vanilla one. Vanilla still decides when a crosshair is shown
@@ -45,14 +47,30 @@ object CustomCrosshair : Module(
     @JvmStatic
     fun draw(graphics: GuiGraphicsExtractor) {
         drawnFrames++
-        drawAt(graphics, graphics.guiWidth() / 2, graphics.guiHeight() / 2, 1)
+        drawAt(graphics, graphics.guiWidth() / 2, graphics.guiHeight() / 2)
+    }
+
+    /**
+     * Draws the crosshair around ([centerX], [centerY]) in the pixels it has in game: one crosshair pixel is one GUI
+     * pixel at the current GUI scale, on whole screen pixels, whatever scale the calling menu draws at.
+     */
+    fun drawPreview(graphics: GuiGraphicsExtractor, centerX: Int, centerY: Int) {
+        val pose = graphics.pose()
+        val pixels = SkyFart.mc.window.guiScale.toFloat()
+        fun snap(gui: Float): Float = (gui * pixels).roundToInt() / pixels
+        val x = snap(pose.m00() * centerX + pose.m20())
+        val y = snap(pose.m11() * centerY + pose.m21())
+        pose.pushMatrix()
+        pose.identity()
+        pose.translate(x, y)
+        drawAt(graphics, 0, 0)
+        pose.popMatrix()
     }
 
     /** Setting names, in the order the `/sf crosshair` menu shows them. */
     val MENU_SETTINGS = listOf("Size", "Thickness", "Gap", "Center Dot", "Outline", "Color", "Custom Color")
 
-    /** Draws the crosshair centered on [centerX], [centerY], each crosshair pixel [zoom] units wide (menu preview). */
-    fun drawAt(graphics: GuiGraphicsExtractor, centerX: Int, centerY: Int, zoom: Int) {
+    private fun drawAt(graphics: GuiGraphicsExtractor, centerX: Int, centerY: Int) {
         val color = when (colorMode) {
             CrosshairColor.WHITE -> white
             CrosshairColor.GREY -> grey
@@ -71,7 +89,7 @@ object CustomCrosshair : Module(
         }
         if (centerDot) parts += intArrayOf(cx - half, cy - half, cx - half + t, cy - half + t)
         fun fill(x0: Int, y0: Int, x1: Int, y1: Int, rgba: Int) =
-            graphics.fill(centerX + x0 * zoom, centerY + y0 * zoom, centerX + x1 * zoom, centerY + y1 * zoom, rgba)
+            graphics.fill(centerX + x0, centerY + y0, centerX + x1, centerY + y1, rgba)
         if (outline) for (p in parts) fill(p[0] - 1, p[1] - 1, p[2] + 1, p[3] + 1, outlineColor.rgba)
         for (p in parts) fill(p[0], p[1], p[2], p[3], color.rgba)
     }

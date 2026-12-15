@@ -10,7 +10,10 @@ import com.skyfart.features.ModuleManager
 import com.skyfart.features.impl.inventory.ContainerHooks
 import com.skyfart.utils.ServerStats
 import com.skyfart.utils.UpdateChecker
+import com.skyfart.utils.skyblock.PartyTracker
 import com.skyfart.utils.skyblock.SlayerTracker
+import com.skyfart.utils.skyblock.SocialLists
+import com.skyfart.features.impl.chat.ChatCommands
 import com.skyfart.features.impl.render.ClickGUIModule
 import com.skyfart.utils.render.CustomRenderPipelines
 import com.skyfart.utils.render.WorldRenderer
@@ -55,7 +58,7 @@ object SkyFart : ClientModInitializer {
 
     val clickGUI: ClickGUI by lazy {
         ClickGUI(Category.categories.values.mapNotNull { category ->
-            val modules = ModuleManager.mainConfig.modules.values.filter { it.category == category && it.inClickGui }.ifEmpty { return@mapNotNull null }
+            val modules = ModuleManager.modules.values.filter { it.category == category && it.inClickGui }.ifEmpty { return@mapNotNull null }
             val data = ClickGUIModule.panelSetting.getOrPut(category.name) { ClickGUIModule.PanelData(category.x, category.y) }
             Panel(category, modules, data)
         })
@@ -84,12 +87,15 @@ object SkyFart : ClientModInitializer {
         ContainerHooks.init()
         ServerStats.init()
         SlayerTracker.init()
+        PartyTracker.init()
+        SocialLists.init()
         UpdateChecker.init()
         SelfTest.init()
 
         ClientCommandRegistrationCallback.EVENT.register { dispatcher, _ ->
             SkyFartCommand.register(dispatcher)
             AnimationsCommand.register(dispatcher)
+            ChatCommands.register(dispatcher)
         }
 
         ClientTickEvents.END_CLIENT_TICK.register { client ->

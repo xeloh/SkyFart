@@ -15,5 +15,5 @@ object EntityHider {
 
     /** `EntityRendererMixin`: only the name tag. */
     @JvmStatic
-    fun hideName(entity: Entity): Boolean = HideMobNametags.hideName(entity) || NoDeathAnimation.hideName(entity)
+    fun hideName(entity: Entity): Boolean = HideMobNametags.hideName(entity) || NoDeathAnimation.hideName(entity) || Nicknaming.hideName(entity)
 }

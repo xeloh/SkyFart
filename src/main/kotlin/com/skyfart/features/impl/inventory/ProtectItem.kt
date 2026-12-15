@@ -47,6 +47,7 @@ object ProtectItem : Module(
         .onPress { toggleHeld() }
     private val protectStarred by BooleanSetting("Protect Starred", false, desc = "Also protects every starred (dungeon upgraded) item.")
     private val protectRecombobulated by BooleanSetting("Protect Recombobulated", false, desc = "Also protects every recombobulated item.")
+    private val allowTrade by BooleanSetting("Allow to Trade Protected Items", false, desc = "Lets you put protected items into player trades. Dropping, salvaging and selling to NPCs stay blocked.")
     private val tooltipLine by BooleanSetting("Tooltip Line", true, desc = "Adds \"Protected by SkyFart\" at the bottom of protected items' tooltips.")
     private val protectSound by BooleanSetting("Protect Sound", true, desc = "Plays the Etherwarp sound when an item is protected or unprotected.")
 
@@ -135,6 +136,7 @@ object ProtectItem : Module(
         if (input == ContainerInput.THROW && isProtected(stack)) return block("dropped", stack)
 
         val kind = menuKind(screen) ?: return false
+        if (kind == "traded" && allowTrade) return false
         val fromPlayer = slot.container is Inventory
         when {
             // Moving a protected item from the player's inventory into the menu (NPC shops sell on click).

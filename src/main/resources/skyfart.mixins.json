@@ -43,6 +43,7 @@
     "MinecraftMixin",
     "MouseHandlerAccessor",
     "MouseHandlerMixin",
+    "MultiPlayerGameModeMixin",
     "ParticleEngineMixin",
     "ScreenEffectRendererMixin",
     "ScreenMixin",

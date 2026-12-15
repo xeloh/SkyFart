@@ -8,7 +8,7 @@ import net.minecraft.world.entity.Entity;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 
-/** Hide Mob Nametags, No Death Animation: name tags SkyFart hides are not extracted for drawing. */
+/** Hide Mob Nametags, No Death Animation, Nicknaming: name tags SkyFart hides are not extracted for drawing. */
 @Mixin(EntityRenderer.class)
 public abstract class EntityRendererMixin {
 

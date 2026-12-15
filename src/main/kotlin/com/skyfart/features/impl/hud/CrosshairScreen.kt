@@ -24,8 +24,8 @@ import net.minecraft.client.gui.GuiGraphicsExtractor
 import net.minecraft.network.chat.Component
 
 /**
- * The Custom Crosshair menu (`/sf crosshair`): the module switch and every setting on the left, a live, enlarged
- * preview on the right.
+ * The Custom Crosshair menu (`/sf crosshair`): the module switch and every setting on the left, a live
+ * preview on the right, as large as in game.
  */
 object CrosshairScreen : SkyFartScreen(Component.literal("Custom Crosshair")) {
 
@@ -33,7 +33,6 @@ object CrosshairScreen : SkyFartScreen(Component.literal("Custom Crosshair")) {
     private const val PREVIEW = 150
     private const val WIDTH = SETTINGS + PREVIEW
     private const val BUTTONS = 26
-    private const val ZOOM = 4
 
     fun open() = SkyFart.openScreen(this)
 
@@ -55,8 +54,8 @@ object CrosshairScreen : SkyFartScreen(Component.literal("Custom Crosshair")) {
                         val mid = (top + bottom - 4) / 2
                         graphics.fill(x + 6, top, right - 8, mid, 0xFF7FA6D9.toInt())
                         graphics.fill(x + 6, mid, right - 8, bottom - 4, 0xFF5B7F3A.toInt())
-                        CustomCrosshair.drawAt(graphics, (x + 6 + right - 8) / 2, mid, ZOOM)
-                        graphics.textCentered("§8Preview (${ZOOM}x)", x, bottom - 16, right, bottom - 4)
+                        CustomCrosshair.drawPreview(graphics, (x + 6 + right - 8) / 2, mid)
+                        graphics.textCentered("§8Actual size (GUI scale ${mc.window.guiScale})", x, bottom - 16, right, bottom - 4)
                     }
                 }
                 Box {

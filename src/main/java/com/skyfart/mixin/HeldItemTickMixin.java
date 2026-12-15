@@ -7,7 +7,11 @@
 package com.skyfart.mixin;
 
 import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
+import com.llamalad7.mixinextras.injector.ModifyReturnValue;
+import com.llamalad7.mixinextras.sugar.Local;
+import com.skyfart.features.impl.render.DrillFix;
 import com.skyfart.features.impl.render.ItemAnimations;
+import net.minecraft.world.item.ItemStack;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 
@@ -25,5 +29,11 @@ public abstract class HeldItemTickMixin {
     @ModifyExpressionValue(method = "tick", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/player/LocalPlayer;getItemSwapScale(F)F"))
     private float skyfart$noAttackDip(float scale) {
         return ItemAnimations.swapScale(scale);
+    }
+
+    /** Drill Fix: a tool that only had its data changed is swapped in without the dip. */
+    @ModifyReturnValue(method = "shouldInstantlyReplaceVisibleItem", at = @At("RETURN"))
+    private boolean skyfart$sameTool(boolean instantly, @Local(argsOnly = true, ordinal = 0) ItemStack shown, @Local(argsOnly = true, ordinal = 1) ItemStack next) {
+        return instantly || DrillFix.isSameTool(shown, next);
     }
 }

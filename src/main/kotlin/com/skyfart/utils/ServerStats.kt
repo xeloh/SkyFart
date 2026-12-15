@@ -45,6 +45,20 @@ object ServerStats {
     private val sent = java.util.concurrent.ConcurrentHashMap.newKeySet<Long>()
     private var lastPingSent = 0L
 
+    private class Waiting(val sentAt: Long, val onDone: (Long?) -> Unit)
+
+    /** One-off measurements by ping request id, see [measurePing]. */
+    private val waiting = java.util.concurrent.ConcurrentHashMap<Long, Waiting>()
+
+    /** Measures the ping once, right now, and calls [onDone] on the client thread (null if it cannot be known). */
+    fun measurePing(onDone: (Long?) -> Unit) {
+        val connection = mc.connection ?: return onDone(null)
+        // The id is the send time, as vanilla's F3 ping chart expects of every answer.
+        var id = Util.getMillis()
+        while (waiting.putIfAbsent(id, Waiting(Util.getMillis(), onDone)) != null) id--
+        connection.send(ServerboundPingRequestPacket(id))
+    }
+
     fun init() {
         ClientPlayConnectionEvents.JOIN.register { _, _, _ -> reset() }
         ClientPlayConnectionEvents.DISCONNECT.register { _, _ -> reset() }
@@ -58,9 +72,14 @@ object ServerStats {
         timeUpdates = 0
         measuredPing = null
         sent.clear()
+        waiting.clear()
     }
 
     private fun tick() {
+        // No answer for 3 seconds: fall back to the tab-list latency.
+        for ((id, entry) in waiting) {
+            if (Util.getMillis() - entry.sentAt > 3000 && waiting.remove(id, entry)) entry.onDone(ping)
+        }
         if (!wantPing) return
         wantPing = false
         val connection = mc.connection ?: return
@@ -93,6 +112,12 @@ object ServerStats {
     /** Called for every pong; only answers to SkyFart's own requests are measured. */
     @JvmStatic
     fun onPong(time: Long) {
+        waiting.remove(time)?.let { entry ->
+            val millis = (Util.getMillis() - entry.sentAt).coerceAtLeast(0L)
+            measuredPing = millis
+            mc.execute { entry.onDone(millis) }
+            return
+        }
         if (!sent.remove(time)) return
         measuredPing = (Util.getMillis() - time).coerceAtLeast(0L)
     }

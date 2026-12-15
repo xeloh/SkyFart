@@ -8,6 +8,7 @@ import com.skyfart.clickgui.settings.impl.HUDSetting
 import com.skyfart.clickgui.settings.impl.KeybindSetting
 import com.skyfart.config.ModuleConfig
 import com.skyfart.features.impl.chat.ChatBloat
+import com.skyfart.features.impl.chat.ChatCommands
 import com.skyfart.features.impl.chat.ChatMacros
 import com.skyfart.features.impl.hud.CooldownDisplay
 import com.skyfart.features.impl.hud.CustomCrosshair
@@ -28,7 +29,9 @@ import com.skyfart.features.impl.render.EtherwarpDisplay
 import com.skyfart.features.impl.render.SlayerHelper
 import com.skyfart.features.impl.render.Fullbright
 import com.skyfart.features.impl.render.ItemAnimations
-import com.skyfart.features.impl.render.LavaToWater
+import com.skyfart.features.impl.render.LavaOverlay
+import com.skyfart.features.impl.render.DrillFix
+import com.skyfart.features.impl.render.Nicknaming
 import com.skyfart.features.impl.render.HidePlayers
 import com.skyfart.features.impl.render.HitParticles
 import com.skyfart.features.impl.render.CleanMobs
@@ -95,12 +98,15 @@ object ModuleManager {
             // HUD (Custom Crosshair has its own menu: /sf crosshair)
             FpsHud, CoordinatesHud, TpsHud, PingHud, KickTimer, CooldownDisplay, HideHunger, OverlayTweaks, CustomCrosshair,
             // Render (Animations & Size has its own menu: /sf animations)
-            ClickGUIModule, Fullbright, CustomFov, BlockOutline, LavaToWater, HidePlayers, CleanView, CleanMobs, ItemAnimations,
+            ClickGUIModule, Fullbright, CustomFov, BlockOutline, LavaOverlay, DrillFix, Nicknaming, HidePlayers, CleanView, CleanMobs, ItemAnimations,
             // SkyBlock
             EtherwarpDisplay, SlayerHelper, BlazeSlayer, DamageSplash, HitParticles, ContainerValue, WardrobeKeybinds,
             // Audio & Misc (Sound Mixer has its own menu: /sf sounds)
             AutoSprint, MuteOnAltTab, BorderlessFullscreen, SoundMixer,
         )
+
+        // Its own file, with the trigger whitelist in it.
+        registerModules(ModuleConfig(File(SkyFart.configDir, "chat_commands.json")), ChatCommands)
 
         HudElementRegistry.attachElementBefore(VanillaHudElements.SLEEP, HUD_LAYER, ::render)
     }

@@ -98,25 +98,28 @@ object UpdateChecker {
 
     private fun welcome() {
         val update = newer
-        val line = Component.literal("§7Welcome to §fSkyFart ${SkyFart.version}§7. ")
         if (update != null) {
-            line.append(Component.literal("§aUpdate available: §f${update.tag} ").withStyle { style ->
-                style.withClickEvent(ClickEvent.OpenUrl(URI(update.url)))
-                    .withHoverEvent(HoverEvent.ShowText(Component.literal("Open the release page")))
-            })
-            line.append(Component.literal("§a§n[Download]").withStyle { style ->
-                style.withClickEvent(ClickEvent.OpenUrl(URI(update.url)))
-                    .withHoverEvent(HoverEvent.ShowText(Component.literal(update.url)))
-            })
-            line.append(Component.literal(" §7"))
-        } else if (checked && repo.isNotEmpty()) {
+            modMessage(Component.literal("§a§lNEW VERSION §f§l${update.tag}§a is out! ")
+                .append(link("§a§n[Download ${update.tag}]", update.url))
+                .append(Component.literal(" §8(you have ${SkyFart.version})")))
+        }
+        val line = Component.literal("§7Welcome to §fSkyFart ${SkyFart.version}§7. ")
+        if (checked && repo.isNotEmpty()) {
             line.append(Component.literal("§8(up to date) §7"))
         }
         line.append(Component.literal("§f/sf help").withStyle { style ->
             style.withClickEvent(ClickEvent.SuggestCommand("/sf help"))
                 .withHoverEvent(HoverEvent.ShowText(Component.literal("Click to type /sf help")))
         })
-        line.append(Component.literal("§7 lists every command and menu (/sf bloat, /sf customize, /sf animations, /sf crosshair, /sf sounds, /sf nick)."))
+        line.append(Component.literal("§7 lists every command and menu. Updates and bug reports: "))
+        line.append(link("§f§n${GITHUB_URL.removePrefix("https://")}", GITHUB_URL))
         modMessage(line)
     }
+
+    private fun link(text: String, url: String): Component = Component.literal(text).withStyle { style ->
+        style.withClickEvent(ClickEvent.OpenUrl(URI(url))).withHoverEvent(HoverEvent.ShowText(Component.literal("Open $url")))
+    }
+
+    /** The project page, always linked in the welcome line. */
+    const val GITHUB_URL = "https://github.com/xeloh/SkyFart"
 }

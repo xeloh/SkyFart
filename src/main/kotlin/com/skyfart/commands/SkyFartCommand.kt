@@ -3,11 +3,11 @@ package com.skyfart.commands
 import com.mojang.brigadier.CommandDispatcher
 import com.mojang.brigadier.arguments.StringArgumentType
 import com.mojang.brigadier.builder.LiteralArgumentBuilder
-import com.mojang.brigadier.suggestion.Suggestions
-import com.mojang.brigadier.suggestion.SuggestionsBuilder
+import com.mojang.brigadier.builder.RequiredArgumentBuilder
 import com.skyfart.SkyFart
 import com.skyfart.clickgui.HudManager
 import com.skyfart.features.impl.chat.ChatBloat
+import com.skyfart.features.impl.chat.ChatCommands
 import com.skyfart.features.impl.chat.ChatMacros
 import com.skyfart.features.impl.chat.CommandAliases
 import com.skyfart.features.impl.inventory.ProtectItem
@@ -18,6 +18,8 @@ import com.skyfart.features.impl.customize.CustomItems
 import com.skyfart.features.impl.customize.CustomizeScreen
 import com.skyfart.features.impl.hud.CrosshairScreen
 import com.skyfart.features.impl.render.ClickGUIModule
+import com.skyfart.features.impl.render.Nicknaming
+import com.skyfart.utils.PlayerNames
 import com.skyfart.utils.modMessage
 import net.fabricmc.fabric.api.client.command.v2.ClientCommands.argument
 import net.fabricmc.fabric.api.client.command.v2.ClientCommands.literal
@@ -25,12 +27,12 @@ import net.fabricmc.fabric.api.client.command.v2.FabricClientCommandSource
 import net.minecraft.network.chat.ClickEvent
 import net.minecraft.network.chat.Component
 import net.minecraft.network.chat.HoverEvent
-import java.util.concurrent.CompletableFuture
 
 /**
- * `/sf` (alias `/skyfart`). Everything after `/sf` is parsed here rather than by Brigadier, so that any wrong
- * input (unknown subcommand, missing or extra arguments, missing quotes) prints the exact valid format instead of
- * a generic error. Arguments may be wrapped in double quotes; `\"` inside quotes is a literal quote.
+ * `/sf` (alias `/skyfart`). Every subcommand is a Brigadier literal that runs on its own ([TREE]), and those that
+ * take arguments get one free-text argument below it. That text is parsed here, so wrong input (missing arguments,
+ * missing quotes, an unknown subcommand) prints the exact valid format instead of a generic error. Arguments may be
+ * wrapped in double quotes; `\"` inside quotes is a literal quote.
  *
  * - `/sf` opens the ClickGUI, `/sf help` lists every command
  * - `/sf hud`, `/sf resethud`, `/sf resetgui`
@@ -40,8 +42,9 @@ import java.util.concurrent.CompletableFuture
  * - `/sf bloat` opens the Chat Bloat menu
  * - `/sf animations` opens the Animations & Size menu
  * - `/sf sounds` opens the Sound Mixer, `/sf crosshair` the Custom Crosshair menu
- * - `/sf customize [reset|clear]` opens the item customizer, or resets the held item / every item
+ * - `/sf customize [reset|clear all]` opens the item customizer, or resets the held item / every item
  * - `/sf nick [list]`, `/sf nick self <nickname>`, `/sf nick <username> <nickname>`, `/sf nick remove <username|self>`
+ * - `/sf cmdwhitelist [list]`, `/sf cmdwhitelist add|remove <player>`
  * - `/sf filter [add] "text"`, `/sf filter remove "text"`, `/sf filter list`, `/sf filter clear`
  */
 object SkyFartCommand {
@@ -69,13 +72,18 @@ object SkyFartCommand {
         "customize" to listOf(
             "/sf customize §8- change the look of the held item (type, head, dye)",
             "/sf customize reset §8- reset the held item's look",
-            "/sf customize clear §8- reset every customized item",
+            "/sf customize clear all §8- reset every customized item",
         ),
         "nick" to listOf(
             "/sf nick list §8- show your nicknames",
             "/sf nick self <nickname> §8- your own nickname (& color codes work)",
             "/sf nick <username> <nickname> §8- a nickname for another player",
             "/sf nick remove <username|self>",
+        ),
+        "cmdwhitelist" to listOf(
+            "/sf cmdwhitelist list §8- who may use your chat triggers when they are whitelist-only",
+            "/sf cmdwhitelist add <player>",
+            "/sf cmdwhitelist remove <player>",
         ),
         "filter" to listOf(
             "/sf filter [add] \"text\" §8- hide messages containing the text (toggles if it exists)",
@@ -85,13 +93,19 @@ object SkyFartCommand {
         ),
     )
 
-    private val SUBCOMMANDS = mapOf(
-        "alias" to listOf("list", "add", "remove"),
-        "macro" to listOf("list", "set", "clear"),
-        "protectitem" to listOf("list"),
-        "filter" to listOf("add", "remove", "list", "clear"),
-        "customize" to listOf("reset", "clear"),
-        "nick" to listOf("list", "self", "remove"),
+    /** A subcommand. All of them run without anything after them; [text] ones also accept free text. */
+    private class Node(val name: String, val text: Boolean = false, vararg val children: Node)
+
+    private val TREE = listOf(
+        Node("help"), Node("hud"), Node("resethud"), Node("resetgui"),
+        Node("bloat"), Node("animations"), Node("sounds"), Node("crosshair"),
+        Node("customize", false, Node("reset"), Node("clear", false, Node("all"))),
+        Node("protectitem", false, Node("list")),
+        Node("alias", true, Node("list"), Node("add", true), Node("remove", true)),
+        Node("macro", true, Node("list"), Node("set", true), Node("clear", true)),
+        Node("nick", true, Node("list"), Node("self", true), Node("remove", true)),
+        Node("cmdwhitelist", false, Node("list"), Node("add", true), Node("remove", true)),
+        Node("filter", true, Node("list"), Node("clear"), Node("add", true), Node("remove", true)),
     )
 
     fun register(dispatcher: CommandDispatcher<FabricClientCommandSource>) {
@@ -105,12 +119,26 @@ object SkyFartCommand {
                 SkyFart.openClickGui()
                 1
             }
-            .then(argument("arguments", StringArgumentType.greedyString())
-                .suggests { _, builder -> suggest(builder) }
-                .executes { context ->
-                    run(StringArgumentType.getString(context, "arguments"))
-                    1
-                })
+            .apply { TREE.forEach { then(node(it, it.name)) } }
+            .then(text("command", "")) // anything else: says what is wrong and lists the commands
+
+    /** The literal for [node] (with its subcommands), which runs [path] as soon as Enter is pressed. */
+    private fun node(node: Node, path: String): LiteralArgumentBuilder<FabricClientCommandSource> =
+        literal(node.name)
+            .executes {
+                run(path)
+                1
+            }
+            .apply {
+                node.children.forEach { then(node(it, "$path ${it.name}")) }
+                if (node.text) then(text("text", "$path "))
+            }
+
+    private fun text(name: String, prefix: String): RequiredArgumentBuilder<FabricClientCommandSource, String> =
+        argument(name, StringArgumentType.greedyString()).executes { context ->
+            run(prefix + StringArgumentType.getString(context, name))
+            1
+        }
 
     // --- parsing
 
@@ -204,11 +232,38 @@ object SkyFartCommand {
                 if (CustomItems.reset(held)) modMessage("Reset the look of §f${held.hoverName.string}§7.")
                 else modMessage("§7${held.hoverName.string} has no custom look.")
             }
-            args.size == 1 && (sub == "clear" || sub == "clearall") -> {
+            (args.size == 1 && (sub == "clear" || sub == "clearall")) || (args.size == 2 && sub == "clear" && args[1].text.equals("all", true)) -> {
                 val count = CustomItems.clearAll()
                 modMessage("Cleared §f$count§7 customized item${if (count == 1) "" else "s"}.")
             }
             else -> usage("customize", "Unknown option \"${args[0].text}\".")
+        }
+    }
+
+    // --- cmdwhitelist
+
+    private fun cmdWhitelist(args: List<Token>) {
+        val sub = args.firstOrNull()?.text?.lowercase()
+        val name = args.getOrNull(1)?.text
+        val list = ChatCommands.whitelist
+        when {
+            args.isEmpty() || (sub == "list" && args.size == 1) -> {
+                if (list.names.isEmpty()) modMessage("§7The chat trigger whitelist is empty. Add a player with /sf cmdwhitelist add <player>.")
+                else modMessage("Chat trigger whitelist: §f${list.names.joinToString("§7, §f")}")
+                modMessage(if (ChatCommands.whitelistOnly) "§7Only these players can use your triggers." else "§7Triggers are open to everyone; these players can also use the party control ones.")
+            }
+            (sub == "add" || sub == "remove") && args.size == 2 && name != null -> when {
+                !PlayerNames.isValid(name) -> usage("cmdwhitelist", "\"$name\" is not a Minecraft username.")
+                sub == "add" -> {
+                    modMessage(if (list.add(name)) "§f$name§7 can now use your chat triggers." else "§7$name is already on the whitelist.")
+                    ChatCommands.config?.save()
+                }
+                else -> {
+                    modMessage(if (list.remove(name)) "Removed §f$name§7 from the chat trigger whitelist." else "§7$name is not on the whitelist.")
+                    ChatCommands.config?.save()
+                }
+            }
+            else -> usage("cmdwhitelist", "Give one player name.")
         }
     }
 
@@ -231,7 +286,7 @@ object SkyFartCommand {
             sub.equals("self", true) -> {
                 if (args.size < 2) return usage("nick", "Give your nickname.")
                 val nickname = rest(1)
-                if (nickname.length > 48) return usage("nick", "Nicknames can be up to 48 characters.")
+                if (nickname.length > Nicknames.MAX_LENGTH) return usage("nick", "Nicknames can be up to ${Nicknames.MAX_LENGTH} characters.")
                 Nicknames.setSelf(nickname)
                 modMessage("Your name now shows as §r${Nicknames.self}§7 (only for you).")
             }
@@ -239,7 +294,7 @@ object SkyFartCommand {
                 val name = args[0].text
                 if (!Nicknames.isValidName(name)) return usage("nick", "\"$name\" is not a Minecraft username.")
                 val nickname = rest(1)
-                if (nickname.length > 48) return usage("nick", "Nicknames can be up to 48 characters.")
+                if (nickname.length > Nicknames.MAX_LENGTH) return usage("nick", "Nicknames can be up to ${Nicknames.MAX_LENGTH} characters.")
                 Nicknames.set(name, nickname)
                 modMessage("§f$name§7 now shows as §r${Nicknames.players.entries.first { it.key.equals(name, true) }.value}§7.")
             }
@@ -252,7 +307,7 @@ object SkyFartCommand {
             modMessage("§7No nicknames. Set one with /sf nick self <nickname> or /sf nick <username> <nickname>.")
             return
         }
-        modMessage("Nicknames §8(only you see them):")
+        modMessage("Nicknames §8(${if (Nicknaming.enabled) "only you see them" else "not shown: Nicknaming is disabled"}):")
         // The real usernames are split by invisible color codes, so the nicknames do not replace them here.
         Nicknames.self?.let { modMessage(Component.literal(" §7You §8→ §r$it ").append(removeButton("self"))) }
         for ((name, nickname) in Nicknames.players) {
@@ -304,6 +359,7 @@ object SkyFartCommand {
             "crosshair" -> if (args.isEmpty()) CrosshairScreen.open() else usage(command, "/sf crosshair takes no arguments.")
             "customize" -> customize(args)
             "nick" -> nick(args, ::rest)
+            "cmdwhitelist" -> cmdWhitelist(args)
             "filter" -> filter(args)
             else -> {
                 modMessage("§cUnknown command \"/sf ${tokens[0].text}\".")
@@ -428,21 +484,5 @@ object SkyFartCommand {
         val state = if (ChatBloat.enabled) "" else " §8(Chat Bloat is disabled)"
         modMessage("Custom filters:$state")
         for (filter in ChatBloat.customFilters) modMessage(" ${if (filter.enabled) "§f●" else "§8○"} §7\"${filter.text}\"")
-    }
-
-    // --- suggestions
-
-    private fun suggest(builder: SuggestionsBuilder): CompletableFuture<Suggestions> {
-        val input = builder.remaining
-        val words = input.split(' ')
-        val offset = builder.createOffset(builder.start + input.lastIndexOf(' ') + 1)
-        val current = words.last()
-        val options = when (words.size) {
-            1 -> USAGE.keys.toList()
-            2 -> SUBCOMMANDS[words[0].lowercase()].orEmpty()
-            else -> emptyList()
-        }
-        options.filter { it.startsWith(current, true) }.forEach(offset::suggest)
-        return offset.buildFuture()
     }
 }

@@ -45,6 +45,12 @@ This file is also shipped inside the mod jar as `THIRD_PARTY_NOTICES_SkyFart.md`
   - `features/impl/inventory/SlotBinding.kt` — bind and swap logic of Odin's SlotBinds (drawing rewritten).
   - `features/impl/inventory/WardrobeKeybinds.kt` — menu titles and slot layouts of Odin's WardrobeKeybinds
     and LoadoutKeybinds.
+  - `features/impl/chat/ChatCommands.kt` — from Odin's ChatCommands: the chat channels, most trigger names, the
+    8-ball answers and the end-of-run downtime reminder. The client commands, rate limits, answer queue, whitelist,
+    `!pb`, `!cata`, `!pmute` and `!disband` are SkyFart's.
+  - `utils/skyblock/PartyTracker.kt` — the party messages followed by Odin's PartyUtils.
+  - `utils/skyblock/DungeonStats.kt` — the Hypixel profile fields and the Catacombs level table from Odin's
+    HypixelData and utilities. SkyFart asks the official Hypixel API directly and not Odin's server.
   - Assets: `assets/skyfart/textures/chevron.png`, `huegradient.png`, `movementicon.png`, and the
     `round_rect` shaders under `src/versioned/26.3/assets/skyfart/shaders` (the 26.2 copies are
     rewritten for 26.2's shader dialect).
@@ -81,7 +87,8 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 ```
 
 - Not from Odin: the copy of Odin used as a reference has no nickname feature, so SkyFart's nicknames
-  (`features/impl/misc/Nicknames.kt`, `mixin/StringDecomposerMixin.java`), its update checker
+  (`features/impl/misc/Nicknames.kt`, `SharedNicks.kt`, `features/impl/render/Nicknaming.kt`,
+  `utils/skyblock/SocialLists.kt`, `mixin/StringDecomposerMixin.java`), its update checker
   (`utils/UpdateChecker.kt`) and the item customizer (`features/impl/customize/*`) are SkyFart's own code,
   written for 26.x. The ClickGUI section headers (`SectionSetting`) and dedicated menus follow the ported
   ClickGUI's look.
@@ -116,7 +123,7 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
     - `features/impl/render/PlayerSize.kt` and `mixin/AvatarRendererMixin.java` — LayBalt-QOL's PlayerSize
       (itself from Odin, see below): the model scale in `AvatarRenderer.scale`. The uniform scale and the
       UI-preview switch (`mixin/GuiEntityRendererMixin.java`) are SkyFart's.
-    - `features/impl/render/LavaToWater.kt` and `mixin/FluidStateModelSetMixin.java` — LayBalt-QOL's
+    - `features/impl/render/LavaOverlay.kt` (was `LavaToWater.kt`; the opacity is SkyFart's) and `mixin/FluidStateModelSetMixin.java` — LayBalt-QOL's
       LavaToWater: lava's fluid model swapped for water's in `FluidStateModelSet.get`, optionally tinted.
     - `features/impl/render/HitParticles.kt` and the `createParticle` hooks in `mixin/ParticleEngineMixin.java` —
       LayBalt-QOL's ParticleMultiplier (drop/copy chance and resize when a particle is created), limited to the
@@ -206,6 +213,21 @@ For more information, please refer to <http://unlicense.org/>
   armor stand tags count as mob tags), No Death Animation (0❤ tags) and Disable Glint & Skulls are SkyFart's own
   code; the tag checks (`❤`, `[Lv..]`, and the 0 health pattern) are SkyFart's own regexes.
   Hide Mob Nametags and No Death Animation are now the sections of the Clean Mobs module.
+  Also read for which party chat commands players use (Chat Commands); no code or pattern was taken.
+
+## NwjnAddons
+
+- Licence: GNU GPL-3.0
+- Use: read only for which party chat commands players use (Chat Commands). No code or regexes are used, so SkyFart
+  stays under LGPL-3.0.
+
+## DankersSkyblockMod
+
+- Project: [bowser0000/SkyblockMod](https://github.com/bowser0000/SkyblockMod)
+- Licence: GNU GPL-3.0
+- Use: read only for the idea of Drill Fix (a drill's fuel updates interrupt mining). That mod cancels inventory
+  packets; SkyFart's Drill Fix (`features/impl/render/DrillFix.kt`, `mixin/HeldItemTickMixin.java`,
+  `mixin/MultiPlayerGameModeMixin.java`) compares the tool's SkyBlock UUID instead and is its own code.
 
 ## NotEnoughUpdates item repository
 

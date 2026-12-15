@@ -24,13 +24,15 @@ An open-source Hypixel SkyBlock quality-of-life mod for Fabric.
 | Animations & Size menu | `/sf animations` or `/animations` (or its *Menu Key*, set in the menu) |
 | Sound Mixer | `/sf sounds` (or its *Mixer Key*, set in the menu) |
 | Custom Crosshair menu | `/sf crosshair` |
-| Item customizer (held item) | `/sf customize`; `/sf customize reset` (held item), `/sf customize clear` (every item) |
+| Item customizer (held item) | `/sf customize`; `/sf customize reset` (held item), `/sf customize clear all` (every item) |
 | Nicknames | `/sf nick list`, `/sf nick self <nickname>`, `/sf nick <username> <nickname>`, `/sf nick remove <username\|self>` |
+| Chat trigger whitelist | `/sf cmdwhitelist list`, `/sf cmdwhitelist add <player>`, `/sf cmdwhitelist remove <player>` |
+| Your ping, the server's TPS, your FPS | `/ping`, `/tps`, `/fps` (with *Chat Commands* on) |
 | Item animation presets | `/animations presets`, `/animations preset <name>`, `/animations save <name>`, `/animations delete <name>` |
 | Share item animations | `/animations export` (copies a string), `/animations import` (applies a copied string, DulkirMod strings too), `/animations reset` |
 
-Any wrong `/sf` input (unknown subcommand, missing or extra arguments, missing quotes) prints the valid
-format of that command.
+Every `/sf <subcommand>` runs on its own, without arguments. Missing arguments, missing quotes or an unknown
+subcommand print the valid format.
 
 ClickGUI panels: *Chat*, *Inventory*, *HUD*, *Render*, *SkyBlock* and *Audio & Misc*. Modules with a menu of
 their own (Animations & Size, Custom Crosshair, Sound Mixer) are not in the panels: their menu has the module's
@@ -47,12 +49,13 @@ HUD editor: drag elements to move them (they snap to screen edges, centres and o
 
 Settings are saved to `config/skyfart/skyfart-config.json`. Other data in `config/skyfart/`:
 `aliases.json` (command aliases; it starts with `/dt` → `/warp dungeon_hub`), `protected_items.json`
-(Protect Item), `animation_presets.json` (saved Item Animations presets), `chat_bloat.json` (Chat Bloat presets and custom filters), `sound_mixer.json` (Sound Mixer volumes and mutes), `slot_binds.json` (Slot Binding binds and locked slots), `custom_items.json` (item customizer), `nicknames.json` (nicknames) and `storage/<account uuid>.nbt` (Storage Overlay cache).
+(Protect Item), `animation_presets.json` (saved Item Animations presets), `chat_bloat.json` (Chat Bloat presets and custom filters), `sound_mixer.json` (Sound Mixer volumes and mutes), `slot_binds.json` (Slot Binding binds and locked slots), `custom_items.json` (item customizer), `nicknames.json` (nicknames), `chat_commands.json` (Chat Commands settings, trigger whitelist and, if you enter one, your Hypixel API key: do not share this file), `social_lists.json` (friends and guild members seen in chat, for the nickname filters) and `storage/<account uuid>.nbt` (Storage Overlay cache).
 
 Updates: once per game session SkyFart asks GitHub for the latest release of the repository set as `github_repo`
-in `gradle.properties` (a plain public request with no player data; nothing is fetched when it is empty). On
-your first Hypixel join it prints one line with the version, or the newer release with a clickable download
-link, and a reminder that `/sf help` lists every command and menu. The line comes 10 seconds (200 ticks) after joining, after Hypixel's own join messages.
+in `gradle.properties` ([xeloh/SkyFart](https://github.com/xeloh/SkyFart); a plain public request with no player
+data). On your first Hypixel join it prints one line with the version, a reminder that `/sf help` lists every
+command and menu, and a clickable link to the GitHub page for updates and bug reports. When there is a newer
+release, a highlighted line with its version and a clickable download link comes first. The message comes 10 seconds (200 ticks) after joining, after Hypixel's own join messages.
 
 ## Features
 
@@ -76,6 +79,19 @@ link, and a reminder that `/sf help` lists every command and menu. The line come
   pickaxe abilities, profile join info). Your own filters (`/sf filter "text"`) hide every message that
   contains their text and are listed under *Custom Filters*, where they can be switched off or deleted.
   Everything is edited in the searchable `/sf bloat` menu.
+- **Chat Commands** (off by default): `/ping`, `/tps` and `/fps` in your own chat, and `!` triggers your client
+  answers in *Party Chat*, *Guild Chat* and *Direct Messages* (each its own switch, like every trigger):
+  - Info: `!help`, `!ping`, `!tps`, `!coords` (position and zone), `!pb`/`!pr [name]` (best time on the highest
+    dungeon floor), `!cata [name]` (Catacombs and class levels, secrets, PB). Without a name they are about you.
+  - Party (only while you may be the party leader): `!warp`/`!w`, `!allinv`/`!allinvite`, `!pt`/`!ptme [name]`,
+    `!kick <name>`, `!pmute`/`!mute`, `!disband`, `!f1`-`!f7`, `!m1`-`!m7`, `!t1`-`!t5`. Also `!inv`/`!invite <name>`
+    and `!dt`/`!downtime [reason]`, which announces the downtime, shows it on screen and reminds you when the run ends.
+  - Fun: `!cf`/`!coinflip`, `!dice`, `!8ball [question]`.
+  - Safety: a *Cooldown* (1.5 s or more, 2 s by default) per player and per trigger, answers sent one at a time,
+    *Respond To* everyone or the whitelist only, and *Whitelist Party Control* (on by default): only whitelisted
+    players and you can use `!pt`, `!kick`, `!pmute` and `!disband`.
+  - `!pb` and `!cata` need your own Hypixel API key from [developer.hypixel.net](https://developer.hypixel.net),
+    entered in the module. Stats are fetched in the background when asked for and kept for 10 minutes.
 
 **Inventory**
 
@@ -93,6 +109,7 @@ link, and a reminder that `/sf help` lists every command and menu. The line come
 - **Protect Item**: stops protected items from being dropped (drop key, Q in menus, dragging out),
   sold to NPCs, put into trades or salvaged. Toggle with `/sf protectitem` (held item) or the *Protect Key*
   (hovered item in a menu, held item outside). Can also protect every starred or recombobulated item.
+  *Allow to Trade Protected Items* (off by default) lets them into player trades; the rest stays blocked.
   Protected items get a `Protected by SkyFart` line at the bottom of their tooltip. *Protect Sound*
   plays the Etherwarp sound when an item is protected or unprotected.
 - **Slot Binding**: press the *Bind Key* (default `L`) over an inventory slot and then a hotbar slot to bind
@@ -120,7 +137,7 @@ link, and a reminder that `/sf help` lists every command and menu. The line come
 - **Hide Hunger**: hides the hunger bar, on SkyBlock only or everywhere.
 - **Overlay Tweaks**: hides the first-person fire overlay, the underwater overlay and the nausea distortion.
 - **Custom Crosshair** (`/sf crosshair`): replaces the vanilla crosshair (size, thickness, gap, center dot,
-  outline; white, grey or a custom colour), with a live enlarged preview in its menu. Vanilla still decides
+  outline; white, grey or a custom colour), with a live preview in its menu, pixel for pixel as large as in game at your GUI scale. Vanilla still decides
   when the crosshair shows and draws the attack indicator.
 
 **Render**
@@ -130,7 +147,15 @@ link, and a reminder that `/sf help` lists every command and menu. The line come
   vanilla's *FOV Effects* video setting.
 - **Block Outline**: the outline of the block you look at in your own color (with alpha) and thickness, with an
   optional translucent fill.
-- **Lava to Water**: draws lava with the water texture, optionally tinted with your own color.
+- **Lava Overlay** (was *Lava to Water*; settings carry over): draws lava with the water texture, optionally tinted
+  with your own color, with a *Lava Opacity* from 100% (like water) to 0% (fully clear). Clear lava still burns.
+- **Drill Fix**: fuel and stat updates on drills and other tools no longer reset the hand animation while mining.
+  *All Items* covers everything with a SkyBlock UUID. *Keep Break Progress* (off by default) also stops such an
+  update from aborting and restarting the block you are breaking; it changes which break packets are sent.
+- **Nicknaming**: the switch and settings for nicknames (`/sf nick`, see below): *My Nickname*, *Hide Own Nametag*,
+  *Hide All Nametags*, and a color, gradient, bold, italic or underline for your name and nicknamed players. *See
+  Other SkyFart Users' Nicks* (off by default) downloads a public list of published nicknames in the background,
+  filtered by *Friends Only*, *Guild Only* and *Whitelist Only* if you like. See [Shared nicknames](#shared-nicknames).
 - **Hide Players**: hides other players (never NPCs): all of them, those within a distance of you, near the
   world spawn or near your fishing bobber, or everyone while you are in a dungeon or Kuudra.
 - **Clean View**: one module, four sections:
@@ -207,6 +232,19 @@ link, and a reminder that `/sf help` lists every command and menu. The line come
   the scoreboard, the tab list, name tags and menus; only you see it. Only whole names are replaced (a nickname
   for `Cat` leaves `Catch` alone), names match ignoring case, and `&` color codes work. Copied chat, chat
   filters and commands still see the real names.
+
+## Shared nicknames
+
+*See Other SkyFart Users' Nicks* reads [`shared-nicks.json`](shared-nicks.json) from this repository, at most every 30
+minutes, and sends nothing about you. There is no server, so publishing is by hand: set a nickname, press *Copy My
+Entry* in the Nicknaming settings and send the line in as a pull request or issue. Once it is merged into `nicks`,
+everyone who opted in sees it. *List Address* can point at another https file in the same format:
+
+```json
+{ "version": 1, "nicks": { "Username": "&bNickname" } }
+```
+
+The friend and guild filters use what Hypixel shows in chat: open your `/fl` pages and run `/g list` once.
 
 ## Building
 

@@ -46,6 +46,12 @@ object SkyBlockLocation {
     val inDungeon: Boolean get() = area == Area.DUNGEON
     val inKuudra: Boolean get() = area == Area.KUUDRA
 
+    /** The zone named in the sidebar, such as `Village` or `The Catacombs (F7)`, or null. */
+    val zone: String?
+        get() = if (!inSkyBlock) null else SlayerTracker.sidebarLines()
+            .firstOrNull { it.startsWith("⏣") || it.startsWith("ф") }
+            ?.drop(1)?.filterNot { it.isSurrogate() }?.trim()?.ifEmpty { null }
+
     private fun readArea(): Area {
         if (!inSkyBlock) return Area.OTHER
         val lines = SlayerTracker.sidebarLines()
