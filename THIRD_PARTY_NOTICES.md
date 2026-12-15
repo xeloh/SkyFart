@@ -214,8 +214,8 @@ For more information, please refer to <http://unlicense.org/>
 - Reconnect (`features/impl/misc/Reconnect.kt`, `features/impl/misc/DisconnectScreen.kt`,
   `mixin/ConnectScreenMixin.java`, `mixin/DisconnectedScreenMixin.java`, `mixin/PauseScreenMixin.java`), clean-room:
   only the ideas of a reconnect button on the disconnect screen and of a disconnect confirmation on the pause screen are
-  Patcher's. The code was written from scratch against Minecraft 26.x and the screen is drawn with SkyFart's own menu
-  parts; no Patcher code, text or assets are used.
+  Patcher's. The code was written from scratch against Minecraft 26.x and the screen is Minecraft's own `ConfirmScreen`;
+  no Patcher code, text or assets are used.
 - Phase B, clean-room: Patcher was read only for feature ideas and which vanilla methods to hook, never copied.
   Clean Projectiles (your projectiles hidden for their first ticks, grounded and stuck arrows), Disable Glint &
   Skulls, Clean View (breaking particles, potion swirls around the camera), the Sound Mixer with Unfocused

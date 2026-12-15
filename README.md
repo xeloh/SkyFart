@@ -237,7 +237,7 @@ release, a highlighted line with its version and a clickable download link comes
   for you. Whatever Minecraft normally does with such a key is off meanwhile: with attack on Space, Space does not
   jump. *Only In Garden* (on by default) limits this to the SkyBlock Garden, and it never applies while a menu or the
   chat is open. Minecraft's key bind settings are not changed, so everywhere else the keys do what they always did.
-- **Reconnect** (on by default): pressing *Disconnect* on the pause screen of a server asks whether to *Disconnect*
+- **Reconnect** (on by default): pressing *Disconnect* on the pause screen of a server asks (in Minecraft's own style) whether to *Disconnect*
   (back to the server list) or *Reconnect* (leave and join again); Escape goes back. The disconnect screen after a kick
   or timeout gets a *Reconnect* button next to *Back to Server List*. Singleplayer and Realms are not affected.
 - **Mute Game Audio on Alt Tab**: mutes the game while its window is in the background; set *Background
