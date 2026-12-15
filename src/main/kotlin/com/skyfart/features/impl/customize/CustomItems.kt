@@ -8,6 +8,7 @@ import com.mojang.authlib.properties.Property
 import com.mojang.authlib.properties.PropertyMap
 import com.skyfart.SkyFart
 import com.skyfart.utils.skyblock.SkyBlockItem
+import net.minecraft.core.component.DataComponentType
 import net.minecraft.core.component.DataComponents
 import net.minecraft.core.registries.BuiltInRegistries
 import net.minecraft.resources.Identifier
@@ -44,6 +45,11 @@ object CustomItems {
         /** Dye color (RGB), or a SkyBlock dye by name ([dyeName], which wins so animated dyes animate). */
         var dye: Int? = null,
         var dyeName: String? = null,
+        /**
+         * *Override SkyBlock Texture*: drop the item model Hypixel's resource pack gives the item, which is drawn instead
+         * of whatever the vanilla item type looks like.
+         */
+        var overrideTexture: Boolean = true,
     ) {
         val isEmpty: Boolean get() = type == null && skull == null && dye == null && dyeName == null
     }
@@ -133,13 +139,10 @@ object CustomItems {
         return BuiltInRegistries.ITEM.getOptional(location).orElse(null)?.takeIf { it != Items.AIR }
     }
 
-    /** Whether the item, as shown, takes a dye (leather armor and horse armor). */
-    fun dyeable(stack: ItemStack): Boolean = stack.item in DYEABLE || stack.has(DataComponents.DYED_COLOR)
+    /** Whether [stack] is a piece of leather armor, the items SkyBlock dyes go on. */
+    fun isLeatherArmor(stack: ItemStack): Boolean = stack.item in LEATHER_ARMOR
 
-    private val DYEABLE = setOf(
-        Items.LEATHER_HELMET, Items.LEATHER_CHESTPLATE, Items.LEATHER_LEGGINGS, Items.LEATHER_BOOTS,
-        Items.LEATHER_HORSE_ARMOR, Items.WOLF_ARMOR,
-    )
+    private val LEATHER_ARMOR = setOf(Items.LEATHER_HELMET, Items.LEATHER_CHESTPLATE, Items.LEATHER_LEGGINGS, Items.LEATHER_BOOTS)
 
     /**
      * Turns what a player types into a head texture value: a base64 value as it is, or a skin URL or texture hash
@@ -182,8 +185,27 @@ object CustomItems {
         }
         val dye = custom.dyeName?.let(SkyBlockDyes::byName)?.hex ?: custom.dye
         if (dye != null) copy.set(DataComponents.DYED_COLOR, DyedItemColor(dye))
+        if (custom.overrideTexture) {
+            // Copying keeps every component Hypixel set, and its item model wins over the item type. Equippable does
+            // the same for armor while it is worn.
+            useDefault(copy, DataComponents.ITEM_MODEL)
+            useDefault(copy, DataComponents.CUSTOM_MODEL_DATA)
+            useDefault(copy, DataComponents.EQUIPPABLE)
+        }
         return copy
     }
+
+    /** Gives [stack] the [component] a plain item of its type has (none, if a plain one has none). */
+    private fun <T : Any> useDefault(stack: ItemStack, component: DataComponentType<T>) {
+        stack.set(component, stack.item.components().get(component))
+    }
+
+    /** A player head with the skin of a base64 `textures` value. */
+    fun head(value: String): ItemStack = ItemStack(Items.PLAYER_HEAD).apply { set(DataComponents.PROFILE, profileOf(value)) }
+
+    /** The base64 `textures` value of a player head, if it has one. */
+    fun skullOf(stack: ItemStack): String? =
+        stack.get(DataComponents.PROFILE)?.partialProfile()?.properties?.get("textures")?.firstOrNull()?.value
 
     private fun profileOf(value: String): ResolvableProfile {
         val properties = LinkedHashMultimap.create<String, Property>()
@@ -212,6 +234,7 @@ object CustomItems {
                     skull = obj.get("skull")?.asString,
                     dye = obj.get("dye")?.asString?.removePrefix("#")?.toIntOrNull(16),
                     dyeName = obj.get("dyeName")?.asString,
+                    overrideTexture = obj.get("overrideTexture")?.asBoolean ?: true,
                 )
                 if (!custom.isEmpty) entries[key] = custom
             }
@@ -233,6 +256,7 @@ object CustomItems {
                     custom.skull?.let { addProperty("skull", it) }
                     custom.dye?.let { addProperty("dye", "#%06X".format(it)) }
                     custom.dyeName?.let { addProperty("dyeName", it) }
+                    addProperty("overrideTexture", custom.overrideTexture)
                 })
             }
             file.writeText(gson.toJson(json))

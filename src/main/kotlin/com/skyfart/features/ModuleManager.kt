@@ -13,8 +13,7 @@ import com.skyfart.features.impl.chat.ChatMacros
 import com.skyfart.features.impl.hud.CooldownDisplay
 import com.skyfart.features.impl.hud.CustomCrosshair
 import com.skyfart.features.impl.hud.KickTimer
-import com.skyfart.features.impl.hud.PingHud
-import com.skyfart.features.impl.hud.TpsHud
+import com.skyfart.features.impl.hud.PerformanceHud
 import com.skyfart.features.impl.misc.AutoSprint
 import com.skyfart.features.impl.misc.BorderlessFullscreen
 import com.skyfart.features.impl.misc.SoundMixer
@@ -37,12 +36,8 @@ import com.skyfart.features.impl.render.HitParticles
 import com.skyfart.features.impl.render.CleanMobs
 import com.skyfart.features.impl.render.CleanView
 import com.skyfart.features.impl.chat.CommandAliases
-import com.skyfart.features.impl.chat.CompactChat
-import com.skyfart.features.impl.chat.CopyChat
-import com.skyfart.features.impl.chat.TransparentChat
+import com.skyfart.features.impl.chat.ChatTweaks
 import com.skyfart.features.impl.hud.CoordinatesHud
-import com.skyfart.features.impl.hud.FpsHud
-import com.skyfart.features.impl.inventory.ContainerBackground
 import com.skyfart.features.impl.inventory.ContainerValue
 import com.skyfart.features.impl.inventory.InventoryScale
 import com.skyfart.features.impl.inventory.NoCursorReset
@@ -91,18 +86,18 @@ object ModuleManager {
         registerModules(
             mainConfig,
             // Chat
-            CompactChat, CopyChat, TransparentChat, ChatMacros, CommandAliases, ChatBloat,
+            ChatTweaks, ChatMacros, CommandAliases, ChatBloat,
             // Inventory
-            ScrollableTooltips, InventoryScale, ContainerBackground, NoCursorReset, Tweaker,
-            StorageOverlay, ProtectItem, SlotBinding, ReplaceRomanNumerals,
+            ScrollableTooltips, InventoryScale, NoCursorReset, Tweaker, StorageOverlay, ProtectItem, SlotBinding,
+            ReplaceRomanNumerals, ContainerValue, WardrobeKeybinds,
             // HUD (Custom Crosshair has its own menu: /sf crosshair)
-            FpsHud, CoordinatesHud, TpsHud, PingHud, KickTimer, CooldownDisplay, HideHunger, OverlayTweaks, CustomCrosshair,
+            PerformanceHud, CoordinatesHud, KickTimer, CooldownDisplay, HideHunger, OverlayTweaks, CustomCrosshair,
             // Render (Animations & Size has its own menu: /sf animations)
-            ClickGUIModule, Fullbright, CustomFov, BlockOutline, LavaOverlay, DrillFix, Nicknaming, HidePlayers, CleanView, CleanMobs, ItemAnimations,
-            // SkyBlock
-            EtherwarpDisplay, SlayerHelper, BlazeSlayer, DamageSplash, HitParticles, ContainerValue, WardrobeKeybinds,
-            // Audio & Misc (Sound Mixer has its own menu: /sf sounds)
-            AutoSprint, MuteOnAltTab, BorderlessFullscreen, SoundMixer,
+            Fullbright, CustomFov, BlockOutline, LavaOverlay, HidePlayers, CleanView, CleanMobs, EtherwarpDisplay, ItemAnimations,
+            // Combat
+            SlayerHelper, BlazeSlayer, DamageSplash, HitParticles,
+            // Misc (Sound Mixer has its own menu: /sf sounds)
+            ClickGUIModule, Nicknaming, DrillFix, AutoSprint, MuteOnAltTab, BorderlessFullscreen, SoundMixer,
         )
 
         // Its own file, with the trigger whitelist in it.

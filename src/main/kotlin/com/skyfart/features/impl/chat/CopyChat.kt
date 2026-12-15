@@ -1,10 +1,11 @@
 package com.skyfart.features.impl.chat
 
 import com.mojang.blaze3d.platform.InputConstants
+import com.skyfart.SkyFart.mc
+import com.skyfart.clickgui.settings.RenderableSetting.Companion.withDependency
+import com.skyfart.clickgui.settings.Setting
 import com.skyfart.clickgui.settings.impl.BooleanSetting
 import com.skyfart.clickgui.settings.impl.SelectorSetting
-import com.skyfart.features.Category
-import com.skyfart.features.Module
 import com.skyfart.mixin.ChatComponentAccessor
 import com.skyfart.utils.modMessage
 import net.minecraft.ChatFormatting
@@ -15,25 +16,28 @@ import kotlin.math.ceil
 import kotlin.math.floor
 import kotlin.math.min
 
-/** Copies the clean text of the chat line under the cursor (hook: `ChatScreenMixin`). */
-object CopyChat : Module(
-    name = "Copy Chat",
-    category = Category.CHAT,
-    description = "Right-click (or Ctrl + click) a chat line to copy its text without formatting.",
-) {
+/** Part of [ChatTweaks]: copies the clean text of the chat line under the cursor (hook: `ChatScreenMixin`). */
+object CopyChat {
     enum class Trigger { RIGHT_CLICK, CTRL_CLICK, BOTH }
 
-    private val trigger by SelectorSetting("Trigger", Trigger.RIGHT_CLICK, desc = "Which click copies a line. Ctrl + Click uses the left mouse button.")
-    private val wholeMessage by BooleanSetting("Whole Message", true, desc = "Copies the whole message instead of only the wrapped line you clicked.")
-    private val notify by BooleanSetting("Notify", true, desc = "Prints a chat message when a line is copied.")
+    private val copy = BooleanSetting("Click to Copy", true, desc = "Right-click (or Ctrl + click) a chat line to copy its text without formatting.")
+    private val trigger = SelectorSetting("Trigger", Trigger.RIGHT_CLICK, desc = "Which click copies a line. Ctrl + Click uses the left mouse button.")
+        .withDependency { copy.value }
+    private val wholeMessage = BooleanSetting("Whole Message", true, desc = "Copies the whole message instead of only the wrapped line you clicked.")
+        .withDependency { copy.value }
+    private val notify = BooleanSetting("Notify", true, desc = "Prints a chat message when a line is copied.")
+        .withDependency { copy.value }
+
+    /** Registered on [ChatTweaks], which saves them. */
+    val settings: List<Setting<*>> = listOf(copy, trigger, wholeMessage, notify)
 
     /** Returns true when the click copied a line and should not be handled further. */
     @JvmStatic
     fun onClick(event: MouseButtonEvent): Boolean {
-        if (!enabled) return false
+        if (!ChatTweaks.enabled || !copy.value) return false
         val right = event.button() == InputConstants.MOUSE_BUTTON_RIGHT
         val ctrlLeft = event.button() == InputConstants.MOUSE_BUTTON_LEFT && event.hasControlDown()
-        val triggered = when (trigger) {
+        val triggered = when (trigger.value) {
             Trigger.RIGHT_CLICK -> right
             Trigger.CTRL_CLICK -> ctrlLeft
             Trigger.BOTH -> right || ctrlLeft
@@ -41,12 +45,12 @@ object CopyChat : Module(
         if (!triggered) return false
 
         val line = lineAt(event.x(), event.y()) ?: return false
-        val raw = if (wholeMessage) line.parent().content().string else line.content().plainText()
+        val raw = if (wholeMessage.value) line.parent().content().string else line.content().plainText()
         val text = ChatFormatting.stripFormatting(raw)?.replace(CompactChat.COUNTER_SUFFIX, "")?.trimEnd() ?: return false
         if (text.isEmpty()) return false
 
         mc.keyboardHandler.clipboard = text
-        if (notify) modMessage("§7Copied message to clipboard.", prefix = "§f[SkyFart] ")
+        if (notify.value) modMessage("§7Copied message to clipboard.", prefix = "§f[SkyFart] ")
         return true
     }
 

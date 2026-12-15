@@ -11,8 +11,8 @@ An open-source Hypixel SkyBlock quality-of-life mod for Fabric.
 
 | Action | How |
 | --- | --- |
-| Open the ClickGUI | `/sf`, `/skyfart`, or the **Right Shift** keybind (change it under *Render → Click GUI → Keybind*); only on Hypixel SkyBlock |
-| Open the HUD editor | `/sf hud`, or *Render → Click GUI → Open HUD Editor* |
+| Open the ClickGUI | `/sf`, `/skyfart`, or the **Right Shift** keybind (change it under *Misc → Click GUI → Keybind*); only on Hypixel SkyBlock |
+| Open the HUD editor | `/sf hud`, or *Misc → Click GUI → Open HUD Editor* |
 | Reset HUD positions | `/sf resethud` |
 | Reset panel positions | `/sf resetgui` |
 | List / add / remove command aliases | `/sf alias list`, `/sf alias <name> <command>` (or `/sf alias add ...`; a leading `/` on the name is fine: `/sf alias /b /hub`), `/sf alias remove <name>` |
@@ -27,17 +27,18 @@ An open-source Hypixel SkyBlock quality-of-life mod for Fabric.
 | Item customizer (held item) | `/sf customize`; `/sf customize reset` (held item), `/sf customize clear all` (every item) |
 | Nicknames | `/sf nick list`, `/sf nick self <nickname>`, `/sf nick <username> <nickname>`, `/sf nick remove <username\|self>` |
 | Chat trigger whitelist | `/sf cmdwhitelist list`, `/sf cmdwhitelist add <player>`, `/sf cmdwhitelist remove <player>` |
-| Your ping, the server's TPS, your FPS | `/ping`, `/tps`, `/fps` (with *Chat Commands* on) |
+| Your ping, the server's TPS, your FPS | `/ping`, `/tps`, `/fps`, or `/sf ping`, `/sf tps`, `/sf fps`; always available |
 | Item animation presets | `/animations presets`, `/animations preset <name>`, `/animations save <name>`, `/animations delete <name>` |
 | Share item animations | `/animations export` (copies a string), `/animations import` (applies a copied string, DulkirMod strings too), `/animations reset` |
 
 Every `/sf <subcommand>` runs on its own, without arguments. Missing arguments, missing quotes or an unknown
 subcommand print the valid format.
 
-ClickGUI panels: *Chat*, *Inventory*, *HUD*, *Render*, *SkyBlock* and *Audio & Misc*. Modules with a menu of
+ClickGUI panels: *Chat*, *Combat*, *Inventory*, *Render*, *HUD* and *Misc*. Modules with a menu of
 their own (Animations & Size, Custom Crosshair, Sound Mixer) are not in the panels: their menu has the module's
 on/off switch and every setting. Small related modules are grouped into one module with titled sections in
-its dropdown (*Clean View*, *Clean Mobs*); each section keeps its own switches.
+its dropdown (*Chat Tweaks*, *Storage Overlay*, *Clean View*, *Clean Mobs*); each section keeps its own switches.
+Settings of merged and renamed modules carry over. The search bar also finds settings: `copy` finds *Chat Tweaks*.
 
 ClickGUI: left-click a module to toggle it, right-click to expand its settings, drag a panel header to
 move it, right-click a header to collapse it, scroll inside a panel, `Ctrl+F` focuses the search bar.
@@ -61,11 +62,12 @@ release, a highlighted line with its version and a clickable download link comes
 
 **Chat**
 
-- **Compact Chat**: stacks repeated messages into one line with a grey `(xN)` counter. Options: *Consecutive
-  Only* (only stack onto the newest message) and *Time Window* (seconds).
-- **Copy Chat**: right-click a chat line (or Ctrl + left click, or either) to copy its text without colour
-  codes, as the whole message or just the clicked line. Prints a short chat notice when copied (optional).
-- **Transparent Chat**: removes the chat line background and/or the chat input background.
+- **Chat Tweaks**: one module, three sections:
+  - *Transparency*: removes the chat line background and/or the chat input background.
+  - *Compact Chat*: stacks repeated messages into one line with a grey `(xN)` counter. Options: *Consecutive
+    Only* (only stack onto the newest message) and *Time Window* (seconds).
+  - *Copy Chat*: right-click a chat line (or Ctrl + left click, or either) to copy its text without colour codes,
+    as the whole message or just the clicked line. Prints a short chat notice when copied (optional).
 - **Chat Macros**: up to 10 slots, each a keybind plus a chat message or `/command`. Edit them in the GUI or
   with `/sf macro`.
 - **Command Aliases**: short commands that expand to longer ones, keeping any extra arguments
@@ -79,37 +81,50 @@ release, a highlighted line with its version and a clickable download link comes
   pickaxe abilities, profile join info). Your own filters (`/sf filter "text"`) hide every message that
   contains their text and are listed under *Custom Filters*, where they can be switched off or deleted.
   Everything is edited in the searchable `/sf bloat` menu.
-- **Chat Commands** (off by default): `/ping`, `/tps` and `/fps` in your own chat, and `!` triggers your client
-  answers in *Party Chat*, *Guild Chat* and *Direct Messages* (each its own switch, like every trigger):
+- **Chat Commands** (off by default): `!` triggers your client answers in *Party Chat*, *Guild Chat* and *Direct
+  Messages* (each its own switch, like every trigger):
   - Info: `!help`, `!ping`, `!tps`, `!coords` (position and zone), `!pb`/`!pr [name]` (best time on the highest
     dungeon floor), `!cata [name]` (Catacombs and class levels, secrets, PB). Without a name they are about you.
   - Party (only while you may be the party leader): `!warp`/`!w`, `!allinv`/`!allinvite`, `!pt`/`!ptme [name]`,
     `!kick <name>`, `!pmute`/`!mute`, `!disband`, `!f1`-`!f7`, `!m1`-`!m7`, `!t1`-`!t5`. Also `!inv`/`!invite <name>`
     and `!dt`/`!downtime [reason]`, which announces the downtime, shows it on screen and reminds you when the run ends.
   - Fun: `!cf`/`!coinflip`, `!dice`, `!8ball [question]`.
-  - Safety: a *Cooldown* (1.5 s or more, 2 s by default) per player and per trigger, answers sent one at a time,
-    *Respond To* everyone or the whitelist only, and *Whitelist Party Control* (on by default): only whitelisted
+  - Safety: a *Cooldown* (1.5 s or more, 2 s by default) per player and per trigger, a short delay before
+    every answer (the first one too), answers sent one at a time,
+    *Respond To* everyone or the whitelist only, and *Protect Party* (on by default): only whitelisted
     players and you can use `!pt`, `!kick`, `!pmute` and `!disband`.
   - `!pb` and `!cata` need your own Hypixel API key from [developer.hypixel.net](https://developer.hypixel.net),
     entered in the module. Stats are fetched in the background when asked for and kept for 10 minutes.
+
+**Combat**
+
+- **Slayer Helper**: boxes around Slayer minibosses during a Slayer quest (depth-tested: only minibosses you
+  can see get a box), a `MINIBOSS` title and sound when one spawns near you, and your boss's spawn-to-kill time
+  in chat.
+- **Blaze Slayer**: while your Inferno Demonlord is up, hides all particles and small fireballs; *Attunement
+  Boxes* outline demons in the color of their attunement (Crystal, Ashen, Auric, Spirit).
+- **Damage Splash**: hides damage numbers or shortens them (`1,250,000` → `1.25M`), set separately for crits
+  and normal hits.
+- **Hit Particles**: shows or hides crit and sharpness hit particles (also the ones the server sends), spawns
+  more or fewer of them, resizes them and draws them all in one *Color* (white by default).
 
 **Inventory**
 
 - **Scrollable Tooltips**: in containers, the mouse wheel scrolls the hovered item's tooltip vertically,
   Shift + wheel horizontally, and Ctrl + wheel zooms it (optional default zoom). Works with Inventory Scale.
 - **Inventory Scale**: scales inventories and containers (0.5x to 2x) without changing the HUD or menu scale.
-- **Container Background**: sets the opacity (0 to 100%) of the dark overlay behind containers.
 - **No Cursor Reset**: keeps the cursor in place when a menu opens straight after another, including
   Hypixel's `/storage` pages, which close the menu for a tick or two first (*Grace Window*, default 250 ms).
 - **Tweaker**: hides the recipe book button and/or the held item name above the hotbar.
 - **Storage Overlay**: inside `/storage` and its pages, shows every Ender Chest page and Backpack you have
   opened in one scrollable dark grid, plus your inventory. Clicking a slot of the open page or your
   inventory is a normal click on it; clicking another page opens that page. Pages are cached as you view
-  them.
+  them. *Storage Grid* switches that part; the *Container Background* section sets the opacity (0 to 100%) of the
+  dark overlay behind every inventory and container.
 - **Protect Item**: stops protected items from being dropped (drop key, Q in menus, dragging out),
   sold to NPCs, put into trades or salvaged. Toggle with `/sf protectitem` (held item) or the *Protect Key*
   (hovered item in a menu, held item outside). Can also protect every starred or recombobulated item.
-  *Allow to Trade Protected Items* (off by default) lets them into player trades; the rest stays blocked.
+  *Allow Trading* (off by default) lets them into player trades; the rest stays blocked.
   Protected items get a `Protected by SkyFart` line at the bottom of their tooltip. *Protect Sound*
   plays the Etherwarp sound when an item is protected or unprotected.
 - **Slot Binding**: press the *Bind Key* (default `L`) over an inventory slot and then a hotbar slot to bind
@@ -121,18 +136,24 @@ release, a highlighted line with its version and a clickable download link comes
 - **Replace Roman Numerals**: shows I-XX as 1-20 in tooltips (enchantments, potion levels), item names
   (tooltips and the held item name) and the potion effects beside the inventory, each switchable. Works on
   Hypixel's lore as sent, including numerals split across text pieces or broken up by `§` colour codes.
+- **Container Value**: a panel beside chests, Ender Chest pages and backpacks with the total Bazaar /
+  lowest BIN value of their items and the most valuable ones. Prices are fetched in the background every
+  10 minutes from the public Hypixel Bazaar API and lowest-BIN data (`lb.tricked.dev`, with
+  `moulberry.codes` as fallback); no player data is sent.
+- **Wardrobe Keybinds**: keys for Wardrobe slots 1-18, Equipment Loadout slots 1-12, page arrows and
+  unequip. They only work while that menu is already open, and each press is one click in it.
 
 **HUD** (move and scale the elements in `/sf hud`)
 
-- **FPS Display**, **Coordinates**: your frames per second and position.
-- **TPS Display**: the server's ticks per second, measured from the time updates it sends every 20 ticks.
-- **Ping Display**: your ping in ms. While shown, a ping request (the one the vanilla F3 chart uses) is sent
-  every two seconds; until the first answer the tab-list latency is shown.
+- **Performance HUD**: *FPS*, *TPS* (measured from the time updates the server sends every 20 ticks) and *Ping*,
+  each with its own switch and position, with or without *Labels*. While the ping is shown, a ping request (the one
+  the vanilla F3 chart uses) is sent every two seconds; until the first answer the tab-list latency is shown.
+- **Coordinates**: your position.
 - **SkyBlock Kick Timer**: after "You were kicked while joining that server!", "There was a problem joining
   SkyBlock, try again in a moment!" or a kick to the lobby, counts down the 60 second wait from `1:00` to
   `0:00`, with an optional chat message and an optional *Rejoin Sound* (the Etherwarp sound) when it is over.
 - **Cooldown Display**: when you right-click an item whose lore has a right-click ability and a
-  `Cooldown: Ns` line, its cooldown shows as a durability bar on the item that fills back up. Hypixel's
+  `Cooldown: Ns` line, its cooldown shows as a durability bar on the item that fills back up, in the *Color* you pick. Hypixel's
   "on cooldown" and "not enough mana" messages correct the timer.
 - **Hide Hunger**: hides the hunger bar, on SkyBlock only or everywhere.
 - **Overlay Tweaks**: hides the first-person fire overlay, the underwater overlay and the nausea distortion.
@@ -149,13 +170,11 @@ release, a highlighted line with its version and a clickable download link comes
   optional translucent fill.
 - **Lava Overlay** (was *Lava to Water*; settings carry over): draws lava with the water texture, optionally tinted
   with your own color, with a *Lava Opacity* from 100% (like water) to 0% (fully clear). Clear lava still burns.
-- **Drill Fix**: fuel and stat updates on drills and other tools no longer reset the hand animation while mining.
-  *All Items* covers everything with a SkyBlock UUID. *Keep Break Progress* (off by default) also stops such an
-  update from aborting and restarting the block you are breaking; it changes which break packets are sent.
-- **Nicknaming**: the switch and settings for nicknames (`/sf nick`, see below): *My Nickname*, *Hide Own Nametag*,
-  *Hide All Nametags*, and a color, gradient, bold, italic or underline for your name and nicknamed players. *See
-  Other SkyFart Users' Nicks* (off by default) downloads a public list of published nicknames in the background,
-  filtered by *Friends Only*, *Guild Only* and *Whitelist Only* if you like. See [Shared nicknames](#shared-nicknames).
+- **Etherwarp Display**: while you hold an Etherwarp item (Aspect of the Void/End with Etherwarp Merger, or the
+  Etherwarp Conduit) and your Etherwarp key, shows where you will land: green if the Etherwarp works, red if not
+  (outline, fill or both; optionally through walls). The *Etherwarp Key* is your Sneak key by default (it follows
+  your Sneak binding and toggle sneak); turn off *Use Sneak Key* to pick another key. *Etherwarp Sound* plays
+  the Etherwarp sound the moment you click a valid spot instead of when the server answers. Display only.
 - **Hide Players**: hides other players (never NPCs): all of them, those within a distance of you, near the
   world spawn or near your fishing bobber, or everyone while you are in a dungeon or Kuudra.
 - **Clean View**: one module, four sections:
@@ -180,31 +199,16 @@ release, a highlighted line with its version and a clickable download link comes
     turns the model upside down), for yourself only or all players, optionally also in the inventory preview.
     The name tag moves with the model's height, so it stays right above a shrunk or grown player.
 
-**SkyBlock**
+**Misc**
 
-- **Etherwarp Display**: while you hold an Etherwarp item (Aspect of the Void/End with Etherwarp Merger, or the
-  Etherwarp Conduit) and your Etherwarp key, shows where you will land: green if the Etherwarp works, red if not
-  (outline, fill or both; optionally through walls). The *Etherwarp Key* is your Sneak key by default (it follows
-  your Sneak binding and toggle sneak); turn off *Use Sneak Key* to pick another key. *Etherwarp Sound* plays
-  the Etherwarp sound the moment you click a valid spot instead of when the server answers. Display only.
-- **Slayer Helper**: boxes around Slayer minibosses during a Slayer quest (depth-tested: only minibosses you
-  can see get a box), a `MINIBOSS` title and sound when one spawns near you, and your boss's spawn-to-kill time
-  in chat.
-- **Blaze Slayer**: while your Inferno Demonlord is up, hides all particles and small fireballs; *Attunement
-  Boxes* outline demons in the color of their attunement (Crystal, Ashen, Auric, Spirit).
-- **Damage Splash**: hides damage numbers or shortens them (`1,250,000` → `1.25M`), set separately for crits
-  and normal hits.
-- **Hit Particles**: shows or hides crit and sharpness hit particles (also the ones the server sends), spawns
-  more or fewer of them, resizes them and can recolor each type.
-- **Container Value**: a panel beside chests, Ender Chest pages and backpacks with the total Bazaar /
-  lowest BIN value of their items and the most valuable ones. Prices are fetched in the background every
-  10 minutes from the public Hypixel Bazaar API and lowest-BIN data (`lb.tricked.dev`, with
-  `moulberry.codes` as fallback); no player data is sent.
-- **Wardrobe Keybinds**: keys for Wardrobe slots 1-18, Equipment Loadout slots 1-12, page arrows and
-  unequip. They only work while that menu is already open, and each press is one click in it.
-
-**Audio & Misc**
-
+- **Nickname**: the switch and settings for nicknames (`/sf nick`, see below): *My Nickname*, *Hide Own Nametag*,
+  *Hide All Nametags*, and *Recolor*: a color, gradient, bold, italic or underline for your own name. *Shared Nicks*
+  (off by default) downloads a public list of published nicknames in the background, filtered by *Friends Only*,
+  *Guild Only* and *Whitelist Only* if you like. See [Shared nicknames](#shared-nicknames).
+- **Drill Fix**: fuel and stat updates on drills and other tools no longer reset the hand animation while mining.
+  *All Items* covers everything with a SkyBlock UUID. *Keep Break Progress* (off by default) also stops such an
+  update from aborting and restarting the block you are breaking; it changes which break packets are sent.
+- **Click GUI**: the accent color, size and keybind of this menu, and the HUD editor.
 - **Auto Sprint**: sprints whenever you move forward, as if the sprint key were held. Toggle it in the
   ClickGUI or with its *Keybind* setting.
 - **Mute Game Audio on Alt Tab**: mutes the game while its window is in the background; set *Background
@@ -221,13 +225,17 @@ release, a highlighted line with its version and a clickable download link comes
 
 - **Item Customizer** (`/sf customize`): changes how the item in your hand looks, for you only (tooltips and
   the server are unaffected). Bound strictly to the item's SkyBlock UUID, so only that exact item changes;
-  *Apply to All of This Item Type* (off by default) changes every item with the same SkyBlock id instead. The
-  menu shows the held item's detected UUID and id, opens with an empty hand too, and lists every saved override. *Item Type* draws it as any vanilla item; *Head Texture*
-  makes it a player head with any skin (a base64 texture value, skin URL or texture hash); leather armor gets a
-  searchable grid of SkyBlock dyes with swatches and hex values (Necron, Carmine, Celadon, Celeste, Iceberg,
-  Mango, Matcha, Mocha, Nadeshiko, Pearlescent, Pure Black/White/Blue/Yellow and more, plus the animated Warden
-  dye) or any custom hex color. Set *Item Type* to a leather piece to dye any armor. Shown in menus, in hand,
-  on dropped items and on worn armor and heads. *Reset Item*, *Clear All*, `/sf customize reset`.
+  *Apply to All of This Type* (off by default) changes every item with the same SkyBlock id instead.
+  - *Item Type* draws it as any vanilla item. *Override SkyBlock Texture* (on by default) removes the model
+    Hypixel's resource pack gives the item, which would otherwise hide the type you picked.
+  - *Head Texture* makes it a player head with any skin (a base64 texture value, skin URL or texture hash).
+  - *Armor Dye*, shown while you hold leather armor: all 68 SkyBlock dyes as their own icons (names on hover, with
+    a search box), animated ones included, or any custom hex color.
+  - `Tab` completes what you type (item ids, dye names, hex codes), again for the next match, `Shift` + `Tab` for
+    the previous one; `Enter` applies.
+
+  Shown in menus, in hand, on dropped items and on worn armor and heads. Saved items are listed at the bottom.
+  *Reset Item*, *Clear All*, `/sf customize reset`.
 - **Nicknames** (`/sf nick`): shows your own name, and any other player's, as a nickname of your choice in chat,
   the scoreboard, the tab list, name tags and menus; only you see it. Only whole names are replaced (a nickname
   for `Cat` leaves `Catch` alone), names match ignoring case, and `&` color codes work. Copied chat, chat
@@ -235,9 +243,9 @@ release, a highlighted line with its version and a clickable download link comes
 
 ## Shared nicknames
 
-*See Other SkyFart Users' Nicks* reads [`shared-nicks.json`](shared-nicks.json) from this repository, at most every 30
+*Shared Nicks* reads [`shared-nicks.json`](shared-nicks.json) from this repository, at most every 30
 minutes, and sends nothing about you. There is no server, so publishing is by hand: set a nickname, press *Copy My
-Entry* in the Nicknaming settings and send the line in as a pull request or issue. Once it is merged into `nicks`,
+Entry* in the Nickname settings and send the line in as a pull request or issue. Once it is merged into `nicks`,
 everyone who opted in sees it. *List Address* can point at another https file in the same format:
 
 ```json

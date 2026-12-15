@@ -12,14 +12,14 @@ data class Category private constructor(val name: String, val x: Int, val y: Int
         /** All categories, in panel order, with the key being the name. */
         val categories: LinkedHashMap<String, Category> = linkedMapOf()
 
-        // Panels are 160 wide; the default ClickGUI size leaves ~960 units of width on a 1080p screen, so five panels
-        // sit in the top row and the sixth goes under the shortest one (Chat).
-        @JvmField val CHAT = custom("Chat", 10, 10)
-        @JvmField val INVENTORY = custom("Inventory", 180, 10)
-        @JvmField val HUD = custom("HUD", 350, 10)
-        @JvmField val RENDER = custom("Render", 520, 10)
-        @JvmField val SKYBLOCK = custom("SkyBlock", 690, 10)
-        @JvmField val AUDIO_MISC = custom("Audio & Misc", 10, 200)
+        // Panels are 160 wide; the default ClickGUI size leaves ~960 units of width on a 1080p screen, so five columns
+        // are centered there. The two shortest panels (Chat, Combat) share the first one.
+        @JvmField val CHAT = custom("Chat", 60, 10)
+        @JvmField val COMBAT = custom("Combat", 60, 160)
+        @JvmField val INVENTORY = custom("Inventory", 230, 10)
+        @JvmField val RENDER = custom("Render", 400, 10)
+        @JvmField val HUD = custom("HUD", 570, 10)
+        @JvmField val MISC = custom("Misc", 740, 10)
 
         /**
          * Returns a category with the name provided.

@@ -22,7 +22,7 @@ import java.io.File
  */
 object SoundMixer : Module(
     name = "Sound Mixer",
-    category = Category.AUDIO_MISC,
+    category = Category.MISC,
     description = "Volume and mute for each sound, in a searchable menu (/sf sounds).",
 ) {
     override val inClickGui: Boolean get() = false // its own menu

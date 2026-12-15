@@ -24,7 +24,7 @@ import kotlin.random.Random
  */
 object HitParticles : Module(
     name = "Hit Particles",
-    category = Category.SKYBLOCK,
+    category = Category.COMBAT,
     description = "Shows, hides, multiplies, resizes and recolors crit and sharpness hit particles.",
 ) {
     private val crit by BooleanSetting("Crit Particles", true, desc = "Shows the crit stars when you or others land a critical hit.")
@@ -33,12 +33,7 @@ object HitParticles : Module(
     private val spread by NumberSetting("Copy Spread", 0.15f, 0.0..1.0, 0.05, desc = "How far extra copies scatter around the original.", unit = " blocks")
         .withDependency { multiplier > 1f }
     private val scale by NumberSetting("Scale", 1f, 0.25..4.0, 0.05, desc = "Size of the hit particles.", unit = "x")
-    private val critTint by BooleanSetting("Recolor Crits", false, desc = "Draws crit particles in your own color.")
-    private val critColor by ColorSetting("Crit Color", Color(255, 170, 0, 1f), desc = "Color of crit particles.")
-        .withDependency { critTint }
-    private val sharpTint by BooleanSetting("Recolor Sharpness", false, desc = "Draws sharpness (enchanted hit) particles in your own color.")
-    private val sharpColor by ColorSetting("Sharpness Color", Color(85, 255, 255, 1f), desc = "Color of sharpness particles.")
-        .withDependency { sharpTint }
+    private val color by ColorSetting("Color", Color(255, 255, 255), desc = "Color of all hit particles.")
 
     private var copying = false
 
@@ -69,8 +64,7 @@ object HitParticles : Module(
     fun created(engine: ParticleEngine, options: ParticleOptions, particle: Particle, x: Double, y: Double, z: Double, xd: Double, yd: Double, zd: Double) {
         if (!enabled || (!isCrit(options) && !isSharpness(options))) return
         if (scale != 1f) particle.scale(scale)
-        val tint = if (isCrit(options)) critColor.takeIf { critTint } else sharpColor.takeIf { sharpTint }
-        if (tint != null && particle is TintedParticle) particle.`skyfart$tint`(tint.red / 255f, tint.green / 255f, tint.blue / 255f)
+        if (particle is TintedParticle) particle.`skyfart$tint`(color.red / 255f, color.green / 255f, color.blue / 255f)
         if (copying || multiplier <= 1f) return
         val extra = multiplier - 1f
         val copies = extra.toInt() + if (Random.nextFloat() < extra % 1f) 1 else 0

@@ -45,9 +45,11 @@ object ProtectItem : Module(
 ) {
     private val protectKey = +KeybindSetting("Protect Key", InputConstants.UNKNOWN, "Toggles protection of the hovered item in a menu, or of the held item outside menus.")
         .onPress { toggleHeld() }
+    override val legacySettings: Map<String, String> get() = mapOf("Allow to Trade Protected Items" to "Allow Trading", "Protect Recombobulated" to "Protect Recombed")
+
     private val protectStarred by BooleanSetting("Protect Starred", false, desc = "Also protects every starred (dungeon upgraded) item.")
-    private val protectRecombobulated by BooleanSetting("Protect Recombobulated", false, desc = "Also protects every recombobulated item.")
-    private val allowTrade by BooleanSetting("Allow to Trade Protected Items", false, desc = "Lets you put protected items into player trades. Dropping, salvaging and selling to NPCs stay blocked.")
+    private val protectRecombobulated by BooleanSetting("Protect Recombed", false, desc = "Also protects every recombobulated item.")
+    private val allowTrade by BooleanSetting("Allow Trading", false, desc = "Lets you put protected items into player trades. Dropping, salvaging and selling to NPCs stay blocked.")
     private val tooltipLine by BooleanSetting("Tooltip Line", true, desc = "Adds \"Protected by SkyFart\" at the bottom of protected items' tooltips.")
     private val protectSound by BooleanSetting("Protect Sound", true, desc = "Plays the Etherwarp sound when an item is protected or unprotected.")
 

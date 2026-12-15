@@ -18,7 +18,7 @@ import net.minecraft.world.item.ItemStack
  */
 object DrillFix : Module(
     name = "Drill Fix",
-    category = Category.RENDER,
+    category = Category.MISC,
     description = "Stops fuel and stat updates on drills and other tools from resetting the hand animation while mining.",
 ) {
     private val allItems by BooleanSetting("All Items", false, desc = "Also covers items that are not tools, such as swords with kill counters.")

@@ -12,7 +12,7 @@ import com.skyfart.features.Module
  */
 object MuteOnAltTab : Module(
     name = "Mute Game Audio on Alt Tab",
-    category = Category.AUDIO_MISC,
+    category = Category.MISC,
     description = "Mutes the game while its window is in the background.",
 ) {
     private val backgroundVolume by NumberSetting("Background Volume", 0, 0..100, 5, desc = "Game volume while the window is in the background. 0% mutes it.", unit = "%")

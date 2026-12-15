@@ -31,7 +31,7 @@ import kotlin.math.min
  */
 object ContainerValue : Module(
     name = "Container Value",
-    category = Category.SKYBLOCK,
+    category = Category.INVENTORY,
     description = "Shows the total Bazaar and lowest BIN value of the items in an open chest, Ender Chest or backpack.",
 ) {
     private val bazaarPrice by SelectorSetting("Bazaar Price", PriceService.BazaarMode.INSTANT_SELL, desc = "Values Bazaar items at the instant-sell or the instant-buy price.")

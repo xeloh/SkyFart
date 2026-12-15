@@ -39,6 +39,7 @@ import net.minecraft.network.chat.HoverEvent
  * - `/sf alias [list]`, `/sf alias [add] <name> <command>`, `/sf alias remove <name>` (a leading `/` on the name is fine)
  * - `/sf macro [list]`, `/sf macro set <slot> <text>`, `/sf macro clear <slot>`
  * - `/sf protectitem [list]`
+ * - `/sf ping`, `/sf tps`, `/sf fps` (also `/ping`, `/tps`, `/fps`)
  * - `/sf bloat` opens the Chat Bloat menu
  * - `/sf animations` opens the Animations & Size menu
  * - `/sf sounds` opens the Sound Mixer, `/sf crosshair` the Custom Crosshair menu
@@ -52,6 +53,9 @@ object SkyFartCommand {
     private val USAGE = linkedMapOf(
         "help" to listOf("/sf help §8- this list"),
         "hud" to listOf("/sf hud §8- open the HUD editor"),
+        "ping" to listOf("/sf ping §8- your ping (also /ping)"),
+        "tps" to listOf("/sf tps §8- the server's TPS (also /tps)"),
+        "fps" to listOf("/sf fps §8- your FPS (also /fps)"),
         "resethud" to listOf("/sf resethud §8- reset HUD positions"),
         "resetgui" to listOf("/sf resetgui §8- reset ClickGUI panel positions"),
         "alias" to listOf(
@@ -98,6 +102,7 @@ object SkyFartCommand {
 
     private val TREE = listOf(
         Node("help"), Node("hud"), Node("resethud"), Node("resetgui"),
+        Node("ping"), Node("tps"), Node("fps"),
         Node("bloat"), Node("animations"), Node("sounds"), Node("crosshair"),
         Node("customize", false, Node("reset"), Node("clear", false, Node("all"))),
         Node("protectitem", false, Node("list")),
@@ -307,7 +312,7 @@ object SkyFartCommand {
             modMessage("§7No nicknames. Set one with /sf nick self <nickname> or /sf nick <username> <nickname>.")
             return
         }
-        modMessage("Nicknames §8(${if (Nicknaming.enabled) "only you see them" else "not shown: Nicknaming is disabled"}):")
+        modMessage("Nicknames §8(${if (Nicknaming.enabled) "only you see them" else "not shown: Nickname is disabled"}):")
         // The real usernames are split by invisible color codes, so the nicknames do not replace them here.
         Nicknames.self?.let { modMessage(Component.literal(" §7You §8→ §r$it ").append(removeButton("self"))) }
         for ((name, nickname) in Nicknames.players) {
@@ -335,6 +340,7 @@ object SkyFartCommand {
         when (command) {
             "help", "?" -> help()
             "hud" -> if (args.isEmpty()) SkyFart.openScreen(HudManager) else usage(command, "/sf hud takes no arguments.")
+            in StatCommands.NAMES -> if (args.isEmpty()) StatCommands.run(command) else usage(command, "/sf $command takes no arguments.")
             "resethud" -> if (args.isEmpty()) {
                 HudManager.resetHUDS()
                 modMessage("Reset all HUD positions.")

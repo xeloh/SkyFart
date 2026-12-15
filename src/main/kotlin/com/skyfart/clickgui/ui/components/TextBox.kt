@@ -20,6 +20,9 @@ fun TextBox(
     filter: (String) -> String = { it },
     focusRequester: FocusRequester? = null,
     onFocusChanged: (Boolean) -> Unit = {},
+    onTab: ((text: String, backwards: Boolean) -> String?)? = null,
+    onEnter: (() -> Unit)? = null,
+    suggestion: String? = null,
 ): UiNode {
     var focused by remember { mutableStateOf(false) }
     return TextInput(
@@ -28,6 +31,7 @@ fun TextBox(
             focused = it
             onFocusChanged(it)
         },
+        onTab, onEnter, suggestion,
     ).outlined(radius).drawBehind { graphics ->
         if (value.isNotEmpty() || focused || placeholder.isEmpty()) return@drawBehind
         val textX = if (centered) x + width / 2 - mc.font.width(placeholder) / 2 else x + 4

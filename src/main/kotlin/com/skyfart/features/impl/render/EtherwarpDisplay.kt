@@ -65,7 +65,7 @@ import kotlin.math.sign
  */
 object EtherwarpDisplay : Module(
     name = "Etherwarp Display",
-    category = Category.SKYBLOCK,
+    category = Category.RENDER,
     description = "Shows where your Etherwarp will land, green if it works, red if not.",
 ) {
     enum class Style(private val label: String) {

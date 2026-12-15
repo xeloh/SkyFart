@@ -80,8 +80,8 @@ object Nicknames {
     fun rebuild() {
         val map = HashMap<String, Look>()
         if (Nicknaming.enabled) {
-            for ((name, nick) in Nicknaming.sharedNicks()) map[name.lowercase()] = look(nick, Nicknaming.recolorOthers)
-            for ((name, nick) in players) map[name.lowercase()] = look(nick, Nicknaming.recolorOthers)
+            for ((name, nick) in Nicknaming.sharedNicks()) map[name.lowercase()] = look(nick, recolor = false)
+            for ((name, nick) in players) map[name.lowercase()] = look(nick, recolor = false)
             val own = mc.user.name
             map.remove(own.lowercase())
             if (self != null || Nicknaming.recolorSelf) map[own.lowercase()] = look(self ?: own, Nicknaming.recolorSelf)

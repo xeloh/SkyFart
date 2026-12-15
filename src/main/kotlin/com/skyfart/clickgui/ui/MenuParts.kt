@@ -64,11 +64,12 @@ object MenuParts {
             }
     }
 
-    /** A bold section title with a divider line. */
+    /** A bold section title with a divider line, and a [note] on the right. */
     @Composable
-    fun Label(title: String, width: Int = GuiTheme.ROW_WIDTH): UiNode = Box().size(width, LABEL).drawBehind { graphics ->
+    fun Label(title: String, width: Int = GuiTheme.ROW_WIDTH, note: String = ""): UiNode = Box().size(width, LABEL).drawBehind { graphics ->
         graphics.fill(x, bottom - 1, right, bottom, GuiTheme.surface.rgba)
         graphics.textMiddle("§l$title", x + 2, y, bottom - 1, Colors.WHITE.rgba)
+        if (note.isNotEmpty()) graphics.textMiddle(note, right - 2 - mc.font.width(note), y, bottom - 1, GuiTheme.disabledText.rgba)
     }
 
     /** The module's own setting widgets for [names], in order, following their visibility rules. */

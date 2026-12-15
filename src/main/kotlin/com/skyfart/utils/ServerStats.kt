@@ -28,6 +28,9 @@ object ServerStats {
     var tps: Double? = null
         private set
 
+    /** [tps] for chat. */
+    val tpsText: String get() = tps?.let { "%.1f".format(it) } ?: "still measuring"
+
     /** Number of time updates seen since joining, for the self-test. */
     @Volatile
     var timeUpdates = 0

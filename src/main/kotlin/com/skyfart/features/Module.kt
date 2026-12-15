@@ -49,6 +49,15 @@ abstract class Module(
     /** Names of older modules merged into this one; their saved settings are carried over once (`ModuleConfig`). */
     open val legacyNames: List<String> get() = emptyList()
 
+    /**
+     * For [legacyNames] modules that had a switch of their own: the setting that does that job now. May include this
+     * module's own name, when its old switch moved into a setting.
+     */
+    open val legacySwitches: Map<String, String> get() = emptyMap()
+
+    /** Renamed settings, old name to new name, so their saved values are kept. */
+    open val legacySettings: Map<String, String> get() = emptyMap()
+
     protected inline val mc get() = SkyFart.mc
 
     /** Modules annotated with [AlwaysActive] keep running their logic while disabled. */

@@ -1,6 +1,5 @@
 package com.skyfart.features.impl.chat
 
-import com.mojang.brigadier.CommandDispatcher
 import com.skyfart.clickgui.settings.RenderableSetting.Companion.withDependency
 import com.skyfart.clickgui.settings.impl.BooleanSetting
 import com.skyfart.clickgui.settings.impl.NameListSetting
@@ -19,8 +18,6 @@ import com.skyfart.utils.modMessage
 import com.skyfart.utils.skyblock.DungeonStats
 import com.skyfart.utils.skyblock.PartyTracker
 import com.skyfart.utils.skyblock.SkyBlockLocation
-import net.fabricmc.fabric.api.client.command.v2.ClientCommands.literal
-import net.fabricmc.fabric.api.client.command.v2.FabricClientCommandSource
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents
 import net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents
@@ -28,11 +25,11 @@ import net.minecraft.ChatFormatting
 import net.minecraft.network.chat.Component
 
 /**
- * `/ping`, `/tps` and `/fps` for yourself, and `!` triggers that others (or you) can write in party, guild or direct
- * messages and that your client answers.
+ * `!` triggers that others (or you) can write in party, guild or direct messages and that your client answers.
+ * (`/ping`, `/tps` and `/fps` are always there: `StatCommands`.)
  *
  * Adapted from Odin's ChatCommands (BSD-3-Clause, Copyright (c) 2025, odtheking): the channels, most trigger names,
- * the 8-ball answers and the end-of-run downtime reminder. SkyFart adds the client commands, the rate limits and
+ * the 8-ball answers and the end-of-run downtime reminder. SkyFart adds the rate limits and
  * answer queue, the whitelist, `!pb`, `!cata`, `!pmute` and `!disband`. BloomModule and NwjnAddons were only read for
  * which commands party members use; no code or pattern of theirs is here.
  *
@@ -45,38 +42,28 @@ import net.minecraft.network.chat.Component
 object ChatCommands : Module(
     name = "Chat Commands",
     category = Category.CHAT,
-    description = "Adds /ping, /tps and /fps, and answers ! triggers such as !ping, !warp or !f7 in party, guild and direct messages.",
+    description = "Answers ! triggers such as !ping, !warp or !f7 in party, guild and direct messages.",
 ) {
     enum class Access { EVERYONE, WHITELIST_ONLY }
 
     private enum class Channel { PARTY, GUILD, DIRECT }
 
     init {
-        +SectionSetting("Channels")
+        +SectionSetting("Channels & Safety")
     }
 
     private val partyChat by BooleanSetting("Party Chat", true, desc = "Answers triggers written in party chat.")
     private val guildChat by BooleanSetting("Guild Chat", false, desc = "Answers triggers written in guild chat.")
     private val directMessages by BooleanSetting("Direct Messages", false, desc = "Answers triggers sent to you in direct messages.")
 
-    init {
-        +SectionSetting("Safety")
-    }
-
     private val access by SelectorSetting("Respond To", Access.EVERYONE, desc = "Who can use your triggers. You always can.")
-    private val controlNeedsWhitelist by BooleanSetting("Whitelist Party Control", true, desc = "Only whitelisted players (and you) can use !pt, !kick, !pmute and !disband, even when triggers are open to everyone.")
+    private val controlNeedsWhitelist by BooleanSetting("Protect Party", true, desc = "Only whitelisted players (and you) can use !pt, !kick, !pmute and !disband, even when triggers are open to everyone.")
     private val cooldown by NumberSetting("Cooldown", 2.0, 1.5..10.0, 0.5, desc = "Wait before the same player, or the same trigger, is answered again.", unit = "s")
     val whitelist = +NameListSetting("Whitelist", "Players who may use whitelist-only triggers. Also /sf cmdwhitelist.")
 
     val whitelistOnly: Boolean get() = access == Access.WHITELIST_ONLY
 
-    init {
-        +SectionSetting("Client Commands")
-    }
-
-    private val pingCommand by BooleanSetting("/ping", true, desc = "/ping shows your ping in chat, only to you.")
-    private val tpsCommand by BooleanSetting("/tps", true, desc = "/tps shows the server's TPS in chat, only to you.")
-    private val fpsCommand by BooleanSetting("/fps", true, desc = "/fps shows your FPS in chat, only to you.")
+    override val legacySettings: Map<String, String> get() = mapOf("Whitelist Party Control" to "Protect Party")
 
     // --- triggers
 
@@ -122,7 +109,7 @@ object ChatCommands : Module(
     )
 
     init {
-        +SectionSetting("Info Triggers")
+        +SectionSetting("Triggers")
         trigger("help", setting = "!help", desc = "Lists the triggers that are on.") { call ->
             val usable = triggers.filter { it.on.value && it.names[0] != "help" && (call.channel == Channel.PARTY || !it.partyOnly) }
             reply(call, "Commands: " + usable.map { it.shown }.distinct().joinToString(" "))
@@ -130,7 +117,7 @@ object ChatCommands : Module(
         trigger("ping", setting = "!ping", desc = "Answers with your ping.") { call ->
             ServerStats.measurePing { ping -> reply(call, if (ping == null) "Ping: unknown" else "Ping: ${ping}ms") }
         }
-        trigger("tps", setting = "!tps", desc = "Answers with the server's TPS.") { reply(it, "TPS: ${tpsText()}") }
+        trigger("tps", setting = "!tps", desc = "Answers with the server's TPS.") { reply(it, "TPS: ${ServerStats.tpsText}") }
         trigger("coords", "co", setting = "!coords", desc = "Answers with your position and SkyBlock zone.") { call ->
             val pos = mc.player?.blockPosition() ?: return@trigger
             reply(call, "x: ${pos.x}, y: ${pos.y}, z: ${pos.z}" + (SkyBlockLocation.zone?.let { " | $it" } ?: ""))
@@ -150,7 +137,6 @@ object ChatCommands : Module(
         .withDependency { settings["!pb"]?.value == true || settings["!cata"]?.value == true }
 
     init {
-        +SectionSetting("Party Triggers")
         trigger("warp", "w", setting = "!warp", desc = "Warps the party (/party warp).", leader = true) { command("party warp") }
         trigger("allinv", "allinvite", setting = "!allinv", desc = "Toggles All Invite (/party settings allinvite).", leader = true) { command("party settings allinvite") }
         trigger("inv", "invite", setting = "!inv", desc = "Invites a player: !inv <name>. In guild and direct messages, !inv alone invites the sender.", shown = "!inv") { call ->
@@ -176,8 +162,6 @@ object ChatCommands : Module(
             trigger("t${index + 1}", setting = "!t1 - !t5", desc = "Joins a Kuudra tier (/joininstance).", shown = "!t1-5", leader = true) { command("joininstance KUUDRA_$tier") }
         }
         trigger("dt", "downtime", setting = "!dt", desc = "Announces that a player needs downtime (!dt <reason>) and reminds you when the run ends.", partyOnly = true, run = ::downtime)
-
-        +SectionSetting("Fun Triggers")
         trigger("cf", "coinflip", setting = "!cf", desc = "Flips a coin.") { reply(it, if ((0..1).random() == 0) "Heads" else "Tails") }
         trigger("dice", setting = "!dice", desc = "Rolls a die.") { reply(it, "Rolled a ${(1..6).random()}") }
         trigger("8ball", setting = "!8ball", desc = "Answers a question.") { reply(it, ANSWERS.random()) }
@@ -243,16 +227,19 @@ object ChatCommands : Module(
 
     // --- answering
 
-    /** Commands waiting to be sent, one at a time so Hypixel's chat limit is not hit. */
+    /**
+     * Commands waiting to be sent, one at a time so Hypixel's chat limit is not hit. The first one waits too: nothing
+     * is sent sooner than [RESPONSE_DELAY_MS] after its trigger, or [SEND_GAP_MS] after the command before it.
+     */
     private val outgoing = ArrayDeque<String>()
     private var nextSend = 0L
+    private const val RESPONSE_DELAY_MS = 500L
     private const val SEND_GAP_MS = 700L
-    private const val FIRST_DELAY_MS = 300L
     private const val MAX_QUEUED = 5
 
     private fun command(command: String) {
         if (outgoing.size >= MAX_QUEUED) return
-        if (outgoing.isEmpty()) nextSend = maxOf(nextSend, System.currentTimeMillis() + FIRST_DELAY_MS)
+        if (outgoing.isEmpty()) nextSend = maxOf(nextSend, System.currentTimeMillis() + RESPONSE_DELAY_MS)
         outgoing += command
     }
 
@@ -313,22 +300,5 @@ object ChatCommands : Module(
         hud.setTimes(2, 50, 8)
         hud.setTitle(Component.literal(title).withStyle(ChatFormatting.RED, ChatFormatting.BOLD))
         hud.setSubtitle(Component.literal(subtitle).withStyle(ChatFormatting.WHITE))
-    }
-
-    // --- /ping, /tps, /fps
-
-    private fun tpsText(): String = ServerStats.tps?.let { "%.1f".format(it) } ?: "still measuring"
-
-    /** While a command is off it is unknown to the client, so it goes to the server as usual. */
-    fun register(dispatcher: CommandDispatcher<FabricClientCommandSource>) {
-        fun add(name: String, on: () -> Boolean, run: () -> Unit) {
-            dispatcher.register(literal(name).requires { enabled && on() }.executes {
-                run()
-                1
-            })
-        }
-        add("ping", { pingCommand }) { ServerStats.measurePing { modMessage(if (it == null) "§7Ping is not known yet." else "§7Ping: §f$it ms") } }
-        add("tps", { tpsCommand }) { modMessage("§7TPS: §f${tpsText()}") }
-        add("fps", { fpsCommand }) { modMessage("§7FPS: §f${mc.fps}") }
     }
 }

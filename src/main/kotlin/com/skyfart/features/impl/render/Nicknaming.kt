@@ -25,11 +25,14 @@ import net.minecraft.world.entity.player.Player
  * SkyFart users published ([SharedNicks]) with its filters. Written for SkyFart.
  */
 object Nicknaming : Module(
-    name = "Nicknaming",
-    category = Category.RENDER,
+    name = "Nickname",
+    category = Category.MISC,
     description = "Nicknames and name colors for you and other players, and name tag hiding. Other players are nicknamed with /sf nick.",
     toggled = true,
 ) {
+    override val legacyNames: List<String> get() = listOf("Nicknaming")
+    override val legacySettings: Map<String, String> get() = mapOf("Recolor My Name" to "Recolor", "See Other SkyFart Users' Nicks" to "Shared Nicks")
+
     init {
         +SectionSetting("Nicknames")
         +LinkedTextSetting(
@@ -46,21 +49,19 @@ object Nicknaming : Module(
         +SectionSetting("Name Recoloring")
     }
 
-    val recolorSelf by BooleanSetting("Recolor My Name", false, desc = "Draws your nickname (or your name if you have none) in the style below.")
-    val recolorOthers by BooleanSetting("Recolor Nicknamed Players", false, desc = "Draws the nicknames of other players in the style below.")
-    private val recoloring: Boolean get() = recolorSelf || recolorOthers
-    val gradient by BooleanSetting("Gradient", false, desc = "Fades from Name Color to Gradient End.").withDependency { recoloring }
-    val nameColor by ColorSetting("Name Color", Color(85, 255, 255), desc = "Color of the name, or where the gradient starts.").withDependency { recoloring }
-    val nameColorEnd by ColorSetting("Gradient End", Color(255, 85, 255), desc = "Where the gradient ends.").withDependency { recoloring && gradient }
-    val bold by BooleanSetting("Bold", false, desc = "Draws the name in bold.").withDependency { recoloring }
-    val italic by BooleanSetting("Italic", false, desc = "Draws the name in italics.").withDependency { recoloring }
-    val underline by BooleanSetting("Underline", false, desc = "Underlines the name.").withDependency { recoloring }
+    val recolorSelf by BooleanSetting("Recolor", false, desc = "Draws your nickname (or your name if you have none) in the style below.")
+    val gradient by BooleanSetting("Gradient", false, desc = "Fades from Name Color to Gradient End.").withDependency { recolorSelf }
+    val nameColor by ColorSetting("Name Color", Color(85, 255, 255), desc = "Color of the name, or where the gradient starts.").withDependency { recolorSelf }
+    val nameColorEnd by ColorSetting("Gradient End", Color(255, 85, 255), desc = "Where the gradient ends.").withDependency { recolorSelf && gradient }
+    val bold by BooleanSetting("Bold", false, desc = "Draws the name in bold.").withDependency { recolorSelf }
+    val italic by BooleanSetting("Italic", false, desc = "Draws the name in italics.").withDependency { recolorSelf }
+    val underline by BooleanSetting("Underline", false, desc = "Underlines the name.").withDependency { recolorSelf }
 
     init {
         +SectionSetting("Other SkyFart Users")
     }
 
-    private val seeOthers by BooleanSetting("See Other SkyFart Users' Nicks", false, desc = "Downloads the public list of nicknames SkyFart users published and shows them. Nothing about you is sent. Nicknames you set yourself come first.")
+    private val seeOthers by BooleanSetting("Shared Nicks", false, desc = "Downloads the public list of nicknames SkyFart users published and shows them. Nothing about you is sent. Nicknames you set yourself come first.")
     private val friendsOnly by BooleanSetting("Friends Only", false, desc = "Shows published nicknames of your friends. Open your /fl pages once so SkyFart knows them. Several filters add up.").withDependency { seeOthers }
     private val guildOnly by BooleanSetting("Guild Only", false, desc = "Shows published nicknames of your guild. Run /g list once so SkyFart knows its members. Several filters add up.").withDependency { seeOthers }
     private val whitelistOnly by BooleanSetting("Whitelist Only", false, desc = "Shows published nicknames of the players below. Several filters add up.").withDependency { seeOthers }
@@ -79,7 +80,7 @@ object Nicknaming : Module(
 
     /** Everything that decides how names are drawn. */
     private data class Key(
-        val enabled: Boolean, val name: String, val self: Boolean, val others: Boolean, val gradient: Boolean, val color: Int, val end: Int,
+        val enabled: Boolean, val name: String, val self: Boolean, val gradient: Boolean, val color: Int, val end: Int,
         val format: List<Boolean>, val shared: Map<String, String>?, val filters: List<Any>,
     )
 
@@ -91,7 +92,7 @@ object Nicknaming : Module(
         if (enabled && seeOthers) SharedNicks.refresh(url)
         if (ticks % 200 == 0) SocialLists.saveIfChanged()
         val key = Key(
-            enabled, mc.user.name, recolorSelf, recolorOthers, gradient, nameColor.rgba, nameColorEnd.rgba, listOf(bold, italic, underline),
+            enabled, mc.user.name, recolorSelf, gradient, nameColor.rgba, nameColorEnd.rgba, listOf(bold, italic, underline),
             if (seeOthers) SharedNicks.nicks else null,
             if (!seeOthers) emptyList() else listOf(friendsOnly, guildOnly, whitelistOnly, whitelist.value, SocialLists.friends, SocialLists.guild),
         )

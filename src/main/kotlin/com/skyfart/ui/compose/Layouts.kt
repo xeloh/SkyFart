@@ -56,6 +56,9 @@ fun TextInput(
     filter: (String) -> String = { it },
     focusRequester: FocusRequester? = null,
     onFocusChanged: (Boolean) -> Unit = {},
+    onTab: ((text: String, backwards: Boolean) -> String?)? = null,
+    onEnter: (() -> Unit)? = null,
+    suggestion: String? = null,
 ): UiNode {
     val onChange = rememberUpdatedState(onValueChange)
     val onFocus = rememberUpdatedState(onFocusChanged)
@@ -86,6 +89,9 @@ fun TextInput(
         box.x = x + TEXT_INSET
         box.y = y + (height - TEXT_HEIGHT) / 2
         box.width = width - TEXT_INSET * 2
+        // The rest of a completion, in grey, as far as it fits.
+        val room = box.width - mc.font.width(box.value)
+        box.setSuggestion(if (suggestion == null || !box.isFocused || room <= 0) null else mc.font.plainSubstrByWidth(suggestion, room))
         box.extractRenderState(graphics, Pointer.x, Pointer.y, 0f)
     }
         .height(TEXT_HEIGHT)
@@ -94,7 +100,19 @@ fun TextInput(
             box.onClick(event, Pointer.doubleClick)
             true
         }
-        .onKey { box.keyPressed(it) }
+        .onKey { event ->
+            when {
+                onTab != null && event.isCycleFocus -> {
+                    onTab(box.value, event.hasShiftDown())?.let { box.value = it }
+                    true
+                }
+                onEnter != null && event.isConfirmation -> {
+                    onEnter()
+                    true
+                }
+                else -> box.keyPressed(event)
+            }
+        }
         .onChar { box.charTyped(it) }
         .onFocusChanged {
             box.isFocused = it

@@ -8,6 +8,7 @@ import com.skyfart.SkyFart.logger
 import com.skyfart.SkyFart.scope
 import com.skyfart.clickgui.settings.Saving
 import com.skyfart.clickgui.settings.impl.BooleanSetting
+import com.skyfart.clickgui.settings.impl.HUDSetting
 import com.skyfart.features.Module
 import kotlinx.coroutines.launch
 import java.io.File
@@ -48,19 +49,25 @@ class ModuleConfig(file: File) {
             val legacy = module.legacyNames.mapNotNull { byName[it.lowercase()] }
             if (legacy.isEmpty()) continue
             val group = listOfNotNull(byName[module.name.lowercase()]) + legacy
-            var on = false
+            val on = group.any { it.get("enabled")?.asBoolean == true }
             for (entry in group) {
                 val settingObj = entry.get("settings")?.takeIf { it.isJsonObject }?.asJsonObject?.entrySet() ?: emptySet()
                 val wasOn = entry.get("enabled")?.asBoolean == true
-                on = on || wasOn
+                // An old module that has its own switch here keeps all its settings; only that switch follows it. If
+                // nothing was on, the switches keep their defaults, so turning the merged module on does something.
+                val switch = module.legacySwitches[entry.get("name").asString]?.let(module.settings::get)
                 for ((key, value) in settingObj) {
                     try {
-                        val setting = module.settings[key] ?: continue
-                        if (wasOn || group.size == 1) (setting as? Saving)?.read(value, gson)
-                        else if (setting is BooleanSetting) setting.value = false
+                        val setting = module.setting(key) ?: continue
+                        if (wasOn || group.size == 1 || switch != null) (setting as? Saving)?.read(value, gson)
+                        else if (on && setting is BooleanSetting) setting.value = false
                     } catch (e: Exception) {
                         logger.error("Error migrating setting $key into ${module.name} from config $file", e)
                     }
+                }
+                if (on) when (switch) {
+                    is BooleanSetting -> switch.value = wasOn
+                    is HUDSetting -> switch.value.enabled = wasOn
                 }
             }
             if (on != module.enabled) module.toggle()
@@ -76,7 +83,7 @@ class ModuleConfig(file: File) {
                 if (settingObj != null) {
                     for ((key, value) in settingObj) {
                         try {
-                            (module.settings[key] as? Saving)?.apply { read(value ?: continue, gson) }
+                            (module.setting(key) as? Saving)?.apply { read(value ?: continue, gson) }
                         } catch (e: Exception) {
                             logger.error("Error loading setting $key of ${module.name} from config $file", e)
                         }
@@ -126,6 +133,9 @@ class ModuleConfig(file: File) {
             }
         }
     }
+
+    /** The setting saved as [key], also under its name from before it was renamed. */
+    private fun Module.setting(key: String) = settings[key] ?: legacySettings[key]?.let(settings::get)
 
     private companion object {
         private val gson: Gson = GsonBuilder().setPrettyPrinting().create()

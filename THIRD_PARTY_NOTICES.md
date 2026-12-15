@@ -46,7 +46,7 @@ This file is also shipped inside the mod jar as `THIRD_PARTY_NOTICES_SkyFart.md`
   - `features/impl/inventory/WardrobeKeybinds.kt` — menu titles and slot layouts of Odin's WardrobeKeybinds
     and LoadoutKeybinds.
   - `features/impl/chat/ChatCommands.kt` — from Odin's ChatCommands: the chat channels, most trigger names, the
-    8-ball answers and the end-of-run downtime reminder. The client commands, rate limits, answer queue, whitelist,
+    8-ball answers and the end-of-run downtime reminder. The rate limits, answer queue, whitelist,
     `!pb`, `!cata`, `!pmute` and `!disband` are SkyFart's.
   - `utils/skyblock/PartyTracker.kt` — the party messages followed by Odin's PartyUtils.
   - `utils/skyblock/DungeonStats.kt` — the Hypixel profile fields and the Catacombs level table from Odin's
@@ -232,9 +232,33 @@ For more information, please refer to <http://unlicense.org/>
 ## NotEnoughUpdates item repository
 
 - Project: [NotEnoughUpdates/NotEnoughUpdates-REPO](https://github.com/NotEnoughUpdates/NotEnoughUpdates-REPO)
-- Use: the hex color of each SkyBlock dye in the item customizer (`features/impl/customize/SkyBlockDyes.kt`)
-  was read from the dye items' in-game lore as recorded there (for example `#E7413C` for Necron Dye). Only these
-  color values are used; no code or files from the repository are included.
+- Licence: MIT, Copyright (c) 2020 Moulberry (full text below)
+- Use: `assets/skyfart/dyes.json`, the SkyBlock dyes of the item customizer: their names, head texture hashes (from
+  the dye item files) and colors (from `constants/dyes.json`), reduced to what SkyFart needs.
+
+```
+MIT License
+
+Copyright (c) 2020 Moulberry
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+```
 
 ## SkytilsMod
 

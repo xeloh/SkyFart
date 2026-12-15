@@ -14,6 +14,7 @@ import com.skyfart.clickgui.ui.components.Switch
 import com.skyfart.clickgui.ui.components.TextBox
 import com.skyfart.clickgui.ui.components.background
 import com.skyfart.clickgui.ui.components.dropShadow
+import com.skyfart.clickgui.ui.components.ellipsized
 import com.skyfart.clickgui.ui.components.textMiddle
 import com.skyfart.clickgui.ui.components.tooltip
 import com.skyfart.clickgui.ui.hoverable
@@ -30,6 +31,7 @@ import com.skyfart.ui.compose.offset
 import com.skyfart.ui.compose.size
 import com.skyfart.ui.compose.watch
 import com.skyfart.utils.Colors
+import com.skyfart.utils.render.hollowFill
 import net.minecraft.client.gui.GuiGraphicsExtractor
 import net.minecraft.core.registries.BuiltInRegistries
 import net.minecraft.network.chat.Component
@@ -37,21 +39,25 @@ import net.minecraft.world.item.ItemStack
 
 /**
  * The item customizer (`/sf customize`), for the item in your hand: another vanilla item type, a player head texture
- * and, for leather armor, a SkyBlock dye from a searchable grid. Changes show at once and are saved.
+ * and, for leather armor, a SkyBlock dye picked from the dyes' own icons. Changes show at once and are saved.
  */
 object CustomizeScreen : SkyFartScreen(Component.literal("Customize Item")) {
 
-    private const val WIDTH = 330
+    private const val WIDTH = 316
     private const val PAD = MenuParts.PAD
-    private const val ITEM_ROW = 46
-    private const val FOOTER = 26
+    private const val INNER = WIDTH - PAD * 2
+    private const val ITEM_ROW = 30
+    private const val SWITCH_ROW = 18
+    private const val FOOTER = 24
     private const val FIELD = 18
-    private const val LINE = 14
-    private const val COLUMNS = 3
-    private const val CELL_HEIGHT = 22
+    private const val HINT = 12
+    private const val BUTTON = 42
+    private const val GAP = 4
+    private const val CELL = 20
+    private const val COLUMNS = INNER / CELL
 
     /** The held item when the menu opened (the hand cannot change while it is open). */
-    private var target: ItemStack = ItemStack.EMPTY
+    private var target by mutableStateOf(ItemStack.EMPTY)
 
     private var typeText by mutableStateOf("")
     private var skullText by mutableStateOf("")
@@ -59,8 +65,18 @@ object CustomizeScreen : SkyFartScreen(Component.literal("Customize Item")) {
     private var dyeSearch by mutableStateOf("")
     private var status by mutableStateOf("")
 
-    /** *Apply to All of This Item Type*: edits go to every item with the held item's SkyBlock id. Off by default. */
+    /** *Apply to All of This Type*: edits go to every item with the held item's SkyBlock id. Off by default. */
     private var allOfType by mutableStateOf(false)
+
+    /** *Override SkyBlock Texture* for the item being edited; on for new edits. */
+    private var overrideTexture by mutableStateOf(true)
+
+    private val itemIds: List<String> by lazy { BuiltInRegistries.ITEM.keySet().map { it.toString() }.filter { it != "minecraft:air" }.sorted() }
+
+    /** An empty box starts with what the held item already is. */
+    private val typeCompleter = Completer { (listOf(BuiltInRegistries.ITEM.getKey(target.item).toString()) + itemIds).distinct() }
+    private val dyeCompleter = Completer { SkyBlockDyes.all.map { it.name } }
+    private val hexCompleter = Completer { SkyBlockDyes.all.map { it.hexText }.distinct() }
 
     /** Where edits go: this exact item (its uuid), or its whole type when [allOfType]. Null: nothing to bind to. */
     private fun editKey(): String? = if (target.isEmpty) null else CustomItems.keyFor(target, allOfType)
@@ -70,30 +86,29 @@ object CustomizeScreen : SkyFartScreen(Component.literal("Customize Item")) {
 
     fun open() = SkyFart.openScreen(this)
 
-    private fun panelHeight() = (ui.height - 40).coerceIn(160, 400)
+    private fun panelHeight() = (ui.height - 40).coerceIn(160, 380)
 
     override val ui: UiHost by lazy {
         UiHost {
             Column {
-                MenuParts.Header("Customize Item", WIDTH) { "§7${CustomItems.entries.size} saved" }
+                MenuParts.Header("Customize Item", WIDTH)
                 ItemRow()
-                ScrollColumn(WIDTH, { panelHeight() - MenuParts.HEADER - ITEM_ROW - FOOTER }) {
+                ScrollColumn(WIDTH, { panelHeight() - MenuParts.HEADER - ITEM_ROW - FOOTER - MenuParts.FOOTER }) {
                     val editing = watch { editKey() }
                     if (target.isEmpty) {
-                        Note("Hold an item, then run /sf customize to change its look.")
+                        Hint("Hold an item, then run /sf customize to change its look.")
                     } else {
                         ScopeRow()
                         if (editing == null) {
                             val ids = CustomItems.idsOf(target)
-                            if (ids.id == null) Note("§cNot a SkyBlock item (no uuid or id), so it cannot be customized.")
-                            else {
-                                Note("§cThis item has no SkyBlock UUID, so it cannot be changed on its own.")
-                                Note("Turn on Apply to All to change every ${ids.id}.")
-                            }
+                            Hint(
+                                if (ids.id == null) "§cNot a SkyBlock item, so it cannot be customized."
+                                else "§cNo SkyBlock UUID: turn this on to change every ${ids.id}."
+                            )
                         } else key(editing) {
                             TypeSection()
                             SkullSection()
-                            DyeSection()
+                            if (CustomItems.isLeatherArmor(target)) DyeSection()
                         }
                     }
                     SavedSection()
@@ -105,47 +120,125 @@ object CustomizeScreen : SkyFartScreen(Component.literal("Customize Item")) {
         }
     }
 
+    /** The held item as it looks now, its name, and its SkyBlock id and UUID (in full in the tooltip). */
     @Composable
     private fun ItemRow() {
-        Box().size(WIDTH, ITEM_ROW).background(0f) { GuiTheme.background.rgba }.drawBehind { graphics ->
-            graphics.fill(x + PAD, bottom - 1, right - PAD, bottom, GuiTheme.surface.rgba)
-            if (target.isEmpty) {
-                graphics.textMiddle("§7No item in your hand.", x + PAD, y, bottom, GuiTheme.disabledText.rgba)
-                return@drawBehind
+        val ids = CustomItems.idsOf(target)
+        Box().size(WIDTH, ITEM_ROW).background(0f) { GuiTheme.background.rgba }
+            .tooltip(if (target.isEmpty) "" else "ID: ${ids.id ?: "none"}\nUUID: ${ids.uuid ?: "none"}")
+            .drawBehind { graphics ->
+                if (target.isEmpty) {
+                    graphics.textMiddle("§7No item in your hand.", x + PAD + 2, y, bottom, GuiTheme.disabledText.rgba)
+                    return@drawBehind
+                }
+                graphics.item(CustomItems.apply(target), x + PAD + 2, y + (ITEM_ROW - 16) / 2)
+                val textX = x + PAD + 26
+                val room = INNER - 26
+                graphics.textMiddle(ellipsized(target.hoverName.string, room), textX, y + 3, y + 15, Colors.WHITE.rgba)
+                val uuid = ids.uuid?.let { "${it.take(8)}…" } ?: "no UUID"
+                graphics.textMiddle(ellipsized("§8${ids.id ?: "not a SkyBlock item"} · $uuid", room), textX, y + 15, y + 27, GuiTheme.disabledText.rgba)
             }
-            graphics.item(CustomItems.apply(target), x + PAD, y + (ITEM_ROW - 16) / 2)
-            val ids = CustomItems.idsOf(target)
-            val textX = x + PAD + 22
-            graphics.textMiddle(target.hoverName.string, textX, y + 2, y + 14, Colors.WHITE.rgba)
-            graphics.textMiddle("§7UUID: " + (ids.uuid?.let { "§f$it" } ?: "§cnone"), textX, y + 15, y + 27, GuiTheme.disabledText.rgba)
-            graphics.textMiddle("§7ID: " + (ids.id?.let { "§f$it" } ?: "§cnone (not a SkyBlock item)"), textX, y + 28, y + 40, GuiTheme.disabledText.rgba)
+    }
+
+    @Composable
+    private fun ScopeRow() {
+        if (CustomItems.idsOf(target).id == null) return
+        SwitchRow("Apply to All of This Type", "Off: only this exact item (its UUID) changes. On: every item with this SkyBlock id changes.", { allOfType }) {
+            allOfType = !allOfType
+            loadFields()
         }
     }
 
-    /** The *Apply to All of This Item Type* switch, and what edits apply to. */
     @Composable
-    private fun ScopeRow() {
-        val ids = CustomItems.idsOf(target)
-        val all = watch { allOfType }
-        Box {
-            if (ids.id != null) Switch(all) { allOfType = !allOfType }.at(WIDTH - PAD - 24, (MenuParts.MODULE_ROW - SWITCH_HEIGHT) / 2)
-        }.size(WIDTH, MenuParts.MODULE_ROW).tooltip("Off: only this exact item (its UUID) changes. On: every item with this SkyBlock id changes.").drawBehind { graphics ->
-            graphics.textMiddle("Apply to All of This Item Type", x + PAD + 2, y, y + MenuParts.MODULE_ROW / 2 + 2, if (all) Colors.WHITE.rgba else GuiTheme.disabledText.rgba)
-            val scope = when {
-                all && ids.id != null -> "§eEdits change every ${ids.id}."
-                ids.uuid != null -> "§8Edits change only this exact item."
-                else -> "§8Off"
+    private fun TypeSection() {
+        val shown = watch { current()?.type }
+        Section("Item Type", shown?.removePrefix("minecraft:").orEmpty())
+        FieldRow(typeText, { typeText = it }, "Item ID, Tab to complete", 64, {
+            val item = CustomItems.itemFor(typeText)
+            if (item == null) status = "§cNo item called \"${typeText.trim()}\"."
+            else {
+                typeText = BuiltInRegistries.ITEM.getKey(item).toString()
+                edit { it.type = typeText }
             }
-            graphics.textMiddle(scope, x + PAD + 2, y + MenuParts.MODULE_ROW / 2 - 2, bottom, GuiTheme.disabledText.rgba)
+        }, {
+            typeText = ""
+            edit { it.type = null }
+        }, typeCompleter::next, remember(typeText) { typeCompleter.rest(typeText) })
+        Hint("Example: minecraft:diamond_sword or minecraft:player_head")
+        SwitchRow("Override SkyBlock Texture", "Removes the item model Hypixel's resource pack gives this item, so the item type you picked shows. Off keeps Hypixel's texture.", { overrideTexture }) {
+            overrideTexture = !overrideTexture
+            if (current() != null) edit {}
         }
+    }
+
+    @Composable
+    private fun SkullSection() {
+        val set = watch { current()?.skull != null }
+        Section("Head Texture", if (set) "custom head" else "")
+        FieldRow(skullText, { skullText = it }, "Texture value, URL or hash", 2048, {
+            val value = CustomItems.skullValue(skullText)
+            if (value == null) status = "§cNot a texture value, skin URL or hash."
+            else edit { it.skull = value }
+        }, {
+            skullText = ""
+            edit { it.skull = null }
+        }, { text, _ -> if (text.isEmpty()) current()?.skull ?: CustomItems.skullOf(target) else null })
+        Hint("Paste a Base64 texture value, skin URL, or texture hash")
+    }
+
+    @Composable
+    private fun DyeSection() {
+        val dyeName = watch { current()?.dyeName }
+        val color = watch { current()?.dye }
+        Section("Armor Dye", dyeName ?: color?.let { "#%06X".format(it) }.orEmpty())
+        FieldRow(hexText, { hexText = it }, "Custom color", 7, {
+            val rgb = hexText.trim().removePrefix("#").takeIf { it.length == 6 }?.toIntOrNull(16)
+            if (rgb == null) status = "§cUse a 6-digit hex color, like #E7413C."
+            else edit { it.dye = rgb; it.dyeName = null }
+        }, {
+            hexText = ""
+            edit { it.dye = null; it.dyeName = null }
+        }, hexCompleter::next)
+        Hint("Example: #E7413C, or pick a dye below")
+        Box {
+            TextBox(
+                dyeSearch, { dyeSearch = it }, placeholder = "Search ${SkyBlockDyes.all.size} dyes", maxLength = 24,
+                onTab = dyeCompleter::next, suggestion = remember(dyeSearch) { dyeCompleter.rest(dyeSearch) },
+            ).size(INNER, FIELD).at(PAD, 2)
+        }.size(WIDTH, FIELD + 6)
+        val query = dyeSearch.trim().lowercase()
+        val dyes = SkyBlockDyes.all.filter { query.isEmpty() || query in it.name.lowercase() || query in it.hexText.lowercase() }
+        if (dyes.isEmpty()) Hint("No dye matches \"$query\".")
+        for (row in dyes.chunked(COLUMNS)) key(row.first().name) {
+            Row {
+                Box().size(PAD + (INNER - COLUMNS * CELL) / 2, CELL)
+                for (dye in row) key(dye.name) { DyeCell(dye, dye.name == dyeName) }
+            }
+        }
+    }
+
+    @Composable
+    private fun DyeCell(dye: SkyBlockDyes.Dye, selected: Boolean) {
+        val hover = rememberHover()
+        Box()
+            .size(CELL, CELL)
+            .hoverable(hover)
+            .clickable { edit { it.dyeName = dye.name; it.dye = null } }
+            .tooltip("${dye.name} Dye\n§7" + if (dye.animated) "Animated" else dye.hexText, 100)
+            .drawBehind { graphics ->
+                if (selected) graphics.hollowFill(x, y, CELL, CELL, 1, Colors.WHITE)
+                val strength = if (selected) 1f else hover.value
+                if (strength > 0f) graphics.fill(x + 1, y + 1, right - 1, bottom - 1, blend(GuiTheme.background.rgba, GuiTheme.surface.rgba, strength))
+                graphics.item(dye.icon, x + 2, y + 2)
+            }
     }
 
     /** Every saved override, removable one by one. */
     @Composable
     private fun SavedSection() {
         val saved = watch { CustomItems.entries.entries.map { it.key to it.value.label } }
-        Section("Saved Overrides (${saved.size})")
-        if (saved.isEmpty()) Note("None yet.")
+        Section("Saved Items", "${saved.size}")
+        if (saved.isEmpty()) Hint("None yet.")
         for ((entryKey, label) in saved) key(entryKey) { SavedRow(entryKey, label) }
     }
 
@@ -157,178 +250,114 @@ object CustomizeScreen : SkyFartScreen(Component.literal("Customize Item")) {
     private fun SavedRow(entryKey: String, label: String) {
         val custom = CustomItems.get(entryKey) ?: return
         val parts = listOfNotNull(
-            custom.type?.let { "type ${it.removePrefix("minecraft:")}" },
+            custom.type?.removePrefix("minecraft:"),
             custom.skull?.let { "head texture" },
             custom.dyeName?.let { "$it dye" } ?: custom.dye?.let { "dye #%06X".format(it) },
         ).joinToString(", ")
-        val scope = if (entryKey.startsWith("type:")) "§eevery ${entryKey.removePrefix("type:")}" else "§8UUID ${entryKey.removePrefix("uuid:").take(8)}…"
+        val scope = if (entryKey.startsWith("type:")) "§eall §8· " else ""
         Box {
-            Button("Remove", 52, 16) {
+            Button("Remove", BUTTON, 16) {
                 CustomItems.remove(entryKey)
-                status = "§aRemoved the override for $label."
-            }.at(WIDTH - PAD - 52, 3)
-        }.size(WIDTH, 22).tooltip(entryKey).drawBehind { graphics ->
-            val room = WIDTH - PAD * 2 - 60
-            val title = if (mc.font.width(label) <= room) label else mc.font.plainSubstrByWidth(label, room - mc.font.width("…")) + "…"
-            graphics.textMiddle(title, x + PAD + 2, y, y + 12, Colors.WHITE.rgba)
-            graphics.textMiddle("$scope §8· $parts", x + PAD + 2, y + 11, bottom, GuiTheme.disabledText.rgba)
+                loadFields()
+                status = "§aRemoved $label."
+            }.at(WIDTH - PAD - BUTTON, 4)
+        }.size(WIDTH, 24).tooltip(entryKey).drawBehind { graphics ->
+            val room = INNER - BUTTON - 8
+            graphics.textMiddle(ellipsized(label, room), x + PAD + 2, y + 1, y + 13, Colors.WHITE.rgba)
+            graphics.textMiddle(ellipsized("$scope§8$parts", room), x + PAD + 2, y + 12, bottom, GuiTheme.disabledText.rgba)
         }
-    }
-
-    @Composable
-    private fun TypeSection() {
-        Section("Item Type")
-        val shownType = watch { current()?.type }
-        FieldRow(typeText, { typeText = it }, "e.g. diamond_sword or golden_helmet", 64, {
-            val item = CustomItems.itemFor(typeText)
-            if (item == null) status = "§cNo item called \"${typeText.trim()}\"."
-            else edit { it.type = BuiltInRegistries.ITEM.getKey(item).toString() }
-        }) { edit { it.type = null } }
-        Note(if (shownType != null) "Shown as §f${shownType.removePrefix("minecraft:")}§7." else "Shown as itself.")
-    }
-
-    @Composable
-    private fun SkullSection() {
-        Section("Head Texture")
-        val hasSkull = watch { current()?.skull != null }
-        FieldRow(skullText, { skullText = it }, "Base64 value, skin URL or texture hash", 2048, {
-            val value = CustomItems.skullValue(skullText)
-            if (value == null) status = "§cNot a texture value, skin URL or hash."
-            else edit { it.skull = value }
-        }) { edit { it.skull = null } }
-        Note(if (hasSkull) "A custom head texture is set." else "Turns the item into a player head with this skin.")
-    }
-
-    @Composable
-    private fun DyeSection() {
-        Section("Dye")
-        val dyeable = watch { CustomItems.dyeable(CustomItems.apply(target)) }
-        if (!dyeable) {
-            Note("Dyes color leather armor. Set Item Type to a leather piece")
-            Note("(e.g. leather_chestplate) to dye any armor.")
-            return
-        }
-        val selectedName = watch { current()?.dyeName }
-        val selectedHex = watch { current()?.dye }
-        FieldRow(hexText, { hexText = it }, "Custom color, e.g. #E7413C", 7, {
-            val rgb = hexText.trim().removePrefix("#").takeIf { it.length == 6 }?.toIntOrNull(16)
-            if (rgb == null) status = "§cUse a 6-digit hex color, like #E7413C."
-            else edit { it.dye = rgb; it.dyeName = null }
-        }) { edit { it.dye = null; it.dyeName = null } }
-        Note(
-            when {
-                selectedName != null -> "Dyed with §f$selectedName§7."
-                selectedHex != null -> "Dyed §f#%06X§7.".format(selectedHex)
-                else -> "Not dyed. Click a dye below to apply it."
-            }
-        )
-        Box {
-            TextBox(dyeSearch, { dyeSearch = it }, placeholder = "Search ${SkyBlockDyes.all.size} dyes...", maxLength = 24)
-                .size(WIDTH - PAD * 2, FIELD).at(PAD, 2)
-        }.size(WIDTH, FIELD + 6)
-        val query = dyeSearch.trim().lowercase()
-        val dyes = SkyBlockDyes.all.filter { query.isEmpty() || query in it.name.lowercase() || query in it.hexText.lowercase() }
-        if (dyes.isEmpty()) Note("No dye matches \"$query\".")
-        for (row in dyes.chunked(COLUMNS)) key(row.first().name) {
-            Row {
-                Box().size(PAD, CELL_HEIGHT)
-                for (dye in row) key(dye.name) { DyeCell(dye, dye.name == selectedName) }
-            }
-        }
-    }
-
-    @Composable
-    private fun DyeCell(dye: SkyBlockDyes.Dye, selected: Boolean) {
-        val width = (WIDTH - PAD * 2) / COLUMNS
-        val hover = rememberHover()
-        Box()
-            .size(width, CELL_HEIGHT)
-            .hoverable(hover)
-            .clickable { edit { it.dyeName = dye.name; it.dye = null } }
-            .tooltip(if (dye.animated) "${dye.name} Dye: animated, ${dye.hexText} to #%06X".format(dye.hex2) else "${dye.name} Dye: ${dye.hexText}")
-            .drawBehind { graphics ->
-                if (hover.value > 0f || selected) {
-                    val strength = if (selected) 1f else hover.value
-                    graphics.fill(x + 1, y + 1, right - 1, bottom - 1, blend(GuiTheme.background.rgba, GuiTheme.enabledRow.rgba, strength))
-                }
-                val color = 0xFF000000.toInt() or SkyBlockDyes.colorNow(dye)
-                val sx = x + 4
-                val sy = y + (CELL_HEIGHT - 14) / 2
-                graphics.fill(sx - 1, sy - 1, sx + 15, sy + 15, if (selected) Colors.WHITE.rgba else 0xFF000000.toInt())
-                graphics.fill(sx, sy, sx + 14, sy + 14, color)
-                graphics.textMiddle(dye.name, sx + 19, y + 1, y + CELL_HEIGHT / 2 + 1, if (selected) Colors.WHITE.rgba else 0xFFDDDDDD.toInt())
-                val hex = if (dye.animated) "§8animated" else "§8${dye.hexText}"
-                graphics.textMiddle(hex, sx + 19, y + CELL_HEIGHT / 2 - 1, bottom - 1, GuiTheme.disabledText.rgba)
-            }
     }
 
     @Composable
     private fun Footer() {
-        val count = watch { CustomItems.entries.size }
         Box {
-            Button("Reset Item", 76, 18) {
+            Button("Reset Item", 64, FIELD) {
                 val key = editKey()
                 status = when {
-                    key == null -> "§7Hold a SkyBlock item to reset it."
-                    CustomItems.remove(key) -> if (allOfType) "§aEvery item of this type looks like itself again." else "§aThis item looks like itself again."
-                    else -> "§7No changes to reset."
+                    key == null -> "§7Hold a SkyBlock item first."
+                    CustomItems.remove(key) -> "§aReset."
+                    else -> "§7Nothing to reset."
                 }
-            }.at(WIDTH - PAD - 76 - 6 - 84, 3)
-            Button("Clear All ($count)", 84, 18) {
+                loadFields()
+            }.at(WIDTH - PAD - 64 - GAP - 54, 4)
+            Button("Clear All", 54, FIELD) {
                 val cleared = CustomItems.clearAll()
-                status = "§aCleared $cleared customized item${if (cleared == 1) "" else "s"}."
-            }.at(WIDTH - PAD - 84, 3)
+                status = "§aCleared $cleared item${if (cleared == 1) "" else "s"}."
+                loadFields()
+            }.at(WIDTH - PAD - 54, 4)
         }
             .size(WIDTH, FOOTER)
             .drawBehind { graphics ->
                 graphics.fill(x, y, right, bottom, GuiTheme.background.rgba)
-                val shown = status.ifEmpty { "§8Only you see these changes." }
-                graphics.textMiddle(shown, x + PAD, y, bottom, GuiTheme.disabledText.rgba)
+                graphics.fill(x + PAD, y, right - PAD, y + 1, GuiTheme.surface.rgba)
+                val shown = ellipsized(status.ifEmpty { "§8Only you see these changes." }, INNER - 64 - 54 - GAP * 3)
+                graphics.textMiddle(shown, x + PAD + 2, y + 4, y + 4 + FIELD, GuiTheme.disabledText.rgba)
             }
         MenuParts.Footer(WIDTH)
     }
 
+    /** A title with a divider below it, and what is set now on the right. */
     @Composable
-    private fun Section(title: String) {
-        Box { MenuParts.Label(title, WIDTH - PAD * 2).at(PAD, 2) }.size(WIDTH, MenuParts.LABEL + 4)
+    private fun Section(title: String, note: String = "") {
+        Box { MenuParts.Label(title, INNER, if (note.isEmpty()) "" else "§7$note").at(PAD, 4) }.size(WIDTH, MenuParts.LABEL + 6)
     }
 
+    /** A small grey line under a text box. */
     @Composable
-    private fun Note(text: String) {
-        Box().size(WIDTH, LINE).drawBehind { graphics ->
-            graphics.textMiddle("§7$text", x + PAD + 2, y, bottom, GuiTheme.disabledText.rgba)
+    private fun Hint(text: String) {
+        Box().size(WIDTH, HINT).drawBehind { graphics ->
+            graphics.textMiddle(ellipsized("§7$text", INNER - 4), x + PAD + 2, y, bottom, GuiTheme.disabledText.rgba)
         }
     }
 
-    /** A text field with Apply and Clear buttons. */
     @Composable
-    private fun FieldRow(value: String, onChange: (String) -> Unit, placeholder: String, maxLength: Int, apply: () -> Unit, clear: () -> Unit) {
-        val buttons = 46
+    private fun SwitchRow(label: String, tip: String, isOn: () -> Boolean, onClick: () -> Unit) {
+        val on = watch { isOn() }
+        Box { Switch(on) { onClick() }.at(WIDTH - PAD - 24, (SWITCH_ROW - SWITCH_HEIGHT) / 2) }
+            .size(WIDTH, SWITCH_ROW).tooltip(tip).drawBehind { graphics ->
+                graphics.textMiddle(label, x + PAD + 2, y, bottom, if (on) Colors.WHITE.rgba else GuiTheme.disabledText.rgba)
+            }
+    }
+
+    /** A text field (Enter applies, Tab completes) with Apply and Clear buttons. */
+    @Composable
+    private fun FieldRow(
+        value: String, onChange: (String) -> Unit, placeholder: String, maxLength: Int, apply: () -> Unit, clear: () -> Unit,
+        onTab: ((text: String, backwards: Boolean) -> String?)? = null, suggestion: String? = null,
+    ) {
         Box {
-            TextBox(value, onChange, placeholder = placeholder, maxLength = maxLength)
-                .size(WIDTH - PAD * 2 - (buttons + 4) * 2, FIELD).at(PAD, 2)
-            Button("Apply", buttons, FIELD) { apply() }.at(WIDTH - PAD - buttons * 2 - 4, 2)
-            Button("Clear", buttons, FIELD) { clear() }.at(WIDTH - PAD - buttons, 2)
-        }.size(WIDTH, FIELD + 4)
+            TextBox(value, onChange, placeholder = placeholder, maxLength = maxLength, onTab = onTab, onEnter = apply, suggestion = suggestion)
+                .size(INNER - (BUTTON + GAP) * 2, FIELD).at(PAD, 2)
+            Button("Apply", BUTTON, FIELD) { apply() }.at(WIDTH - PAD - BUTTON * 2 - GAP, 2)
+            Button("Clear", BUTTON, FIELD) { clear() }.at(WIDTH - PAD - BUTTON, 2)
+        }.size(WIDTH, FIELD + 3)
     }
 
     private fun edit(change: (CustomItems.Custom) -> Unit) {
         val key = editKey() ?: return
-        change(CustomItems.edit(key, target.hoverName.string))
+        val custom = CustomItems.edit(key, target.hoverName.string)
+        change(custom)
+        custom.overrideTexture = overrideTexture
         CustomItems.changed(key)
         status = "§aSaved."
+    }
+
+    /** Shows what is saved for the item (or type) being edited. */
+    private fun loadFields() {
+        val custom = current()
+        typeText = custom?.type.orEmpty()
+        skullText = ""
+        hexText = custom?.dye?.let { "#%06X".format(it) }.orEmpty()
+        overrideTexture = custom?.overrideTexture ?: true
     }
 
     override fun init() {
         super.init()
         target = mc.player?.mainHandItem?.copy() ?: ItemStack.EMPTY
         allOfType = false
-        val custom = current()
-        typeText = custom?.type?.removePrefix("minecraft:") ?: ""
-        skullText = ""
-        hexText = custom?.dye?.let { "#%06X".format(it) } ?: ""
         dyeSearch = ""
         status = ""
+        loadFields()
         ui.scale = ClickGUIModule.clickGuiScale / mc.window.guiScale
     }
 

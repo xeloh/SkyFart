@@ -15,10 +15,10 @@ import com.skyfart.ui.compose.drawBehind
 import net.minecraft.network.chat.Component
 
 @Composable
-fun UiNode.tooltip(text: String): UiNode {
+fun UiNode.tooltip(text: String, delayMillis: Int = 600): UiNode {
     if (text.isEmpty()) return this
     val host = LocalHost.current
-    val rest = rememberHover(600)
+    val rest = rememberHover(delayMillis)
     val lines = remember(text) { mc.font.split(Component.literal(text), 200) }
     val boxWidth = remember(lines) { (lines.maxOfOrNull { mc.font.width(it) } ?: 0) + 8 * 2 }
     val boxHeight = remember(lines) { lines.size * mc.font.lineHeight + 8 * 2 }

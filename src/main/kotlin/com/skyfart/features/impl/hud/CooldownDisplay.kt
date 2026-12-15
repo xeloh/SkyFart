@@ -1,8 +1,10 @@
 package com.skyfart.features.impl.hud
 
 import com.skyfart.clickgui.settings.impl.BooleanSetting
+import com.skyfart.clickgui.settings.impl.ColorSetting
 import com.skyfart.features.Category
 import com.skyfart.features.Module
+import com.skyfart.utils.Color
 import com.skyfart.utils.skyblock.SkyBlockItem
 import net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents
@@ -10,7 +12,6 @@ import net.fabricmc.fabric.api.event.player.UseBlockCallback
 import net.fabricmc.fabric.api.event.player.UseItemCallback
 import net.minecraft.ChatFormatting
 import net.minecraft.core.component.DataComponents
-import net.minecraft.util.Mth
 import net.minecraft.world.InteractionResult
 import net.minecraft.world.item.ItemStack
 import kotlin.math.roundToInt
@@ -29,7 +30,7 @@ object CooldownDisplay : Module(
     description = "Shows item ability cooldowns as a durability bar on the item.",
 ) {
     private val chatSync by BooleanSetting("Chat Sync", true, desc = "Corrects timers from Hypixel's \"on cooldown\" and \"not enough mana\" messages.")
-    private val whiteBar by BooleanSetting("White Bar", false, desc = "Draws the bar white instead of the vanilla green-to-red.")
+    private val color by ColorSetting("Color", Color(255, 255, 255), desc = "Color of the cooldown bar.")
 
     private val COOLDOWN = Regex("""Cooldown: (\d+(?:\.\d+)?)s""")
     private val ON_COOLDOWN = Regex("""^This ability is on cooldown for (\d+(?:\.\d+)?)s\.?$""")
@@ -126,7 +127,7 @@ object CooldownDisplay : Module(
 
     @JvmStatic
     fun barColor(stack: ItemStack): Int? {
-        val left = remaining(stack) ?: return null
-        return if (whiteBar) 0xFFFFFF else Mth.hsvToRgb((1f - left) / 3f, 1f, 1f)
+        remaining(stack) ?: return null
+        return color.rgba and 0xFFFFFF
     }
 }

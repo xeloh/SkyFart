@@ -8,14 +8,11 @@ import com.skyfart.clickgui.settings.impl.NumberSetting
 import com.skyfart.features.Module
 import com.skyfart.features.ModuleManager
 import com.skyfart.features.impl.chat.CommandAliases
-import com.skyfart.features.impl.chat.CompactChat
-import com.skyfart.features.impl.chat.CopyChat
-import com.skyfart.features.impl.chat.TransparentChat
+import com.skyfart.features.impl.chat.ChatTweaks
 import com.skyfart.features.impl.hud.CooldownDisplay
 import com.skyfart.features.impl.hud.CustomCrosshair
 import com.skyfart.features.impl.hud.KickTimer
-import com.skyfart.features.impl.hud.PingHud
-import com.skyfart.features.impl.hud.TpsHud
+import com.skyfart.features.impl.hud.PerformanceHud
 import com.skyfart.features.impl.inventory.ContainerHooks
 import com.skyfart.features.impl.inventory.SlotBinding
 import com.skyfart.features.impl.misc.AutoSprint
@@ -30,7 +27,6 @@ import com.skyfart.utils.skyblock.SkyBlockLocation
 import net.minecraft.core.particles.ParticleTypes
 import net.minecraft.world.InteractionHand
 import net.minecraft.world.effect.MobEffects
-import com.skyfart.features.impl.inventory.ContainerBackground
 import com.skyfart.features.impl.inventory.ContainerValue
 import com.skyfart.features.impl.inventory.InventoryScale
 import com.skyfart.features.impl.inventory.ProtectItem
@@ -173,9 +169,9 @@ object SelfTest {
         mc.gui.toastManager().clear()
         when (tick++) {
             40 -> {
-                listOf(CompactChat, CopyChat, TransparentChat, CommandAliases, ContainerBackground, InventoryScale, ScrollableTooltips, Tweaker).forEach(::enable)
+                listOf(ChatTweaks, CommandAliases, StorageOverlay, InventoryScale, ScrollableTooltips, Tweaker).forEach(::enable)
                 setNumber(InventoryScale, "Scale", 0.75f)
-                setNumber(ContainerBackground, "Opacity", 0)
+                setNumber(StorageOverlay, "Opacity", 0)
 
                 check("alias expands", CommandAliases.expand("dt") == "warp dungeon_hub")
                 check("alias keeps arguments", CommandAliases.expand("dt now") == "warp dungeon_hub now")
@@ -357,7 +353,7 @@ object SelfTest {
 
             // --- Batch 3
             270 -> {
-                listOf(TpsHud, PingHud, KickTimer, CooldownDisplay, CustomCrosshair, HideHunger, OverlayTweaks, CleanView, Fullbright, CustomFov, AutoSprint).forEach(::enable)
+                listOf(PerformanceHud, KickTimer, CooldownDisplay, CustomCrosshair, HideHunger, OverlayTweaks, CleanView, Fullbright, CustomFov, AutoSprint).forEach(::enable)
                 SkyBlockLocation.forced = true
                 setNumber(CustomFov, "FOV", 150)
                 mc.options.fovEffectScale().set(0.0)
@@ -429,7 +425,7 @@ object SelfTest {
                 mc.options.keyUp.setDown(false)
                 SkyBlockLocation.forced = false
                 serverCommand("time set noon")
-                listOf(TpsHud, PingHud, KickTimer, CooldownDisplay, CustomCrosshair, HideHunger, OverlayTweaks, CleanView, Fullbright, CustomFov, SlotBinding)
+                listOf(PerformanceHud, KickTimer, CooldownDisplay, CustomCrosshair, HideHunger, OverlayTweaks, CleanView, Fullbright, CustomFov, SlotBinding)
                     .forEach { if (it.enabled) it.toggle() }
                 ModuleManager.saveAll()
             }

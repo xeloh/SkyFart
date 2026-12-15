@@ -24,6 +24,8 @@ object HidePlayers : Module(
     category = Category.RENDER,
     description = "Hides other players: all, near you, near spawn or your bobber, or in dungeons and Kuudra.",
 ) {
+    override val legacySettings: Map<String, String> get() = mapOf("Hide Near Fishing Bobber" to "Hide Near Bobber")
+
     private val hideAll by BooleanSetting("Hide All Players", false, desc = "Hides every other player.")
     private val withinDistance by BooleanSetting("Hide Within Distance", true, desc = "Hides players close to you.")
     private val distance by NumberSetting("Distance", 3f, 0.5..32.0, 0.5, desc = "Players closer than this are hidden.", unit = " blocks")
@@ -31,7 +33,7 @@ object HidePlayers : Module(
     private val nearSpawn by BooleanSetting("Hide Near World Spawn", false, desc = "Hides players standing near the world spawn, where everyone arrives.")
     private val spawnRadius by NumberSetting("Spawn Radius", 12f, 2.0..48.0, 1, desc = "How close to the spawn counts as near.", unit = " blocks")
         .withDependency { nearSpawn }
-    private val nearBobber by BooleanSetting("Hide Near Fishing Bobber", false, desc = "Hides players near your fishing bobber.")
+    private val nearBobber by BooleanSetting("Hide Near Bobber", false, desc = "Hides players near your fishing bobber.")
     private val bobberRadius by NumberSetting("Bobber Radius", 4f, 1.0..16.0, 0.5, desc = "How close to your bobber counts as near.", unit = " blocks")
         .withDependency { nearBobber }
     private val inDungeons by BooleanSetting("Hide in Dungeons", false, desc = "Hides every other player while you are in a dungeon.")

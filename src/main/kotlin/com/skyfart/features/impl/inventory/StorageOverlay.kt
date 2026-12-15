@@ -2,8 +2,10 @@ package com.skyfart.features.impl.inventory
 
 import com.mojang.blaze3d.platform.InputConstants
 import com.skyfart.clickgui.GuiTheme
+import com.skyfart.clickgui.settings.RenderableSetting.Companion.withDependency
 import com.skyfart.clickgui.settings.impl.BooleanSetting
 import com.skyfart.clickgui.settings.impl.NumberSetting
+import com.skyfart.clickgui.settings.impl.SectionSetting
 import com.skyfart.features.Category
 import com.skyfart.features.Module
 import com.skyfart.mixin.AbstractContainerScreenAccessor
@@ -40,11 +42,20 @@ import kotlin.math.min
 object StorageOverlay : Module(
     name = "Storage Overlay",
     category = Category.INVENTORY,
-    description = "Shows all Ender Chest pages and Backpacks in one scrollable grid inside /storage.",
+    description = "Shows all Ender Chest pages and Backpacks in one scrollable grid inside /storage, and sets how dark the background behind containers is.",
 ) {
-    private val maxColumns: Int by NumberSetting("Columns", 3, 1..6, 1, desc = "Most pages shown side by side.")
-    private val scrollSpeed: Int by NumberSetting("Scroll Speed", 24, 6..60, 2, desc = "Pixels moved per scroll step.")
-    private val showValue by BooleanSetting("Show Value", true, desc = "Shows the total value of all cached pages (uses Container Value's prices).")
+    override val legacyNames: List<String> get() = listOf("Container Background")
+    override val legacySwitches: Map<String, String> get() = mapOf("Storage Overlay" to "Storage Grid", "Container Background" to "Custom Background")
+
+    private val grid by BooleanSetting("Storage Grid", true, desc = "Shows all pages in one grid inside /storage. Turn off to only use the background below.")
+    private val maxColumns: Int by NumberSetting("Columns", 3, 1..6, 1, desc = "Most pages shown side by side.").withDependency { grid }
+    private val scrollSpeed: Int by NumberSetting("Scroll Speed", 24, 6..60, 2, desc = "Pixels moved per scroll step.").withDependency { grid }
+    private val showValue by BooleanSetting("Show Value", true, desc = "Shows the total value of all cached pages (uses Container Value's prices).").withDependency { grid }
+
+    init {
+        registerSetting(SectionSetting("Container Background"))
+        ContainerBackground.settings.forEach(::registerSetting)
+    }
 
     private val enderChestTitle = Regex("""^Ender Chest (?:✦ )?\((\d+)/\d+\)$""")
     private val backpackTitle = Regex("""^.*Backpack (?:✦ )?\(Slot #(\d+)\)$""")
@@ -79,7 +90,7 @@ object StorageOverlay : Module(
     }
 
     @JvmStatic
-    fun isShown(screen: AbstractContainerScreen<*>): Boolean = enabled && screen is ContainerScreen && kindOf(screen) != null
+    fun isShown(screen: AbstractContainerScreen<*>): Boolean = enabled && grid && screen is ContainerScreen && kindOf(screen) != null
 
     // --- caching
 

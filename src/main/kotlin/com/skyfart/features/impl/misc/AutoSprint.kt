@@ -9,7 +9,7 @@ import com.skyfart.features.Module
  */
 object AutoSprint : Module(
     name = "Auto Sprint",
-    category = Category.AUDIO_MISC,
+    category = Category.MISC,
     description = "Sprints automatically whenever you move forward.",
 ) {
     /** True if the sprint key should count as held this tick. */

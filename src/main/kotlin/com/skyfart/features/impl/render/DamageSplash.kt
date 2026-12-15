@@ -28,7 +28,7 @@ import java.util.Optional
  */
 object DamageSplash : Module(
     name = "Damage Splash",
-    category = Category.SKYBLOCK,
+    category = Category.COMBAT,
     description = "Hides damage numbers or shortens them (1,250,000 → 1.25M).",
 ) {
     enum class Mode(private val label: String) {

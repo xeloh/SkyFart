@@ -13,6 +13,12 @@ import com.skyfart.ui.compose.*
 import net.minecraft.client.gui.GuiGraphicsExtractor
 import net.minecraft.client.input.MouseButtonEvent
 
+/** [text], cut with an ellipsis where it would be wider than [room]. */
+fun ellipsized(text: String, room: Int): String {
+    val font = mc.font
+    return if (font.width(text) <= room) text else font.plainSubstrByWidth(text, (room - font.width("…")).coerceAtLeast(0)) + "…"
+}
+
 @Composable
 fun Gap(height: Int): UiNode = Box().height(height)
 

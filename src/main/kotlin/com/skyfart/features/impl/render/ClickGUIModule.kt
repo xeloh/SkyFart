@@ -18,7 +18,7 @@ import com.skyfart.utils.Color
 @AlwaysActive
 object ClickGUIModule : Module(
     name = "Click GUI",
-    category = Category.RENDER,
+    category = Category.MISC,
     description = "Allows you to customize the UI.",
     key = InputConstants.KEY_RSHIFT,
 ) {
@@ -43,6 +43,11 @@ object ClickGUIModule : Module(
     val panelSetting by MapSetting("Panel Data", mutableMapOf<String, PanelData>())
 
     data class PanelData(var x: Int, var y: Int, var extended: Boolean = true)
+
+    /** The panels changed since these positions were saved (a category is gone): starts over with the default layout. */
+    fun dropOldLayout() {
+        if (panelSetting.keys.any { it !in Category.categories }) panelSetting.clear()
+    }
 
     fun resetPositions() {
         Category.categories.forEach { (categoryName, category) ->

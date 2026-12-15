@@ -23,7 +23,7 @@ import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen
  */
 object WardrobeKeybinds : Module(
     name = "Wardrobe Keybinds",
-    category = Category.SKYBLOCK,
+    category = Category.INVENTORY,
     description = "Keybinds for Wardrobe slots 1-18 and Equipment Loadouts, active only while that menu is open.",
 ) {
     private val nextPage = +KeybindSetting("Next Page", Keys.RIGHT, "Goes to the next page of the Wardrobe or Loadout menu.")

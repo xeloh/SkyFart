@@ -35,7 +35,7 @@ import net.minecraft.world.phys.AABB
  */
 object SlayerHelper : Module(
     name = "Slayer Helper",
-    category = Category.SKYBLOCK,
+    category = Category.COMBAT,
     description = "Boxes and alerts for Slayer minibosses, and your boss kill time in chat.",
 ) {
     private val boxMinibosses by BooleanSetting("Miniboss Boxes", true, desc = "Draws a box around Slayer minibosses while you have a Slayer quest.")
