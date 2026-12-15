@@ -4,7 +4,7 @@ package com.skyfart.features.impl.customize
  * Tab completion for a text box: the options that start with what was typed come first, then those that contain it.
  * Pressing Tab again goes to the next match, Shift + Tab to the previous one. The `minecraft:` of item ids is optional.
  */
-class Completer(private val options: () -> List<String>) {
+class Completer(private val options: (typed: String) -> List<String>) {
 
     /** What the player typed before the first Tab, and the match shown since. */
     private var typed = ""
@@ -27,13 +27,13 @@ class Completer(private val options: () -> List<String>) {
     /** The rest of the first option that starts with [text], drawn in grey behind it. */
     fun rest(text: String): String? {
         val query = key(text).ifEmpty { return null }
-        val match = options().firstOrNull { key(it).startsWith(query) } ?: return null
-        return key(match).drop(query.length).ifEmpty { null }
+        val match = options(text).firstOrNull { key(it).startsWith(query) } ?: return null
+        return match.removePrefix("minecraft:").drop(query.length).ifEmpty { null }
     }
 
     private fun matches(text: String): List<String> {
         val query = key(text)
-        val (first, others) = options().partition { key(it).startsWith(query) }
+        val (first, others) = options(text).partition { key(it).startsWith(query) }
         return first + others.filter { query in key(it) }
     }
 

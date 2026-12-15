@@ -12,7 +12,8 @@ import java.util.TreeMap
 /**
  * Custom command aliases, e.g. `/dt` -> `/warp dungeon_hub`. Any arguments after the alias are passed on.
  *
- * Stored in `config/skyfart/aliases.json` and edited with `/sf alias add|remove|list`.
+ * Stored in `config/skyfart/aliases.json` and edited with `/sf alias add|remove|list`. There is no ClickGUI block and
+ * no switch: an alias works for as long as it is in the list.
  */
 object CommandAliases : Module(
     name = "Command Aliases",
@@ -20,6 +21,8 @@ object CommandAliases : Module(
     description = "Short custom commands that expand to longer ones. Edit them with /sf alias.",
     toggled = true,
 ) {
+    override val inClickGui: Boolean get() = false // edited with /sf alias
+
     private val file = File(SkyFart.configDir, "aliases.json")
     private val gson = GsonBuilder().setPrettyPrinting().create()
 
@@ -36,7 +39,6 @@ object CommandAliases : Module(
     /** Expands [command] (without its leading slash) if its first word is an alias. */
     @JvmStatic
     fun expand(command: String): String {
-        if (!enabled) return command
         val name = command.substringBefore(' ')
         val target = aliases[name.lowercase()] ?: return command
         return target + command.substring(name.length)

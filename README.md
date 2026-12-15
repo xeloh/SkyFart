@@ -36,7 +36,7 @@ subcommand print the valid format.
 
 ClickGUI panels: *Chat*, *Combat*, *Inventory*, *Render*, *HUD* and *Misc*. Modules with a menu of
 their own (Animations & Size, Custom Crosshair, Sound Mixer) are not in the panels: their menu has the module's
-on/off switch and every setting. Small related modules are grouped into one module with titled sections in
+on/off switch and every setting. Command aliases are edited with `/sf alias` only. Small related modules are grouped into one module with titled sections in
 its dropdown (*Chat Tweaks*, *Storage Overlay*, *Clean View*, *Clean Mobs*); each section keeps its own switches.
 Settings of merged and renamed modules carry over. The search bar also finds settings: `copy` finds *Chat Tweaks*.
 
@@ -70,8 +70,8 @@ release, a highlighted line with its version and a clickable download link comes
     as the whole message or just the clicked line. Prints a short chat notice when copied (optional).
 - **Chat Macros**: up to 10 slots, each a keybind plus a chat message or `/command`. Edit them in the GUI or
   with `/sf macro`.
-- **Command Aliases**: short commands that expand to longer ones, keeping any extra arguments
-  (`/dt` → `/warp dungeon_hub`). Edit them with `/sf alias`.
+- **Command Aliases** (`/sf alias`, no ClickGUI block): short commands that expand to longer ones, keeping any extra
+  arguments (`/dt` → `/warp dungeon_hub`). Always active; remove an alias to stop it.
 - **Chat Bloat**: hides chat spam. Presets in four groups, each on its own switch: *Item Ability Casts &
   Cooldown/Mana Alerts* (Implosion, Molten Wave, Guided Bat, Giant's Slam, Livid Dagger and Rising Sun hits,
   ability cooldown, not enough mana, blocks in the way, item cooldown notices), *Dungeons & NPC Dialogue*
@@ -177,11 +177,17 @@ release, a highlighted line with its version and a clickable download link comes
   the Etherwarp sound the moment you click a valid spot instead of when the server answers. Display only.
 - **Hide Players**: hides other players (never NPCs): all of them, those within a distance of you, near the
   world spawn or near your fishing bobber, or everyone while you are in a dungeon or Kuudra.
-- **Clean View**: one module, four sections:
+- **Clean View**: one module, five sections:
   - *Particles & Effects*: hides block-breaking particles, potion swirls (your own, or everyone's), large
     explosion particles and lightning bolts.
+  - *Item Textures*: *No SkyBlock Textures* (off by default) disables the item textures of Hypixel's resource pack,
+    so every item looks like its vanilla Minecraft item. Also a switch in `/sf customize`. Newer SkyBlock items are
+    plain paper underneath and show as that. Items customized with *Override SkyBlock Texture* off keep theirs.
   - *Glint & Skulls*: removes the enchantment glint, and optionally hides placed skulls, skulls worn by
-    players and mobs, and floating skulls on armor stands.
+    players and mobs, and floating skulls on armor stands. *Prevent Placing Skulls* (off by default) stops player
+    heads, such as Power Orbs, from being placed as blocks. Their right-click abilities still work, and so do
+    clicks on chests, doors and End Portal Frames. Minions are heads too. *Protected Skulls Only* limits it to items
+    protected with Protect Item.
   - *Projectiles*: hides your own projectiles for a moment after you shoot, arrows lying in blocks, and
     arrows stuck in players.
 - **Clean Mobs**: one module, two sections:
@@ -226,8 +232,12 @@ release, a highlighted line with its version and a clickable download link comes
 - **Item Customizer** (`/sf customize`): changes how the item in your hand looks, for you only (tooltips and
   the server are unaffected). Bound strictly to the item's SkyBlock UUID, so only that exact item changes;
   *Apply to All of This Type* (off by default) changes every item with the same SkyBlock id instead.
-  - *Item Type* draws it as any vanilla item. *Override SkyBlock Texture* (on by default) removes the model
-    Hypixel's resource pack gives the item, which would otherwise hide the type you picked.
+  - *Item Type* draws it as any vanilla item (`minecraft:diamond_sword`) or any of about 6,000 SkyBlock items
+    (`HYPERION`, `WARDEN_HELMET`, `NECRON_CHESTPLATE`), with that item's head texture or leather color.
+  - *Override SkyBlock Texture* (on by default) removes the model Hypixel's resource pack gives the item, which would
+    otherwise hide the type you picked. Off shows Hypixel's texture, that of the SkyBlock item you entered if any.
+    Items that are plain paper underneath switch it off by themselves.
+  - *No SkyBlock Textures (All Items)* is Clean View's switch for every other item.
   - *Head Texture* makes it a player head with any skin (a base64 texture value, skin URL or texture hash).
   - *Armor Dye*, shown while you hold leather armor: all 68 SkyBlock dyes as their own icons (names on hover, with
     a search box), animated ones included, or any custom hex color.

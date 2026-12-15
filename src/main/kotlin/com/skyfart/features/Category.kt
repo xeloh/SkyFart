@@ -15,7 +15,7 @@ data class Category private constructor(val name: String, val x: Int, val y: Int
         // Panels are 160 wide; the default ClickGUI size leaves ~960 units of width on a 1080p screen, so five columns
         // are centered there. The two shortest panels (Chat, Combat) share the first one.
         @JvmField val CHAT = custom("Chat", 60, 10)
-        @JvmField val COMBAT = custom("Combat", 60, 160)
+        @JvmField val COMBAT = custom("Combat", 60, 140)
         @JvmField val INVENTORY = custom("Inventory", 230, 10)
         @JvmField val RENDER = custom("Render", 400, 10)
         @JvmField val HUD = custom("HUD", 570, 10)

@@ -7,6 +7,7 @@ import com.mojang.authlib.GameProfile
 import com.mojang.authlib.properties.Property
 import com.mojang.authlib.properties.PropertyMap
 import com.skyfart.SkyFart
+import com.skyfart.features.impl.render.SkyBlockTextures
 import com.skyfart.utils.skyblock.SkyBlockItem
 import net.minecraft.core.component.DataComponentType
 import net.minecraft.core.component.DataComponents
@@ -50,6 +51,10 @@ object CustomItems {
          * of whatever the vanilla item type looks like.
          */
         var overrideTexture: Boolean = true,
+        /** The SkyBlock id this look was copied from, e.g. `HYPERION`; [type], [skull] and [dye] are then that item's. */
+        var skyBlockId: String? = null,
+        /** The model [skyBlockId] has in Hypixel's resource pack, drawn while [overrideTexture] is off. */
+        var model: String? = null,
     ) {
         val isEmpty: Boolean get() = type == null && skull == null && dye == null && dyeName == null
     }
@@ -67,7 +72,7 @@ object CustomItems {
     private var version = 0
 
     /** [result] is null when the item is unchanged: the value must never point at its own key, or it is never freed. */
-    private class Cached(val version: Int, val result: ItemStack?, val animatedDye: SkyBlockDyes.Dye?)
+    private class Cached(val version: Int, val noTextures: Boolean, val result: ItemStack?, val animatedDye: SkyBlockDyes.Dye?)
 
     /** Changed copies by source stack (identity). Weak, so stacks that are gone drop out. */
     private val cache = WeakHashMap<ItemStack, Cached>()
@@ -163,12 +168,18 @@ object CustomItems {
     /** The stack to draw for [stack]: itself, or a changed copy. Called for every drawn item, so it is cheap when unused. */
     @JvmStatic
     fun apply(stack: ItemStack): ItemStack {
-        if (entries.isEmpty() || stack.isEmpty) return stack
+        val noTextures = SkyBlockTextures.disabled
+        if ((entries.isEmpty() && !noTextures) || stack.isEmpty) return stack
         var cached = cache[stack]
-        if (cached == null || cached.version != version) {
+        if (cached == null || cached.version != version || cached.noTextures != noTextures) {
             val custom = get(stack)
             val dye = custom?.dyeName?.let(SkyBlockDyes::byName)?.takeIf { it.animated }
-            cached = Cached(version, custom?.let { build(stack, it) }, dye)
+            val result = when {
+                custom != null -> build(stack, custom)
+                noTextures && SkyBlockTextures.hasOwnTexture(stack) -> stack.copy().also(::useVanillaTexture)
+                else -> null
+            }
+            cached = Cached(version, noTextures, result, dye)
             cache[stack] = cached
         }
         val result = cached.result ?: return stack
@@ -185,14 +196,20 @@ object CustomItems {
         }
         val dye = custom.dyeName?.let(SkyBlockDyes::byName)?.hex ?: custom.dye
         if (dye != null) copy.set(DataComponents.DYED_COLOR, DyedItemColor(dye))
-        if (custom.overrideTexture) {
-            // Copying keeps every component Hypixel set, and its item model wins over the item type. Equippable does
-            // the same for armor while it is worn.
-            useDefault(copy, DataComponents.ITEM_MODEL)
-            useDefault(copy, DataComponents.CUSTOM_MODEL_DATA)
-            useDefault(copy, DataComponents.EQUIPPABLE)
-        }
+        val model = custom.model?.let(Identifier::tryParse)
+        if (custom.overrideTexture || custom.skyBlockId != null) useVanillaTexture(copy)
+        if (!custom.overrideTexture && model != null) copy.set(DataComponents.ITEM_MODEL, model)
         return copy
+    }
+
+    /**
+     * Copying an item keeps every component Hypixel set, and its item model is drawn instead of what the item type
+     * looks like. Equippable does the same for armor while it is worn.
+     */
+    private fun useVanillaTexture(stack: ItemStack) {
+        useDefault(stack, DataComponents.ITEM_MODEL)
+        useDefault(stack, DataComponents.CUSTOM_MODEL_DATA)
+        useDefault(stack, DataComponents.EQUIPPABLE)
     }
 
     /** Gives [stack] the [component] a plain item of its type has (none, if a plain one has none). */
@@ -235,6 +252,8 @@ object CustomItems {
                     dye = obj.get("dye")?.asString?.removePrefix("#")?.toIntOrNull(16),
                     dyeName = obj.get("dyeName")?.asString,
                     overrideTexture = obj.get("overrideTexture")?.asBoolean ?: true,
+                    skyBlockId = obj.get("skyBlockId")?.asString,
+                    model = obj.get("model")?.asString,
                 )
                 if (!custom.isEmpty) entries[key] = custom
             }
@@ -257,6 +276,8 @@ object CustomItems {
                     custom.dye?.let { addProperty("dye", "#%06X".format(it)) }
                     custom.dyeName?.let { addProperty("dyeName", it) }
                     addProperty("overrideTexture", custom.overrideTexture)
+                    custom.skyBlockId?.let { addProperty("skyBlockId", it) }
+                    custom.model?.let { addProperty("model", it) }
                 })
             }
             file.writeText(gson.toJson(json))

@@ -233,8 +233,11 @@ For more information, please refer to <http://unlicense.org/>
 
 - Project: [NotEnoughUpdates/NotEnoughUpdates-REPO](https://github.com/NotEnoughUpdates/NotEnoughUpdates-REPO)
 - Licence: MIT, Copyright (c) 2020 Moulberry (full text below)
-- Use: `assets/skyfart/dyes.json`, the SkyBlock dyes of the item customizer: their names, head texture hashes (from
-  the dye item files) and colors (from `constants/dyes.json`), reduced to what SkyFart needs.
+- Use, both for the item customizer and reduced to what SkyFart needs:
+  - `assets/skyfart/dyes.json`, the SkyBlock dyes: their names, head texture hashes (from the dye item files) and
+    colors (from `constants/dyes.json`).
+  - `assets/skyfart/skyblock_items.tsv`, the looks of SkyBlock items, from the files in `items`: SkyBlock id, vanilla
+    item (old item ids converted to current ones), head texture hash, leather color and item model.
 
 ```
 MIT License

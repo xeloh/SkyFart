@@ -11,14 +11,14 @@ import net.minecraft.core.particles.ParticleOptions
 import net.minecraft.core.particles.ParticleTypes
 
 /**
- * A clearer view, in one module with sections: particles and world effects ([HideWorldEffects]), glint and skulls
- * ([NoGlintSkulls]) and projectiles ([CleanProjectiles]). Each part keeps its own switches; this module turns them
+ * A clearer view, in one module with sections: particles and world effects ([HideWorldEffects]), item textures
+ * ([SkyBlockTextures]), glint and skulls ([NoGlintSkulls], [SkullPlacement]) and projectiles ([CleanProjectiles]). Each part keeps its own switches; this module turns them
  * all on or off. Hooks: `ParticleEngineMixin`, `ClientLevelMixin` (and the parts' hooks). Written for SkyFart.
  */
 object CleanView : Module(
     name = "Clean View",
     category = Category.RENDER,
-    description = "Hides particles, world effects, glint, skulls and stray projectiles; each in its own section.",
+    description = "Hides particles, world effects, SkyBlock item textures, glint, skulls and stray projectiles; each in its own section.",
 ) {
     override val legacyNames: List<String> get() = listOf("Hide World Effects", "Disable Glint & Skulls", "Clean Projectiles")
 
@@ -32,8 +32,11 @@ object CleanView : Module(
 
     init {
         HideWorldEffects.settings.forEach(::registerSetting)
+        registerSetting(SectionSetting("Item Textures"))
+        SkyBlockTextures.settings.forEach(::registerSetting)
         registerSetting(SectionSetting("Glint & Skulls"))
         NoGlintSkulls.settings.forEach(::registerSetting)
+        SkullPlacement.settings.forEach(::registerSetting)
         registerSetting(SectionSetting("Projectiles"))
         CleanProjectiles.settings.forEach(::registerSetting)
     }

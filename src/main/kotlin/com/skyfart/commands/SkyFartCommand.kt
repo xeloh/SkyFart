@@ -406,8 +406,7 @@ object SkyFartCommand {
             modMessage("§7No aliases. Add one with /sf alias <name> <command>.")
             return
         }
-        val state = if (CommandAliases.enabled) "" else " §8(Command Aliases is disabled)"
-        modMessage("Aliases:$state")
+        modMessage("Aliases:")
         for ((aliasName, command) in CommandAliases.aliases) modMessage(" §f/$aliasName §8→ §7/$command")
     }
 

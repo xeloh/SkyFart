@@ -20,6 +20,7 @@ import com.skyfart.clickgui.ui.components.tooltip
 import com.skyfart.clickgui.ui.hoverable
 import com.skyfart.clickgui.ui.rememberHover
 import com.skyfart.features.impl.render.ClickGUIModule
+import com.skyfart.features.impl.render.SkyBlockTextures
 import com.skyfart.ui.compose.Box
 import com.skyfart.ui.compose.Column
 import com.skyfart.ui.compose.Row
@@ -73,8 +74,14 @@ object CustomizeScreen : SkyFartScreen(Component.literal("Customize Item")) {
 
     private val itemIds: List<String> by lazy { BuiltInRegistries.ITEM.keySet().map { it.toString() }.filter { it != "minecraft:air" }.sorted() }
 
-    /** An empty box starts with what the held item already is. */
-    private val typeCompleter = Completer { (listOf(BuiltInRegistries.ITEM.getKey(target.item).toString()) + itemIds).distinct() }
+    /** SkyBlock ids, then vanilla ones; only vanilla ones after `minecraft:`. An empty box starts with the held item. */
+    private val typeCompleter = Completer { typed ->
+        when {
+            typed.isBlank() -> listOfNotNull(CustomItems.idsOf(target).id?.takeIf { SkyBlockItems.find(it) != null }, BuiltInRegistries.ITEM.getKey(target.item).toString())
+            ':' in typed -> itemIds
+            else -> SkyBlockItems.ids + itemIds
+        }
+    }
     private val dyeCompleter = Completer { SkyBlockDyes.all.map { it.name } }
     private val hexCompleter = Completer { SkyBlockDyes.all.map { it.hexText }.distinct() }
 
@@ -94,6 +101,7 @@ object CustomizeScreen : SkyFartScreen(Component.literal("Customize Item")) {
                 MenuParts.Header("Customize Item", WIDTH)
                 ItemRow()
                 ScrollColumn(WIDTH, { panelHeight() - MenuParts.HEADER - ITEM_ROW - FOOTER - MenuParts.FOOTER }) {
+                    TexturesRow()
                     val editing = watch { editKey() }
                     if (target.isEmpty) {
                         Hint("Hold an item, then run /sf customize to change its look.")
@@ -149,23 +157,24 @@ object CustomizeScreen : SkyFartScreen(Component.literal("Customize Item")) {
         }
     }
 
+    /** Clean View's *No SkyBlock Textures*, for every item; the same setting as in the ClickGUI. */
+    @Composable
+    private fun TexturesRow() {
+        SwitchRow("${SkyBlockTextures.NAME} (All Items)", "Every item you have not customized looks like its vanilla Minecraft item. The same setting as in the ClickGUI under Clean View, which has to be on for it.", { SkyBlockTextures.disabled }) {
+            status = if (SkyBlockTextures.toggle()) "§aAlso turned on Clean View." else "§aSaved."
+        }
+    }
+
     @Composable
     private fun TypeSection() {
-        val shown = watch { current()?.type }
+        val shown = watch { current()?.let { it.skyBlockId ?: it.type } }
         Section("Item Type", shown?.removePrefix("minecraft:").orEmpty())
-        FieldRow(typeText, { typeText = it }, "Item ID, Tab to complete", 64, {
-            val item = CustomItems.itemFor(typeText)
-            if (item == null) status = "§cNo item called \"${typeText.trim()}\"."
-            else {
-                typeText = BuiltInRegistries.ITEM.getKey(item).toString()
-                edit { it.type = typeText }
-            }
-        }, {
+        FieldRow(typeText, { typeText = it }, "Item ID, Tab to complete", 64, ::applyType, {
             typeText = ""
-            edit { it.type = null }
+            edit(::clearType)
         }, typeCompleter::next, remember(typeText) { typeCompleter.rest(typeText) })
-        Hint("Example: minecraft:diamond_sword or minecraft:player_head")
-        SwitchRow("Override SkyBlock Texture", "Removes the item model Hypixel's resource pack gives this item, so the item type you picked shows. Off keeps Hypixel's texture.", { overrideTexture }) {
+        Hint("Example: HYPERION, WARDEN_HELMET, or minecraft:diamond_sword")
+        SwitchRow("Override SkyBlock Texture", "On: shows the plain vanilla item. Off: shows Hypixel's texture, of the SkyBlock item you entered or else of the held item.", { overrideTexture }) {
             overrideTexture = !overrideTexture
             if (current() != null) edit {}
         }
@@ -250,8 +259,8 @@ object CustomizeScreen : SkyFartScreen(Component.literal("Customize Item")) {
     private fun SavedRow(entryKey: String, label: String) {
         val custom = CustomItems.get(entryKey) ?: return
         val parts = listOfNotNull(
-            custom.type?.removePrefix("minecraft:"),
-            custom.skull?.let { "head texture" },
+            custom.skyBlockId ?: custom.type?.removePrefix("minecraft:"),
+            custom.skull?.takeIf { custom.skyBlockId == null }?.let { "head texture" },
             custom.dyeName?.let { "$it dye" } ?: custom.dye?.let { "dye #%06X".format(it) },
         ).joinToString(", ")
         val scope = if (entryKey.startsWith("type:")) "§eall §8· " else ""
@@ -333,6 +342,42 @@ object CustomizeScreen : SkyFartScreen(Component.literal("Customize Item")) {
         }.size(WIDTH, FIELD + 3)
     }
 
+    /** A SkyBlock id brings its vanilla item, head texture and leather color; a vanilla id only changes the type. */
+    private fun applyType() {
+        val look = if (':' in typeText) null else SkyBlockItems.find(typeText)
+        val item = CustomItems.itemFor(look?.type ?: typeText)
+        if (item == null) {
+            status = "§cNo item called \"${typeText.trim()}\"."
+            return
+        }
+        val type = BuiltInRegistries.ITEM.getKey(item).toString()
+        typeText = look?.id ?: type
+        if (look != null) overrideTexture = !look.needsModel
+        edit {
+            clearType(it)
+            it.type = type
+            if (look == null) return@edit
+            it.skyBlockId = look.id
+            it.model = look.model
+            it.skull = look.skull?.let(CustomItems::skullValue)
+            it.dye = look.color
+            it.dyeName = null
+        }
+        if (look?.needsModel == true) status = "§aSaved. It only has a SkyBlock texture, so that is kept."
+        hexText = current()?.dye?.let { "#%06X".format(it) }.orEmpty()
+    }
+
+    /** Removes the item type, and the head texture and color that came with a SkyBlock id. */
+    private fun clearType(custom: CustomItems.Custom) {
+        custom.type = null
+        if (custom.skyBlockId == null) return
+        custom.skyBlockId = null
+        custom.model = null
+        custom.skull = null
+        custom.dye = null
+        custom.dyeName = null
+    }
+
     private fun edit(change: (CustomItems.Custom) -> Unit) {
         val key = editKey() ?: return
         val custom = CustomItems.edit(key, target.hoverName.string)
@@ -345,7 +390,7 @@ object CustomizeScreen : SkyFartScreen(Component.literal("Customize Item")) {
     /** Shows what is saved for the item (or type) being edited. */
     private fun loadFields() {
         val custom = current()
-        typeText = custom?.type.orEmpty()
+        typeText = custom?.let { it.skyBlockId ?: it.type }.orEmpty()
         skullText = ""
         hexText = custom?.dye?.let { "#%06X".format(it) }.orEmpty()
         overrideTexture = custom?.overrideTexture ?: true
