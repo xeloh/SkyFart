@@ -7,6 +7,7 @@ import com.mojang.authlib.GameProfile
 import com.mojang.authlib.properties.Property
 import com.mojang.authlib.properties.PropertyMap
 import com.skyfart.SkyFart
+import com.skyfart.features.impl.inventory.ProfileViewer
 import com.skyfart.features.impl.render.SkyBlockTextures
 import com.skyfart.utils.skyblock.SkyBlockItem
 import net.minecraft.core.component.DataComponentType
@@ -168,6 +169,7 @@ object CustomItems {
     /** The stack to draw for [stack]: itself, or a changed copy. Called for every drawn item, so it is cheap when unused. */
     @JvmStatic
     fun apply(stack: ItemStack): ItemStack {
+        if (ProfileViewer.drawing) return stack
         val noTextures = SkyBlockTextures.disabled
         if ((entries.isEmpty() && !noTextures) || stack.isEmpty) return stack
         var cached = cache[stack]

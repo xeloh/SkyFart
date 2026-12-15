@@ -1,7 +1,10 @@
 package com.skyfart.mixin;
 
+import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
+import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.skyfart.features.impl.inventory.ContainerBackground;
 import com.skyfart.features.impl.inventory.InventoryScale;
+import com.skyfart.features.impl.inventory.ProfileViewer;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
@@ -29,6 +32,12 @@ public abstract class ScreenMixin {
             this.width = (int) Math.ceil(width / scale);
             this.height = (int) Math.ceil(height / scale);
         }
+    }
+
+    /** Profile Viewer: items in its screens are drawn without custom looks. */
+    @WrapMethod(method = "extractRenderStateWithTooltipAndSubtitles")
+    private void skyfart$profileViewer(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float a, Operation<Void> original) {
+        ProfileViewer.draw((Screen) (Object) this, () -> original.call(graphics, mouseX, mouseY, a));
     }
 
     /** Container Background: replaces the dark gradient behind container screens. */

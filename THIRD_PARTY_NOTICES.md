@@ -6,6 +6,34 @@ code. The code and assets listed below come from other projects and keep their o
 
 This file is also shipped inside the mod jar as `THIRD_PARTY_NOTICES_SkyFart.md`.
 
+## SkyBlockPV (Profile Viewer)
+
+**Portions of this code are from the SkyBlockPv mod.**
+
+- Project: [meowdding/skyblock-pv](https://github.com/meowdding/skyblock-pv) by Owdding (Meowdding)
+- Licence: SkyBlockPv License v1.1, full text in [LICENSE_SkyBlockPv.md](LICENSE_SkyBlockPv.md) (shipped in the jar):
+  MIT with an attribution requirement for code, and Creative Commons Attribution 4.0 International
+  ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)) for everything else.
+- Use: the codebase of SkyFart's Profile Viewer. It was first changed into a mod of its own, SkyFart Profile Viewer
+  (SF PV, by xeloh), and then merged into SkyFart.
+  - Code, under that licence: `src/main/kotlin/me/owdding`, `src/main/java/me/owdding`, `src/main/resources/repo`,
+    `buildSrc`, and parts of `build.gradle.kts`, `settings.gradle.kts` and `stonecutter.gradle.kts`.
+  - Other files, under CC BY 4.0: `src/lang`, and `src/main/resources/assets/skyblock-pv` except the NotEnoughUpdates
+    textures below. Some are changed from the originals, such as the language files.
+  - xeloh's changes to these files are under the same terms as the files.
+
+## NotEnoughUpdates (Profile Viewer)
+
+- Project: [NotEnoughUpdates/NotEnoughUpdates](https://github.com/NotEnoughUpdates/NotEnoughUpdates)
+- Licence: GNU Lesser General Public License v3.0 or later ([LICENSE](LICENSE), [COPYING](COPYING)),
+  Copyright (C) 2022 NotEnoughUpdates contributors (Moulberry and others)
+- Use: the Profile Viewer's design, page layouts and textures
+  (`src/main/resources/assets/skyblock-pv/textures/gui/neu`).
+- `src/main/resources/repo/skyblock_xp.json` is made from the NotEnoughUpdates item repository (MIT, see below and
+  `src/main/resources/repo/NOTICE.txt`).
+
+SkyFart is not affiliated with or endorsed by the SkyBlockPV or NotEnoughUpdates teams, or by Hypixel.
+
 ## Odin
 
 - Project: [odtheking/Odin](https://github.com/odtheking/Odin)
@@ -288,6 +316,12 @@ SOFTWARE.
   `/sf filter` command are SkyFart's own, so SkyFart stays under LGPL-3.0.
 
 ## Bundled libraries
+
+- For the Profile Viewer, each an unchanged jar inside SkyFart's (with its own bundled libraries and licences):
+  - [SkyBlock API](https://github.com/SkyblockAPI/SkyblockAPI), [Meowdding Lib](https://github.com/meowdding/meowdding-lib),
+    [Olympus](https://github.com/terrarium-earth/Olympus), [Resourceful Lib](https://github.com/Team-Resourceful/ResourcefulLib),
+    [Resourceful Config](https://github.com/Team-Resourceful/ResourcefulConfigKt) and its Kotlin extension — MIT License
+  - [Text Placeholder API](https://github.com/Patbox/TextPlaceholderAPI) by Patbox — GNU LGPL v3.0
 
 - [Jetpack Compose runtime](https://developer.android.com/jetpack/androidx/releases/compose-runtime)
   (`androidx.compose.runtime:runtime-desktop`) and its AndroidX dependencies — Apache License 2.0.

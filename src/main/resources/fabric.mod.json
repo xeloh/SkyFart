@@ -3,11 +3,15 @@
   "id": "${mod_id}",
   "version": "${version}",
   "name": "${mod_name}",
-  "description": "An open-source Hypixel SkyBlock quality-of-life mod.",
+  "description": "An open-source Hypixel SkyBlock quality-of-life mod with a built-in profile viewer (/pv).\n\nProfile viewer: UI design and textures from NotEnoughUpdates by Moulberry and the NEU contributors (LGPL-3.0), built on the SkyBlockPV codebase by Owdding (Meowdding). Portions of this code are from the SkyBlockPv mod.",
   "authors": ["SkyFart contributors"],
-  "contributors": ["odtheking (Odin ClickGUI and HUD editor, BSD-3-Clause)"],
+  "contributors": [
+    "odtheking (Odin ClickGUI and HUD editor, BSD-3-Clause)",
+    "Moulberry and the NotEnoughUpdates contributors (profile viewer design and textures, LGPL-3.0)",
+    "Owdding / Meowdding (SkyBlockPV, the profile viewer's base codebase)"
+  ],
   "contact": {},
-  "license": "LGPL-3.0-only",
+  "license": ["LGPL-3.0-only", "LicenseRef-SkyBlockPv-1.1"],
   "environment": "client",
   "entrypoints": {
     "client": [
@@ -15,10 +19,13 @@
         "adapter": "kotlin",
         "value": "com.skyfart.SkyFart"
       }
-    ]
+    ],
+    "catharsis:imc/item_id": ["me.owdding.skyblockpv.utils.CatharsisSupport::id"],
+    "catharsis:imc/disabled": ["me.owdding.skyblockpv.utils.CatharsisSupport::disabled"]
   },
   "mixins": [
-    "skyfart.mixins.json"
+    "skyfart.mixins.json",
+    "skyblockpv.mixins.json"
   ],
   "accessWidener": "skyfart.accesswidener",
   "custom": {
@@ -29,6 +36,17 @@
     "fabric-api": ">=${fabric_api_version}",
     "fabric-language-kotlin": ">=${fabric_kotlin_version}",
     "minecraft": "${minecraft_range}",
-    "java": ">=25"
+    "java": ">=25",
+    "resourcefullib": ">=${rlib}",
+    "olympus": ">=${olympus}",
+    "skyblock-api": ">=${sbapi}",
+    "meowdding-lib": ">=${mlib}",
+    "resourcefulconfigkt": ">=${rconfigkt}",
+    "resourcefulconfig": ">=${rconfig}"
+  },
+  "breaks": {
+    "sfpv": "*",
+    "neu-pv-revived": "*",
+    "skyblockpv": "*"
   }
 }

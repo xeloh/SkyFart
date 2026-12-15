@@ -35,6 +35,8 @@ object StreamerSkins {
         return if (StreamerNames.aliases[player.lowercase()]?.slim == true) alex else steve
     }
 
+    fun default(alias: StreamerNames.Alias): PlayerSkin = if (alias.slim) alex else steve
+
     /** The player [info] stands for: themselves, or the one named in a line of SkyBlock's tab list. Null: nobody. */
     private fun playerOf(info: PlayerInfo): String? {
         if (info.profile.id.version() == 4) return info.profile.name

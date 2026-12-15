@@ -43,6 +43,7 @@ import com.skyfart.features.impl.hud.CoordinatesHud
 import com.skyfart.features.impl.inventory.ContainerValue
 import com.skyfart.features.impl.inventory.InventoryScale
 import com.skyfart.features.impl.inventory.NoCursorReset
+import com.skyfart.features.impl.inventory.ProfileViewer
 import com.skyfart.features.impl.inventory.ProtectItem
 import com.skyfart.features.impl.inventory.ReplaceRomanNumerals
 import com.skyfart.features.impl.inventory.ScrollableTooltips
@@ -91,7 +92,7 @@ object ModuleManager {
             ChatTweaks, ChatMacros, CommandAliases, ChatBloat,
             // Inventory
             ScrollableTooltips, InventoryScale, NoCursorReset, Tweaker, StorageOverlay, ProtectItem, SlotBinding,
-            ReplaceRomanNumerals, ContainerValue, WardrobeKeybinds,
+            ReplaceRomanNumerals, ContainerValue, WardrobeKeybinds, ProfileViewer,
             // HUD (Custom Crosshair has its own menu: /sf crosshair)
             PerformanceHud, CoordinatesHud, KickTimer, CooldownDisplay, HideHunger, OverlayTweaks, CustomCrosshair,
             // Render (Animations & Size has its own menu: /sf animations)

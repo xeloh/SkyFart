@@ -5,15 +5,7 @@ pluginManagement {
         maven("https://maven.fabricmc.net/")
         maven("https://maven.kikugie.dev/snapshots")
         maven("https://maven.kikugie.dev/releases")
-    }
-
-    val loom_version = providers.gradleProperty("loom_version").get()
-    val kotlin_version = providers.gradleProperty("kotlin_version").get()
-
-    plugins {
-        id("net.fabricmc.fabric-loom") version loom_version
-        kotlin("jvm") version kotlin_version
-        kotlin("plugin.compose") version kotlin_version
+        maven("https://maven.teamresourceful.com/repository/maven-public/")
     }
 }
 
@@ -31,5 +23,14 @@ stonecutter {
     create(rootProject) {
         versions.forEach { version(it) }
         vcsVersion = versions.first()
+    }
+}
+
+// Profile Viewer libraries: gradle/libs.versions.toml, and gradle/<mc>.versions.toml for those that differ by version.
+dependencyResolutionManagement {
+    versionCatalogs {
+        versions.forEach {
+            create("libs${it.replace(".", "")}") { from(files("gradle/${it.replace(".", "_")}.versions.toml")) }
+        }
     }
 }

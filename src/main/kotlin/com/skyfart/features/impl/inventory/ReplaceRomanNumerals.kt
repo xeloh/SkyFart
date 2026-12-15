@@ -41,6 +41,9 @@ object ReplaceRomanNumerals : Module(
     @JvmStatic
     fun displayName(name: Component): Component = if (enabled && displayNames) RomanNumerals.replace(name) else name
 
+    /** Tiers the Profile Viewer writes out itself (collections and minions). */
+    fun tier(numeral: String): String = if (enabled) RomanNumerals.replace(numeral) else numeral
+
     @JvmStatic
     fun effectName(name: Component): Component = if (enabled && potionEffects) RomanNumerals.replace(name) else name
 }

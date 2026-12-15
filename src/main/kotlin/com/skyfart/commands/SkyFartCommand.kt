@@ -21,6 +21,8 @@ import com.skyfart.features.impl.render.ClickGUIModule
 import com.skyfart.features.impl.render.Nicknaming
 import com.skyfart.utils.PlayerNames
 import com.skyfart.utils.modMessage
+import me.owdding.skyblockpv.SkyBlockPv
+import me.owdding.skyblockpv.command.SkyBlockPlayerSuggestionProvider
 import net.fabricmc.fabric.api.client.command.v2.ClientCommands.argument
 import net.fabricmc.fabric.api.client.command.v2.ClientCommands.literal
 import net.fabricmc.fabric.api.client.command.v2.FabricClientCommandSource
@@ -35,6 +37,7 @@ import net.minecraft.network.chat.HoverEvent
  * wrapped in double quotes; `\"` inside quotes is a literal quote.
  *
  * - `/sf` opens the ClickGUI, `/sf help` lists every command
+ * - `/sf pv [player]` opens the Profile Viewer (also `/pv`)
  * - `/sf hud`, `/sf resethud`, `/sf resetgui`
  * - `/sf alias [list]`, `/sf alias [add] <name> <command>`, `/sf alias remove <name>` (a leading `/` on the name is fine)
  * - `/sf macro [list]`, `/sf macro set <slot> <text>`, `/sf macro clear <slot>`
@@ -53,6 +56,7 @@ object SkyFartCommand {
     private val USAGE = linkedMapOf(
         "help" to listOf("/sf help §8- this list"),
         "hud" to listOf("/sf hud §8- open the HUD editor"),
+        "pv" to listOf("/sf pv [player] §8- SkyBlock profile of a player, or yours (also /pv)"),
         "ping" to listOf("/sf ping §8- your ping (also /ping)"),
         "tps" to listOf("/sf tps §8- the server's TPS (also /tps)"),
         "fps" to listOf("/sf fps §8- your FPS (also /fps)"),
@@ -125,6 +129,7 @@ object SkyFartCommand {
                 1
             }
             .apply { TREE.forEach { then(node(it, it.name)) } }
+            .then(profileViewer())
             .then(text("command", "")) // anything else: says what is wrong and lists the commands
 
     /** The literal for [node] (with its subcommands), which runs [path] as soon as Enter is pressed. */
@@ -138,6 +143,15 @@ object SkyFartCommand {
                 node.children.forEach { then(node(it, "$path ${it.name}")) }
                 if (node.text) then(text("text", "$path "))
             }
+
+    /** Like `/pv`, with its player suggestions. */
+    private fun profileViewer(): LiteralArgumentBuilder<FabricClientCommandSource> =
+        literal("pv")
+            .executes {
+                run("pv")
+                1
+            }
+            .then(text("player", "pv ").suggests(SkyBlockPlayerSuggestionProvider))
 
     private fun text(name: String, prefix: String): RequiredArgumentBuilder<FabricClientCommandSource, String> =
         argument(name, StringArgumentType.greedyString()).executes { context ->
@@ -340,6 +354,7 @@ object SkyFartCommand {
         when (command) {
             "help", "?" -> help()
             "hud" -> if (args.isEmpty()) SkyFart.openScreen(HudManager) else usage(command, "/sf hud takes no arguments.")
+            "pv" -> if (args.size <= 1) SkyBlockPv.open(args.firstOrNull()?.text) else usage(command, "Give one player name.")
             in StatCommands.NAMES -> if (args.isEmpty()) StatCommands.run(command) else usage(command, "/sf $command takes no arguments.")
             "resethud" -> if (args.isEmpty()) {
                 HudManager.resetHUDS()

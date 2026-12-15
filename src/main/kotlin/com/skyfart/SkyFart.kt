@@ -22,6 +22,7 @@ import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import me.owdding.skyblockpv.SkyBlockPv
 import net.fabricmc.api.ClientModInitializer
 import net.fabricmc.fabric.api.client.command.v2.ClientCommandRegistrationCallback
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents
@@ -107,6 +108,8 @@ object SkyFart : ClientModInitializer {
                 client.setScreenAndShow(it)
             }
         }
+
+        SkyBlockPv.onInitializeClient()
 
         logger.info("$MOD_NAME $version initialized with ${ModuleManager.modules.size} modules")
     }

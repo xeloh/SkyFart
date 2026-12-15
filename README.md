@@ -1,17 +1,20 @@
 # SkyFart
 
-An open-source Hypixel SkyBlock quality-of-life mod for Fabric.
+An open-source Hypixel SkyBlock quality-of-life mod for Fabric, with the classic NotEnoughUpdates profile viewer built in.
 
 - Minecraft **26.2** and **26.3** (multi-version via [Stonecutter](https://stonecutter.kikugie.dev/))
 - Fabric Loader, Fabric API, Fabric Language Kotlin, Java 25
 - Licence: **LGPL-3.0** ([LICENSE](LICENSE), [COPYING](COPYING)); a few files adapted from DulkirMod-Fabric are
-  MPL-2.0, as marked at their top. See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)
+  MPL-2.0, as marked at their top, and the Profile Viewer's code and assets keep the licences of SkyBlockPV
+  ([LICENSE_SkyBlockPv.md](LICENSE_SkyBlockPv.md)) and NotEnoughUpdates (LGPL-3.0). Portions of this code are from the SkyBlockPv mod. See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)
 
 ## Usage
 
 | Action | How |
 | --- | --- |
 | Open the ClickGUI | `/sf`, `/skyfart`, or the **Right Shift** keybind (change it under *Misc → Click GUI → Keybind*); only on Hypixel SkyBlock |
+| Open your SkyBlock profile, or another player's | `/sf pv [player]` or `/pv [player]` (also `/sfpv pv`, `/sbpv pv`); only on SkyBlock |
+| Profile Viewer settings | `/pv config` or `/sfpv`, or *Inventory → Profile Viewer → Open Settings* |
 | Open the HUD editor | `/sf hud`, or *Misc → Click GUI → Open HUD Editor* |
 | Reset HUD positions | `/sf resethud` |
 | Reset panel positions | `/sf resetgui` |
@@ -51,6 +54,11 @@ HUD editor: drag elements to move them (they snap to screen edges, centres and o
 Settings are saved to `config/skyfart/skyfart-config.json`. Other data in `config/skyfart/`:
 `aliases.json` (command aliases; it starts with `/dt` → `/warp dungeon_hub`), `protected_items.json`
 (Protect Item), `animation_presets.json` (saved Item Animations presets), `chat_bloat.json` (Chat Bloat presets and custom filters), `sound_mixer.json` (Sound Mixer volumes and mutes), `slot_binds.json` (Slot Binding binds and locked slots), `custom_items.json` (item customizer), `nicknames.json` (nicknames), `chat_commands.json` (Chat Commands settings, trigger whitelist and, if you enter one, your Hypixel API key: do not share this file), `social_lists.json` (friends and guild members seen in chat, for the nickname filters) and `storage/<account uuid>.nbt` (Storage Overlay cache).
+The Profile Viewer keeps the files of the separate mod it was: `config/skyblockpv/` (settings) and `config/sfpv/` (cache and
+reminders), so nothing has to be set up again.
+
+**Upgrading from SkyFart Profile Viewer (SF PV):** delete its jar from the `mods` folder, it is part of SkyFart now. The game does not
+start with both, nor with SkyBlockPV next to SkyFart.
 
 Updates: once per game session SkyFart asks GitHub for the latest release of the repository set as `github_repo`
 in `gradle.properties` ([xeloh/SkyFart](https://github.com/xeloh/SkyFart); a plain public request with no player
@@ -144,6 +152,24 @@ release, a highlighted line with its version and a clickable download link comes
   `moulberry.codes` as fallback); no player data is sent.
 - **Wardrobe Keybinds**: keys for Wardrobe slots 1-18, Equipment Loadout slots 1-12, page arrows and
   unequip. They only work while that menu is already open, and each press is one click in it.
+
+- **Profile Viewer** (`/sf pv [player]`, `/pv [player]`): NotEnoughUpdates' profile viewer for current Minecraft versions, with its window,
+  tabs and page layouts, built on [SkyBlockPV](https://github.com/meowdding/skyblock-pv).
+  - Pages: main page, SkyBlock XP breakdown, dungeons, extra stats, inventories, collections, pets, mining, fishing,
+    bestiary, foraging, farming, museum, Chocolate Factory and Rift. Below the window: profile selector, *Open in
+    SkyCrypt*, *Settings* and a player search.
+  - Elsewhere: click a player's name in chat to open their profile, a chat line to open whoever joins your Party Finder
+    group, a button in Hypixel's own profile menu, and *Open Pv* instead of *Statistics* on the pause screen.
+    Each has its switch in `/pv config`; turning the module off removes all of them. The commands always work.
+  - The ClickGUI block has *Open Settings* and *View My Profile*, and a key for each (*Settings Key*, *My Profile Key*; none set).
+  - Items look as they do on SkyBlock: `/sf customize` looks and *No SkyBlock Textures* are left out here.
+    *Replace Roman Numerals* also covers the tiers on the collections page.
+  - With *Streamer Mode* on, names are masked, the SkyBlock level is the made-up one, emblems are left out, every
+    skin (yours too) is Steve or Alex, and *Open in SkyCrypt* is off, as that page shows the real name. Searches still
+    look up the real player, also when you pick a `SkyblockPlayer#0001` in the search box.
+  - Data: profiles come from the viewer's own proxy for Hypixel's API (*Custom API URL* in its settings replaces it), so it is sent
+    the account id of the player you look up. Usernames are looked up at `playerdb.co`, and item, skill and
+    currency data come from public lists.
 
 **HUD** (move and scale the elements in `/sf hud`)
 
@@ -295,7 +321,9 @@ The friend and guild filters use what Hypixel shows in chat: open your `/fl` pag
 
 Jars for both Minecraft versions end up in `build/libs/`. The sources in `src/` are written against
 26.3 (the active Stonecutter version); Stonecutter rewrites the few renamed imports for 26.2 (see
-`stonecutter.gradle.kts`). Files that differ per version (shaders, access widener) live in
+`stonecutter.gradle.kts`). The Profile Viewer's sources are in `src/main/*/me/owdding/skyblockpv`, its language files in
+`src/lang`; `buildSrc` has its build tasks, one of which downloads the museum item list from Hypixel's public API, so a
+clean build needs internet. Files that differ per version (shaders, access widener) live in
 `src/versioned/<minecraft>/`.
 
 Run the client with `.\gradlew.bat :26.3:runClient` (or `:26.2:runClient`). With the environment

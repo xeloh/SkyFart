@@ -1,11 +1,17 @@
-﻿import org.jetbrains.kotlin.gradle.dsl.JvmTarget
+import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 import org.jetbrains.kotlin.gradle.tasks.KotlinCompile
 
 // Applied by Stonecutter to every version project (versions/26.2, versions/26.3).
+// The Profile Viewer (me.owdding.skyblockpv) adds buildSrc, the code generators and the libraries marked below.
 plugins {
     id("net.fabricmc.fabric-loom")
     kotlin("jvm")
     kotlin("plugin.compose")
+    id("museum-data")
+    id("versioned-catalogues")
+    id("me.owdding.auto-mixins")
+    id("me.owdding.resources")
+    id("com.google.devtools.ksp")
 }
 
 val minecraftVersion = property("minecraft_version") as String
@@ -30,6 +36,16 @@ repositories {
     maven("https://pkgs.dev.azure.com/djtheredstoner/DevAuth/_packaging/public/maven/v1") {
         content { includeGroup("me.djtheredstoner") }
     }
+
+    // Profile Viewer libraries
+    fun scopedMaven(url: String, vararg groups: String) = maven(url) { content { groups.forEach(::includeGroupAndSubgroups) } }
+    scopedMaven(
+        "https://maven.teamresourceful.com/repository/maven-public/",
+        "earth.terrarium", "com.teamresourceful", "tech.thatgravyboat", "me.owdding", "com.terraformersmc",
+    )
+    scopedMaven("https://repo.hypixel.net/repository/Hypixel", "net.hypixel")
+    scopedMaven("https://api.modrinth.com/maven", "maven.modrinth")
+    scopedMaven("https://maven.nucleoid.xyz/", "eu.pb4")
 }
 
 // Libraries shipped inside the mod jar (Compose runtime, as Odin does).
@@ -48,6 +64,40 @@ dependencies {
         exclude("org.jetbrains.kotlinx", "kotlinx-coroutines-core")
         exclude("org.jetbrains.kotlinx", "kotlinx-coroutines-core-jvm")
     }
+
+    // Profile Viewer: shipped inside the jar as mods of their own, so another mod's newer copy is used instead if there is one.
+    val skyblockApi = "tech.thatgravyboat:skyblock-api-$minecraftVersion"
+    val meowddingLib = "me.owdding.meowdding-lib:meowdding-lib-$minecraftVersion"
+    implementation(versionedCatalog["skyblockapi"]) { capabilities { requireCapability(skyblockApi) } }
+    include(versionedCatalog["skyblockapi"]) { capabilities { requireCapability(skyblockApi) } }
+    implementation(versionedCatalog["meowdding.lib"]) { capabilities { requireCapability(meowddingLib) } }
+    include(versionedCatalog["meowdding.lib"]) { capabilities { requireCapability(meowddingLib) } }
+    for (library in listOf("placeholders", "resourceful.lib", "resourceful.config", "resourceful.configkt", "olympus")) {
+        implementation(versionedCatalog[library])
+        include(versionedCatalog[library])
+    }
+    implementation(versionedCatalog["mixinconstraints"])
+    for (generator in listOf("meowdding.ktmodules", "meowdding.ktcodecs")) {
+        compileOnly(versionedCatalog[generator])
+        ksp(versionedCatalog[generator])
+    }
+}
+
+ksp {
+    arg("meowdding.project_name", "SkyBlockPv")
+    arg("meowdding.package", "me.owdding.skyblockpv.generated")
+}
+
+// Writes skyblockpv.mixins.json from the mixins in this package; SkyFart's own list is src/main/resources/skyfart.mixins.json.
+autoMixins {
+    mixinPackage = "me.owdding.skyblockpv.mixin"
+    projectName = "skyblockpv"
+}
+
+compactingResources {
+    basePath = "repo"
+    pathDirectory = "../../src"
+    configureTask(tasks.named<AbstractCopyTask>("processResources").get())
 }
 
 configurations.named("include") {
@@ -83,6 +133,9 @@ tasks.withType<JavaCompile>().configureEach {
 tasks.withType<KotlinCompile>().configureEach {
     compilerOptions {
         jvmTarget.set(JvmTarget.JVM_25)
+        allWarningsAsErrors.set(true)
+        optIn.addAll("tech.thatgravyboat.skyblockapi.api.events.remote.SkyBlockPvRequired", "kotlin.time.ExperimentalTime")
+        freeCompilerArgs.addAll("-Xnullability-annotations=@org.jspecify.annotations:warn", "-Xcontext-sensitive-resolution")
     }
     // An early `return@key`/`return@...` in an inline Compose lambda can compile to a call the JVM rejects when the
     // class is loaded, which a normal build does not notice. Fail the build instead of the game.
@@ -102,17 +155,28 @@ val modJsonReplacements = mapOf(
     "fabric_api_version" to property("fabric_api_version") as String,
     "fabric_kotlin_version" to property("fabric_kotlin_version") as String,
     "github_repo" to (findProperty("github_repo") as String?).orEmpty().trim(),
+    "rlib" to versionedCatalog.versions["resourceful-lib"].toString(),
+    "olympus" to versionedCatalog.versions["olympus"].toString(),
+    "sbapi" to versionedCatalog.versions["skyblockapi"].toString(),
+    "mlib" to versionedCatalog.versions["meowdding.lib"].toString(),
+    "rconfigkt" to versionedCatalog.versions["resourceful.configkt"].toString(),
+    "rconfig" to versionedCatalog.versions["resourceful-config"].toString(),
 )
 
 tasks.processResources {
     val replacements = modJsonReplacements
     inputs.properties(replacements)
     filesMatching("fabric.mod.json") { expand(replacements) }
+    from(rootProject.file("src/lang")) {
+        include("*.json")
+        into("assets/skyblock-pv/lang")
+    }
 }
 
 tasks.jar {
     from(rootProject.file("LICENSE")) { rename { "LICENSE_$modName" } }
     from(rootProject.file("COPYING")) { rename { "COPYING_$modName" } }
+    from(rootProject.file("LICENSE_SkyBlockPv.md"))
     from(rootProject.file("THIRD_PARTY_NOTICES.md")) { rename { "THIRD_PARTY_NOTICES_$modName.md" } }
 }
 
