@@ -68,7 +68,7 @@ object SkyFartCommand {
             "/sf macro set <1-${ChatMacros.MAX_SLOTS}> <text>",
             "/sf macro clear <1-${ChatMacros.MAX_SLOTS}>",
         ),
-        "protectitem" to listOf("/sf protectitem §8- protect/unprotect the held item", "/sf protectitem list"),
+        "protectitem" to listOf("/sf protectitem §8- protect/unprotect the held item (also /protectitem)", "/sf protectitem list"),
         "bloat" to listOf("/sf bloat §8- open the Chat Bloat menu"),
         "animations" to listOf("/sf animations §8- open the Animations & Size menu (also /animations)"),
         "sounds" to listOf("/sf sounds §8- open the Sound Mixer"),

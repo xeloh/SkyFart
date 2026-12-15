@@ -160,8 +160,9 @@ object CustomizeScreen : SkyFartScreen(Component.literal("Customize Item")) {
     /** Clean View's *No SkyBlock Textures*, for every item; the same setting as in the ClickGUI. */
     @Composable
     private fun TexturesRow() {
-        SwitchRow("${SkyBlockTextures.NAME} (All Items)", "Every item you have not customized looks like its vanilla Minecraft item. The same setting as in the ClickGUI under Clean View, which has to be on for it.", { SkyBlockTextures.disabled }) {
-            status = if (SkyBlockTextures.toggle()) "§aAlso turned on Clean View." else "§aSaved."
+        SwitchRow("${SkyBlockTextures.NAME} (All Items)", "Items you have not customized look like their vanilla Minecraft item. Items that are only paper underneath keep their texture. The same setting as in the ClickGUI under Clean View; it works even while Clean View is off.", { SkyBlockTextures.disabled }) {
+            SkyBlockTextures.toggle()
+            status = "§aSaved."
         }
     }
 

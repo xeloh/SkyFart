@@ -17,7 +17,7 @@ An open-source Hypixel SkyBlock quality-of-life mod for Fabric.
 | Reset panel positions | `/sf resetgui` |
 | List / add / remove command aliases | `/sf alias list`, `/sf alias <name> <command>` (or `/sf alias add ...`; a leading `/` on the name is fine: `/sf alias /b /hub`), `/sf alias remove <name>` |
 | List / set / clear chat macros | `/sf macro list`, `/sf macro set <slot> <text>`, `/sf macro clear <slot>` |
-| Protect / unprotect the held item | `/sf protectitem` (or the *Protect Key* over an item in a menu); `/sf protectitem list` |
+| Protect / unprotect the held item | `/sf protectitem` or `/protectitem` (or the *Protect Key* over an item in a menu); `/sf protectitem list` |
 | Chat Bloat menu | `/sf bloat` (or *Chat → Chat Bloat → Open Bloat Menu*, or its *Menu Key*) |
 | Custom chat filters | `/sf filter "text"` (or `/sf filter add "text"`; toggles the filter if it exists, or the preset the text names or matches), `/sf filter remove "text"`, `/sf filter list`, `/sf filter clear` |
 | List every command and menu (click one to type it) | `/sf help` |
@@ -124,6 +124,8 @@ release, a highlighted line with its version and a clickable download link comes
 - **Protect Item**: stops protected items from being dropped (drop key, Q in menus, dragging out),
   sold to NPCs, put into trades or salvaged. Toggle with `/sf protectitem` (held item) or the *Protect Key*
   (hovered item in a menu, held item outside). Can also protect every starred or recombobulated item.
+  `/protectitem` does the same as `/sf protectitem`. If another mod has a `/protectitem` too (LayBalt-QOL does),
+  SkyFart's runs while this module is on and the other mod's while it is off.
   *Allow Trading* (off by default) lets them into player trades; the rest stays blocked.
   Protected items get a `Protected by SkyFart` line at the bottom of their tooltip. *Protect Sound*
   plays the Etherwarp sound when an item is protected or unprotected.
@@ -181,13 +183,14 @@ release, a highlighted line with its version and a clickable download link comes
   - *Particles & Effects*: hides block-breaking particles, potion swirls (your own, or everyone's), large
     explosion particles and lightning bolts.
   - *Item Textures*: *No SkyBlock Textures* (off by default) disables the item textures of Hypixel's resource pack,
-    so every item looks like its vanilla Minecraft item. Also a switch in `/sf customize`. Newer SkyBlock items are
-    plain paper underneath and show as that. Items customized with *Override SkyBlock Texture* off keep theirs.
+    so items look like their vanilla Minecraft item. Items that are only paper underneath (Abiphones, Vacuums and
+    many newer items) keep their texture, and so do items customized with *Override SkyBlock Texture* off. Also a
+    switch in `/sf customize`. It works on its own, whether Clean View is on or off.
   - *Glint & Skulls*: removes the enchantment glint, and optionally hides placed skulls, skulls worn by
     players and mobs, and floating skulls on armor stands. *Prevent Placing Skulls* (off by default) stops player
     heads, such as Power Orbs, from being placed as blocks. Their right-click abilities still work, and so do
-    clicks on chests, doors and End Portal Frames. Minions are heads too. *Protected Skulls Only* limits it to items
-    protected with Protect Item.
+    clicks on chests, doors and End Portal Frames. Minions are heads too: a chat line reminds you when you take one in
+    hand. *Protected Skulls Only* limits it to items protected with Protect Item.
   - *Projectiles*: hides your own projectiles for a moment after you shoot, arrows lying in blocks, and
     arrows stuck in players.
 - **Clean Mobs**: one module, two sections:
@@ -217,6 +220,11 @@ release, a highlighted line with its version and a clickable download link comes
 - **Click GUI**: the accent color, size and keybind of this menu, and the HUD editor.
 - **Auto Sprint**: sprints whenever you move forward, as if the sprint key were held. Toggle it in the
   ClickGUI or with its *Keybind* setting.
+- **Farm Keys Toggler**: holds keys for you while it is on; set its *Keybind* to switch it. *Break Key Overrider* (on by
+  default) holds Attack/Destroy, *Jump Key Overrider* holds Jump, and *Camera Lock* (on by default) keeps the mouse
+  from turning the camera; the cursor in menus still works. It turns itself off when any menu or the chat opens, when
+  you change worlds and when you disconnect. Turned on in the ClickGUI, it starts once the menu is closed. Check the
+  server's rules on holding keys before you use it.
 - **Mute Game Audio on Alt Tab**: mutes the game while its window is in the background; set *Background
   Volume* above 0% to keep some sound instead.
 - **Borderless Fullscreen**: fullscreen as a borderless window covering the monitor, so Alt-Tab does not

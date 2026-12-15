@@ -30,7 +30,7 @@ import java.io.File
  * Protects chosen items from being dropped, sold to NPCs, put into trades or salvaged.
  *
  * Non-stackable items are protected individually by their SkyBlock uuid, stackable ones by their SkyBlock id.
- * Stored in `config/skyfart/protected_items.json`. Toggle with `/sf protectitem` (held item) or the Protect Key
+ * Stored in `config/skyfart/protected_items.json`. Toggle with `/sf protectitem` or `/protectitem` (held item) or the Protect Key
  * (hovered item in a menu, held item outside menus).
  *
  * Which menus count as selling and salvaging follows LayBalt-QOL's ProtectItem (credited in
@@ -82,8 +82,15 @@ object ProtectItem : Module(
             (protectStarred && item.starred) || (protectRecombobulated && item.recombobulated)
     }
 
-    /** Toggles protection of [stack]. Returns the new state, or null if the item cannot be protected. */
+    /**
+     * Toggles protection of [stack]. Returns the new state, or null if the item cannot be protected. The commands and
+     * the Protect Key all end up here, so they behave the same.
+     */
     fun toggle(stack: ItemStack?): Boolean? {
+        if (!enabled) {
+            modMessage("§7Protect Item is off. Turn it on in the ClickGUI under Inventory.")
+            return null
+        }
         val item = SkyBlockItem.of(stack)
         if (stack == null || item == null) {
             modMessage("§7Only SkyBlock items can be protected.")

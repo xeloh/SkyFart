@@ -3,6 +3,7 @@ package com.skyfart
 import com.skyfart.clickgui.ClickGUI
 import com.skyfart.clickgui.ui.Panel
 import com.skyfart.commands.AnimationsCommand
+import com.skyfart.commands.ProtectItemCommand
 import com.skyfart.commands.StatCommands
 import com.skyfart.commands.SkyFartCommand
 import com.skyfart.dev.SelfTest
@@ -98,6 +99,7 @@ object SkyFart : ClientModInitializer {
             AnimationsCommand.register(dispatcher)
             StatCommands.register(dispatcher)
         }
+        ProtectItemCommand.init()
 
         ClientTickEvents.END_CLIENT_TICK.register { client ->
             pendingScreen?.let {

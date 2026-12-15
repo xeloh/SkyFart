@@ -7,6 +7,7 @@ import com.skyfart.clickgui.settings.impl.BooleanSetting
 import com.skyfart.features.impl.inventory.ProtectItem
 import com.skyfart.utils.modMessage
 import com.skyfart.utils.skyblock.SkyBlockItem
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents
 import net.minecraft.core.component.DataComponents
 import net.minecraft.tags.BlockTags
 import net.minecraft.world.entity.player.Player
@@ -22,6 +23,7 @@ import net.minecraft.world.phys.BlockHitResult
  * Part of [CleanView]: player heads (Power Orbs, talismans, pets, ...) are not placed as blocks. The click on the
  * block is left out, and the game goes on to use the item as if you had clicked the air, so right-click abilities
  * still work. Blocks that do something when clicked (chests, levers, doors, End Portal Frames) still get the click.
+ * Nothing is said when a placement is stopped; holding a minion, which is there to be placed, gives a reminder.
  * Hook: `MultiPlayerGameModeMixin`. Written for SkyFart.
  */
 object SkullPlacement {
@@ -32,21 +34,29 @@ object SkullPlacement {
     /** Registered on [CleanView], which saves them. */
     val settings: List<Setting<*>> = listOf(prevent, protectedOnly)
 
-    private const val NOTICE_MS = 30_000L
-    private val noticed = HashMap<String, Long>()
+    private const val REMINDER_MS = 60_000L
+    private val MINION_ID = Regex("[A-Z_]+_GENERATOR_\\d+")
+    private var heldMinion: String? = null
+    private var reminded = false
+    private var lastReminder = 0L
+
+    init {
+        ClientTickEvents.END_CLIENT_TICK.register { remindOfMinion() }
+    }
 
     /** True when using [stack] on the block at [hit] would place a head that should stay in your inventory. */
     @JvmStatic
     fun blocks(player: Player, stack: ItemStack, hit: BlockHitResult): Boolean {
-        if (!CleanView.enabled || !prevent.value || !isPlayerSkull(stack)) return false
-        if (protectedOnly.value && !ProtectItem.isProtected(stack)) return false
+        if (!keeps(stack)) return false
         val state = mc.level?.getBlockState(hit.blockPos) ?: return false
         // Summoning Eyes go into End Portal Frames; that is the server's doing, so it needs the click.
         if (state.`is`(Blocks.END_PORTAL_FRAME)) return false
-        if (!player.isSecondaryUseActive && reactsToClicks(state)) return false
-        notice(stack)
-        return true
+        return player.isSecondaryUseActive || !reactsToClicks(state)
     }
+
+    /** Whether [stack] is a head that the settings keep from being placed. */
+    private fun keeps(stack: ItemStack): Boolean =
+        CleanView.enabled && prevent.value && isPlayerSkull(stack) && (!protectedOnly.value || ProtectItem.isProtected(stack))
 
     private fun isPlayerSkull(stack: ItemStack): Boolean =
         stack.`is`(Items.PLAYER_HEAD) && (stack.has(DataComponents.PROFILE) || SkyBlockItem.of(stack) != null)
@@ -60,12 +70,17 @@ object SkullPlacement {
             .any { owner -> owner.declaredMethods.any { it.name == "useWithoutItem" || it.name == "useItemOn" } }
     }
 
-    /** Says why nothing was placed, once in a while per item: using an orb on the ground also ends up here. */
-    private fun notice(stack: ItemStack) {
-        val name = stack.hoverName.string
-        val now = System.currentTimeMillis()
-        if (now - (noticed[name] ?: 0L) < NOTICE_MS) return
-        noticed[name] = now
-        modMessage("§7Stopped §r$name§7 from being placed. §8(Clean View: Prevent Placing Skulls)")
+    /** Says why a minion cannot be placed when you take one in hand, at most once a minute. */
+    private fun remindOfMinion() {
+        val held = mc.player?.mainHandItem
+        val minion = held?.takeIf(::keeps)?.let { SkyBlockItem.of(it)?.id }?.takeIf(MINION_ID::matches)
+        if (minion == heldMinion) return
+        heldMinion = minion
+        if (minion == null) return
+        val now = System.nanoTime() / 1_000_000
+        if (reminded && now - lastReminder < REMINDER_MS) return
+        reminded = true
+        lastReminder = now
+        modMessage("§f[SkyFart] §7Minions are player heads—turn off Prevent Placing Skulls in Clean View to place it.", prefix = "")
     }
 }

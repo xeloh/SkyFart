@@ -13,7 +13,7 @@ import net.minecraft.core.particles.ParticleTypes
 /**
  * A clearer view, in one module with sections: particles and world effects ([HideWorldEffects]), item textures
  * ([SkyBlockTextures]), glint and skulls ([NoGlintSkulls], [SkullPlacement]) and projectiles ([CleanProjectiles]). Each part keeps its own switches; this module turns them
- * all on or off. Hooks: `ParticleEngineMixin`, `ClientLevelMixin` (and the parts' hooks). Written for SkyFart.
+ * all on or off, except for [SkyBlockTextures], which has only its own switch. Hooks: `ParticleEngineMixin`, `ClientLevelMixin` (and the parts' hooks). Written for SkyFart.
  */
 object CleanView : Module(
     name = "Clean View",

@@ -176,7 +176,7 @@ object CustomItems {
             val dye = custom?.dyeName?.let(SkyBlockDyes::byName)?.takeIf { it.animated }
             val result = when {
                 custom != null -> build(stack, custom)
-                noTextures && SkyBlockTextures.hasOwnTexture(stack) -> stack.copy().also(::useVanillaTexture)
+                noTextures && SkyBlockTextures.strips(stack) -> stack.copy().also(::useVanillaTexture)
                 else -> null
             }
             cached = Cached(version, noTextures, result, dye)
@@ -197,7 +197,9 @@ object CustomItems {
         val dye = custom.dyeName?.let(SkyBlockDyes::byName)?.hex ?: custom.dye
         if (dye != null) copy.set(DataComponents.DYED_COLOR, DyedItemColor(dye))
         val model = custom.model?.let(Identifier::tryParse)
-        if (custom.overrideTexture || custom.skyBlockId != null) useVanillaTexture(copy)
+        // An item that is only paper underneath keeps its texture until it gets another look.
+        val onlyPaper = custom.type == null && custom.skull == null && stack.`is`(Items.PAPER)
+        if ((custom.overrideTexture || custom.skyBlockId != null) && !onlyPaper) useVanillaTexture(copy)
         if (!custom.overrideTexture && model != null) copy.set(DataComponents.ITEM_MODEL, model)
         return copy
     }

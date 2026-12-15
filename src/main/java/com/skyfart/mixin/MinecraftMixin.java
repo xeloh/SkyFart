@@ -4,6 +4,7 @@ import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.skyfart.features.impl.inventory.ProtectItem;
 import com.skyfart.features.impl.inventory.SlotBinding;
+import com.skyfart.features.impl.misc.FarmKeys;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import org.spongepowered.asm.mixin.Final;
@@ -27,5 +28,11 @@ public abstract class MinecraftMixin {
         if (mapping == this.options.keyDrop && (ProtectItem.blockHeldDrop() || SlotBinding.blockHeldDrop())) return false;
         if (mapping == this.options.keySwapOffhand && SlotBinding.blockOffhandSwap()) return false;
         return clicked;
+    }
+
+    /** Farm Keys Toggler: the attack key counts as held. */
+    @WrapOperation(method = "handleKeybinds", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/KeyMapping;isDown()Z"))
+    private boolean skyfart$holdAttack(KeyMapping mapping, Operation<Boolean> original) {
+        return original.call(mapping) || FarmKeys.holdsAttack(mapping);
     }
 }

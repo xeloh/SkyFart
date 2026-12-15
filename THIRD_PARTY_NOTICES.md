@@ -132,6 +132,10 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
       Odin's HidePlayers.
     - Where LayBalt-QOL's Item Animations hooks the held item (`submitArmWithItem` before the item is drawn), used
       for the Item Animations scale in `mixin/HeldItemRendererMixin.java`.
+  - Farm Keys Toggler (`features/impl/misc/FarmKeys.kt`): the hook point for its Camera Lock, cancelling
+    `MouseHandler.turnPlayer`, is that of LayBalt-QOL's Farm Keys, which comes from
+    [OdinClient](https://github.com/skies-starred/OdinClient) (BSD-3-Clause, Copyright (c) 2026 Starred and
+    Copyright (c) 2023-2025, odtheking). The code is SkyFart's own: it counts keys as held, where the original rebinds them.
   - No LayBalt-QOL UI, theme or rendering code is used: the Storage Overlay, Container Value panel and slot
     lock icon, crosshair and HUD elements are drawn by SkyFart. The Unlicense does not require
     attribution; it is given here as thanks.
@@ -162,6 +166,13 @@ OTHER DEALINGS IN THE SOFTWARE.
 
 For more information, please refer to <http://unlicense.org/>
 ```
+
+## coleweight
+
+- Project: coleweight, a ChatTriggers module by Ninjune
+- Licence: MIT, Copyright (c) 2022 Ninjune
+- Use: reference while making Farm Keys Toggler. The version looked at has no camera lock or key override, so none
+  of its code is included; it is credited here as thanks.
 
 ## DulkirMod-Fabric
 

@@ -16,6 +16,7 @@ import com.skyfart.features.impl.hud.KickTimer
 import com.skyfart.features.impl.hud.PerformanceHud
 import com.skyfart.features.impl.misc.AutoSprint
 import com.skyfart.features.impl.misc.BorderlessFullscreen
+import com.skyfart.features.impl.misc.FarmKeys
 import com.skyfart.features.impl.misc.SoundMixer
 import com.skyfart.features.impl.misc.MuteOnAltTab
 import com.skyfart.features.impl.overlay.HideHunger
@@ -97,7 +98,7 @@ object ModuleManager {
             // Combat
             SlayerHelper, BlazeSlayer, DamageSplash, HitParticles,
             // Misc (Sound Mixer has its own menu: /sf sounds)
-            ClickGUIModule, Nicknaming, DrillFix, AutoSprint, MuteOnAltTab, BorderlessFullscreen, SoundMixer,
+            ClickGUIModule, Nicknaming, DrillFix, AutoSprint, FarmKeys, MuteOnAltTab, BorderlessFullscreen, SoundMixer,
         )
 
         // Its own file, with the trigger whitelist in it.
