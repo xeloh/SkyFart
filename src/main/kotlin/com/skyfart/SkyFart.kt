@@ -9,6 +9,7 @@ import com.skyfart.features.Category
 import com.skyfart.features.ModuleManager
 import com.skyfart.features.impl.inventory.ContainerHooks
 import com.skyfart.utils.ServerStats
+import com.skyfart.utils.UpdateChecker
 import com.skyfart.utils.skyblock.SlayerTracker
 import com.skyfart.features.impl.render.ClickGUIModule
 import com.skyfart.utils.render.CustomRenderPipelines
@@ -54,7 +55,7 @@ object SkyFart : ClientModInitializer {
 
     val clickGUI: ClickGUI by lazy {
         ClickGUI(Category.categories.values.mapNotNull { category ->
-            val modules = ModuleManager.mainConfig.modules.values.filter { it.category == category }.ifEmpty { return@mapNotNull null }
+            val modules = ModuleManager.mainConfig.modules.values.filter { it.category == category && it.inClickGui }.ifEmpty { return@mapNotNull null }
             val data = ClickGUIModule.panelSetting.getOrPut(category.name) { ClickGUIModule.PanelData(category.x, category.y) }
             Panel(category, modules, data)
         })
@@ -83,6 +84,7 @@ object SkyFart : ClientModInitializer {
         ContainerHooks.init()
         ServerStats.init()
         SlayerTracker.init()
+        UpdateChecker.init()
         SelfTest.init()
 
         ClientCommandRegistrationCallback.EVENT.register { dispatcher, _ ->

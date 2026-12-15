@@ -25,6 +25,8 @@ object SoundMixer : Module(
     category = Category.AUDIO_MISC,
     description = "Volume and mute for each sound, in a searchable menu (/sf sounds).",
 ) {
+    override val inClickGui: Boolean get() = false // its own menu
+
     private val openMenu by ActionSetting("Open Mixer", desc = "Opens the Sound Mixer (also /sf sounds).") { SoundMixerScreen.open() }
     private val menuKey = +KeybindSetting("Mixer Key", InputConstants.UNKNOWN, "Opens the Sound Mixer.").onPress { SoundMixerScreen.open() }
 

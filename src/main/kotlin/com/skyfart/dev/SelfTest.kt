@@ -24,6 +24,7 @@ import com.skyfart.features.impl.overlay.OverlayTweaks
 import com.skyfart.features.impl.render.CustomFov
 import com.skyfart.features.impl.render.Fullbright
 import com.skyfart.features.impl.render.HideWorldEffects
+import com.skyfart.features.impl.render.CleanView
 import com.skyfart.utils.ServerStats
 import com.skyfart.utils.skyblock.SkyBlockLocation
 import net.minecraft.core.particles.ParticleTypes
@@ -356,7 +357,7 @@ object SelfTest {
 
             // --- Batch 3
             270 -> {
-                listOf(TpsHud, PingHud, KickTimer, CooldownDisplay, CustomCrosshair, HideHunger, OverlayTweaks, HideWorldEffects, Fullbright, CustomFov, AutoSprint).forEach(::enable)
+                listOf(TpsHud, PingHud, KickTimer, CooldownDisplay, CustomCrosshair, HideHunger, OverlayTweaks, CleanView, Fullbright, CustomFov, AutoSprint).forEach(::enable)
                 SkyBlockLocation.forced = true
                 setNumber(CustomFov, "FOV", 150)
                 mc.options.fovEffectScale().set(0.0)
@@ -428,7 +429,7 @@ object SelfTest {
                 mc.options.keyUp.setDown(false)
                 SkyBlockLocation.forced = false
                 serverCommand("time set noon")
-                listOf(TpsHud, PingHud, KickTimer, CooldownDisplay, CustomCrosshair, HideHunger, OverlayTweaks, HideWorldEffects, Fullbright, CustomFov, SlotBinding)
+                listOf(TpsHud, PingHud, KickTimer, CooldownDisplay, CustomCrosshair, HideHunger, OverlayTweaks, CleanView, Fullbright, CustomFov, SlotBinding)
                     .forEach { if (it.enabled) it.toggle() }
                 ModuleManager.saveAll()
             }

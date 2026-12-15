@@ -14,7 +14,7 @@ import net.minecraft.world.entity.LivingEntity
  */
 object OverlayTweaks : Module(
     name = "Overlay Tweaks",
-    category = Category.OVERLAY,
+    category = Category.HUD,
     description = "Hides the fire and underwater screen overlays and the nausea distortion.",
 ) {
     private val hideFire by BooleanSetting("Hide Fire Overlay", true, desc = "Hides the flames in front of the camera while you are burning.")

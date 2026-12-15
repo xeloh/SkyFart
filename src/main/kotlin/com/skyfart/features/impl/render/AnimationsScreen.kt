@@ -93,6 +93,7 @@ object AnimationsScreen : SkyFartScreen(Component.literal("Animations & Size")) 
                             Column {
                                 Label("Swing & Classic")
                                 Settings(ItemAnimations, ItemAnimations.OPTION_SETTINGS)
+                                Settings(ItemAnimations, listOf("Menu Key"))
                                 Presets()
                             }
                         } else {
@@ -103,6 +104,8 @@ object AnimationsScreen : SkyFartScreen(Component.literal("Animations & Size")) 
                             Column {
                                 Label("Who")
                                 Settings(ItemAnimations, PlayerSize.MENU_SETTINGS.subList(6, 8))
+                                Label("Shortcut")
+                                Settings(ItemAnimations, listOf("Menu Key"))
                             }
                         }
                     }.offset({ PAD })

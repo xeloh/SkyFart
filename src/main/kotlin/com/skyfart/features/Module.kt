@@ -43,6 +43,12 @@ abstract class Module(
     @Transient
     var config: ModuleConfig? = null
 
+    /** False for modules edited in a menu of their own (`/sf sounds`, `/sf crosshair`, ...): no block in the ClickGUI. */
+    open val inClickGui: Boolean get() = true
+
+    /** Names of older modules merged into this one; their saved settings are carried over once (`ModuleConfig`). */
+    open val legacyNames: List<String> get() = emptyList()
+
     protected inline val mc get() = SkyFart.mc
 
     /** Modules annotated with [AlwaysActive] keep running their logic while disabled. */

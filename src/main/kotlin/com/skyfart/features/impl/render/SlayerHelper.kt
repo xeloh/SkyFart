@@ -31,11 +31,11 @@ import net.minecraft.world.phys.AABB
  *
  * Ported from DulkirMod-Fabric's MiniBossHighlight and BossTimer (MPL-2.0): the miniboss names and box sizes
  * (boxes hang below the name tag), and the spawn-to-kill time. Changed: the spawn alert watches for new miniboss
- * name tags near you instead of an explosion sound, and boxes can show through walls.
+ * name tags near you instead of an explosion sound. Boxes are depth-tested: only visible ones are drawn.
  */
 object SlayerHelper : Module(
     name = "Slayer Helper",
-    category = Category.RENDER,
+    category = Category.SKYBLOCK,
     description = "Boxes and alerts for Slayer minibosses, and your boss kill time in chat.",
 ) {
     private val boxMinibosses by BooleanSetting("Miniboss Boxes", true, desc = "Draws a box around Slayer minibosses while you have a Slayer quest.")
@@ -43,7 +43,6 @@ object SlayerHelper : Module(
         .withDependency { boxMinibosses }
     private val boxThickness by NumberSetting("Box Thickness", 3f, 1.0..8.0, 0.5, desc = "Line width in pixels.", unit = "px")
         .withDependency { boxMinibosses }
-    private val throughWalls by BooleanSetting("Through Walls", true, desc = "Shows miniboss boxes behind blocks.")
         .withDependency { boxMinibosses }
     private val spawnAlert by BooleanSetting("Spawn Alert", true, desc = "Shows a title and plays a sound when a miniboss spawns near you.")
     private val alertRange by NumberSetting("Alert Range", 12, 4..32, 1, desc = "How close a new miniboss must be to alert you.", unit = " blocks")
@@ -78,7 +77,7 @@ object SlayerHelper : Module(
             val level = mc.level ?: return@onRender
             for ((id, miniboss) in tracked) {
                 val tag = level.getEntity(id) ?: continue
-                wireBox(miniboss.box.move(tag.getPosition(partialTick)), boxColor, boxThickness, throughWalls)
+                wireBox(miniboss.box.move(tag.getPosition(partialTick)), boxColor, boxThickness, false) // depth-tested: visible only
             }
         }
         SlayerTracker.onKill { type, millis ->

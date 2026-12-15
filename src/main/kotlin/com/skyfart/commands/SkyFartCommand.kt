@@ -13,11 +13,18 @@ import com.skyfart.features.impl.chat.CommandAliases
 import com.skyfart.features.impl.inventory.ProtectItem
 import com.skyfart.features.impl.render.AnimationsScreen
 import com.skyfart.features.impl.misc.SoundMixerScreen
+import com.skyfart.features.impl.misc.Nicknames
+import com.skyfart.features.impl.customize.CustomItems
+import com.skyfart.features.impl.customize.CustomizeScreen
+import com.skyfart.features.impl.hud.CrosshairScreen
 import com.skyfart.features.impl.render.ClickGUIModule
 import com.skyfart.utils.modMessage
 import net.fabricmc.fabric.api.client.command.v2.ClientCommands.argument
 import net.fabricmc.fabric.api.client.command.v2.ClientCommands.literal
 import net.fabricmc.fabric.api.client.command.v2.FabricClientCommandSource
+import net.minecraft.network.chat.ClickEvent
+import net.minecraft.network.chat.Component
+import net.minecraft.network.chat.HoverEvent
 import java.util.concurrent.CompletableFuture
 
 /**
@@ -32,7 +39,9 @@ import java.util.concurrent.CompletableFuture
  * - `/sf protectitem [list]`
  * - `/sf bloat` opens the Chat Bloat menu
  * - `/sf animations` opens the Animations & Size menu
- * - `/sf sounds` opens the Sound Mixer
+ * - `/sf sounds` opens the Sound Mixer, `/sf crosshair` the Custom Crosshair menu
+ * - `/sf customize [reset|clear]` opens the item customizer, or resets the held item / every item
+ * - `/sf nick [list]`, `/sf nick self <nickname>`, `/sf nick <username> <nickname>`, `/sf nick remove <username|self>`
  * - `/sf filter [add] "text"`, `/sf filter remove "text"`, `/sf filter list`, `/sf filter clear`
  */
 object SkyFartCommand {
@@ -56,6 +65,18 @@ object SkyFartCommand {
         "bloat" to listOf("/sf bloat §8- open the Chat Bloat menu"),
         "animations" to listOf("/sf animations §8- open the Animations & Size menu (also /animations)"),
         "sounds" to listOf("/sf sounds §8- open the Sound Mixer"),
+        "crosshair" to listOf("/sf crosshair §8- open the Custom Crosshair menu"),
+        "customize" to listOf(
+            "/sf customize §8- change the look of the held item (type, head, dye)",
+            "/sf customize reset §8- reset the held item's look",
+            "/sf customize clear §8- reset every customized item",
+        ),
+        "nick" to listOf(
+            "/sf nick list §8- show your nicknames",
+            "/sf nick self <nickname> §8- your own nickname (& color codes work)",
+            "/sf nick <username> <nickname> §8- a nickname for another player",
+            "/sf nick remove <username|self>",
+        ),
         "filter" to listOf(
             "/sf filter [add] \"text\" §8- hide messages containing the text (toggles if it exists)",
             "/sf filter remove \"text\"",
@@ -69,6 +90,8 @@ object SkyFartCommand {
         "macro" to listOf("list", "set", "clear"),
         "protectitem" to listOf("list"),
         "filter" to listOf("add", "remove", "list", "clear"),
+        "customize" to listOf("reset", "clear"),
+        "nick" to listOf("list", "self", "remove"),
     )
 
     fun register(dispatcher: CommandDispatcher<FabricClientCommandSource>) {
@@ -141,10 +164,105 @@ object SkyFartCommand {
         if (lines.size > 1) lines.forEach { modMessage(" §f$it") }
     }
 
+    /** Commands that open a menu, listed first in the help. */
+    private val MENUS = listOf("bloat", "customize", "animations", "crosshair", "sounds", "hud")
+
     private fun help() {
-        modMessage("§fCommands §7(also /skyfart):")
-        modMessage(" §f/sf §8- open the ClickGUI")
-        USAGE.values.flatten().forEach { modMessage(" §f$it") }
+        modMessage("§fCommands §7(also /skyfart). §8Click one to type it.")
+        modMessage(helpLine("/sf §8- open the ClickGUI (on SkyBlock)"))
+        modMessage("§f§lMenus")
+        for (name in MENUS) USAGE[name]?.firstOrNull()?.let { modMessage(helpLine(it)) }
+        modMessage(helpLine("/animations §8- the Animations & Size menu and presets"))
+        modMessage("§f§lCommands")
+        for ((name, lines) in USAGE) {
+            val shown = if (name in MENUS) lines.drop(1) else lines
+            shown.forEach { modMessage(helpLine(it)) }
+        }
+    }
+
+    /** A help line that types its command into chat when clicked (up to the first placeholder). */
+    private fun helpLine(line: String): Component {
+        val command = line.substringBefore(" §8").split(' ')
+            .takeWhile { word -> word.none { it in "<[\"|" } }
+            .joinToString(" ")
+        val suggestion = if (command == line.substringBefore(" §8")) command else "$command "
+        return Component.literal(" §f$line").withStyle { style ->
+            style.withClickEvent(ClickEvent.SuggestCommand(suggestion))
+                .withHoverEvent(HoverEvent.ShowText(Component.literal("Click to type §f$suggestion")))
+        }
+    }
+
+    // --- customize
+
+    private fun customize(args: List<Token>) {
+        val sub = args.firstOrNull()?.text?.lowercase()
+        when {
+            args.isEmpty() -> CustomizeScreen.open()
+            args.size == 1 && sub == "reset" -> {
+                val held = SkyFart.mc.player?.mainHandItem
+                if (held == null || held.isEmpty) return modMessage("§7Hold the item to reset.")
+                if (CustomItems.reset(held)) modMessage("Reset the look of §f${held.hoverName.string}§7.")
+                else modMessage("§7${held.hoverName.string} has no custom look.")
+            }
+            args.size == 1 && (sub == "clear" || sub == "clearall") -> {
+                val count = CustomItems.clearAll()
+                modMessage("Cleared §f$count§7 customized item${if (count == 1) "" else "s"}.")
+            }
+            else -> usage("customize", "Unknown option \"${args[0].text}\".")
+        }
+    }
+
+    // --- nick
+
+    private fun nick(args: List<Token>, rest: (Int) -> String) {
+        val sub = args.firstOrNull()?.text
+        when {
+            args.isEmpty() || (sub.equals("list", true) && args.size == 1) -> listNicks()
+            sub.equals("remove", true) -> {
+                if (args.size != 2) return usage("nick", "Give one username (or self) to remove.")
+                val name = args[1].text
+                if (name.equals("self", true)) {
+                    if (Nicknames.self == null) return modMessage("§7You have no nickname.")
+                    Nicknames.setSelf(null)
+                    modMessage("Removed your nickname.")
+                } else if (Nicknames.remove(name)) modMessage("Removed the nickname of §f$name§7.")
+                else modMessage("§7No nickname for $name.")
+            }
+            sub.equals("self", true) -> {
+                if (args.size < 2) return usage("nick", "Give your nickname.")
+                val nickname = rest(1)
+                if (nickname.length > 48) return usage("nick", "Nicknames can be up to 48 characters.")
+                Nicknames.setSelf(nickname)
+                modMessage("Your name now shows as §r${Nicknames.self}§7 (only for you).")
+            }
+            args.size >= 2 -> {
+                val name = args[0].text
+                if (!Nicknames.isValidName(name)) return usage("nick", "\"$name\" is not a Minecraft username.")
+                val nickname = rest(1)
+                if (nickname.length > 48) return usage("nick", "Nicknames can be up to 48 characters.")
+                Nicknames.set(name, nickname)
+                modMessage("§f$name§7 now shows as §r${Nicknames.players.entries.first { it.key.equals(name, true) }.value}§7.")
+            }
+            else -> usage("nick", "Give a username and a nickname.")
+        }
+    }
+
+    private fun listNicks() {
+        if (Nicknames.self == null && Nicknames.players.isEmpty()) {
+            modMessage("§7No nicknames. Set one with /sf nick self <nickname> or /sf nick <username> <nickname>.")
+            return
+        }
+        modMessage("Nicknames §8(only you see them):")
+        // The real usernames are split by invisible color codes, so the nicknames do not replace them here.
+        Nicknames.self?.let { modMessage(Component.literal(" §7You §8→ §r$it ").append(removeButton("self"))) }
+        for ((name, nickname) in Nicknames.players) {
+            modMessage(Component.literal(" §f${name.toCharArray().joinToString("§f")} §8→ §r$nickname ").append(removeButton(name)))
+        }
+    }
+
+    private fun removeButton(name: String): Component = Component.literal("§c[x]").withStyle { style ->
+        style.withClickEvent(ClickEvent.SuggestCommand("/sf nick remove $name"))
+            .withHoverEvent(HoverEvent.ShowText(Component.literal("Click to type /sf nick remove $name")))
     }
 
     private fun run(input: String) {
@@ -183,6 +301,9 @@ object SkyFartCommand {
             "bloat" -> if (args.isEmpty()) ChatBloat.open() else usage(command, "/sf bloat takes no arguments.")
             "animations" -> if (args.isEmpty()) AnimationsScreen.open() else usage(command, "/sf animations takes no arguments; use /animations for presets.")
             "sounds" -> if (args.isEmpty()) SoundMixerScreen.open() else usage(command, "/sf sounds takes no arguments.")
+            "crosshair" -> if (args.isEmpty()) CrosshairScreen.open() else usage(command, "/sf crosshair takes no arguments.")
+            "customize" -> customize(args)
+            "nick" -> nick(args, ::rest)
             "filter" -> filter(args)
             else -> {
                 modMessage("§cUnknown command \"/sf ${tokens[0].text}\".")

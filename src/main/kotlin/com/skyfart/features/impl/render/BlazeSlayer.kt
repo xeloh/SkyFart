@@ -32,7 +32,7 @@ import net.minecraft.world.phys.AABB
  */
 object BlazeSlayer : Module(
     name = "Blaze Slayer",
-    category = Category.RENDER,
+    category = Category.SKYBLOCK,
     description = "Clean Demonlord fights: hides particles and fireballs, and colors demons by attunement.",
 ) {
     private val hideParticles by BooleanSetting("Hide Particles", true, desc = "Hides every particle while your Inferno Demonlord is up.")

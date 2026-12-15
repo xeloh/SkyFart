@@ -37,6 +37,7 @@ This file is also shipped inside the mod jar as `THIRD_PARTY_NOTICES_SkyFart.md`
     within a distance or all of them (the spawn, bobber, dungeon and Kuudra rules are SkyFart's).
   - `features/impl/render/NoDeathAnimation.kt` — from Odin's RenderOptimizer: dying mobs are not drawn, and
     neither is the tag of a dying mob (the armor stand with the next entity id). The 0❤ tag check is SkyFart's.
+    It is now the *Death Animation* section of the Clean Mobs module.
   - `features/impl/render/PlayerSize.kt` — Odin's player size scale, by way of LayBalt-QOL (see below).
   - `features/impl/inventory/NoCursorReset.kt` and the No Cursor Reset hooks in
     `mixin/MouseHandlerMixin.java` (`src/main/java/com/skyfart`) — Odin's No Cursor Reset module and mouse mixin
@@ -78,6 +79,12 @@ CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY,
 OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
 OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 ```
+
+- Not from Odin: the copy of Odin used as a reference has no nickname feature, so SkyFart's nicknames
+  (`features/impl/misc/Nicknames.kt`, `mixin/StringDecomposerMixin.java`), its update checker
+  (`utils/UpdateChecker.kt`) and the item customizer (`features/impl/customize/*`) are SkyFart's own code,
+  written for 26.x. The ClickGUI section headers (`SectionSetting`) and dedicated menus follow the ported
+  ClickGUI's look.
 
 ## LayBalt-QOL
 
@@ -191,12 +198,21 @@ For more information, please refer to <http://unlicense.org/>
   Skulls, Clean View (breaking particles, potion swirls around the camera), the Sound Mixer with Unfocused
   Sounds, and Borderless Fullscreen are SkyFart's own Kotlin and Java, written for Minecraft 26.x's renderer,
   particle engine, sound engine and window code, with no Patcher code, text or regexes.
+  Clean Projectiles, Disable Glint & Skulls and Hide World Effects are now sections of the Clean View module.
 
 ## BloomModule
 
 - Use: read only for feature logic, vanilla hook locations and design ideas, never copied. Hide Mob Nametags (which
   armor stand tags count as mob tags), No Death Animation (0❤ tags) and Disable Glint & Skulls are SkyFart's own
   code; the tag checks (`❤`, `[Lv..]`, and the 0 health pattern) are SkyFart's own regexes.
+  Hide Mob Nametags and No Death Animation are now the sections of the Clean Mobs module.
+
+## NotEnoughUpdates item repository
+
+- Project: [NotEnoughUpdates/NotEnoughUpdates-REPO](https://github.com/NotEnoughUpdates/NotEnoughUpdates-REPO)
+- Use: the hex color of each SkyBlock dye in the item customizer (`features/impl/customize/SkyBlockDyes.kt`)
+  was read from the dye items' in-game lore as recorded there (for example `#E7413C` for Necron Dye). Only these
+  color values are used; no code or files from the repository are included.
 
 ## SkytilsMod
 

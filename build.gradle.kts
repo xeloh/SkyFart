@@ -94,6 +94,7 @@ val modJsonReplacements = mapOf(
     "loader_version" to property("loader_version") as String,
     "fabric_api_version" to property("fabric_api_version") as String,
     "fabric_kotlin_version" to property("fabric_kotlin_version") as String,
+    "github_repo" to (findProperty("github_repo") as String?).orEmpty().trim(),
 )
 
 tasks.processResources {

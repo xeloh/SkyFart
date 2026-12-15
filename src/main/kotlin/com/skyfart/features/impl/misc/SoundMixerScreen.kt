@@ -7,6 +7,7 @@ import com.skyfart.clickgui.GuiTheme
 import com.skyfart.clickgui.SkyFartScreen
 import com.skyfart.clickgui.blend
 import com.skyfart.clickgui.settings.impl.Slider
+import com.skyfart.clickgui.ui.MenuParts
 import com.skyfart.clickgui.ui.hoverable
 import com.skyfart.clickgui.ui.rememberHover
 import com.skyfart.clickgui.ui.components.Button
@@ -86,12 +87,14 @@ object SoundMixerScreen : SkyFartScreen(Component.literal("Sound Mixer")) {
                     val state = if (SoundMixer.enabled) "§7${SoundMixer.entries.size} changed" else "§8module off"
                     graphics.textMiddle(state, right - PAD - mc.font.width(state), y, bottom, GuiTheme.disabledText.rgba)
                 }
+                MenuParts.ModuleSwitch(SoundMixer, WIDTH)
+                Box { Column { MenuParts.Settings(SoundMixer, listOf("Mixer Key")) }.at(PAD, 0) }.size(WIDTH, GuiTheme.ROW_HEIGHT).background(0f) { GuiTheme.background.rgba }
                 Box {
                     TextBox(search, { search = it }, placeholder = "Search ${allSounds.size} sounds...", maxLength = 48, focusRequester = searchFocus)
                         .size(WIDTH - PAD * 2, 18).at(PAD, 2)
                 }.size(WIDTH, SEARCH).background(0f) { GuiTheme.background.rgba }
 
-                ScrollColumn(WIDTH, { panelHeight() - HEADER - SEARCH - FOOTER }) {
+                ScrollColumn(WIDTH, { panelHeight() - HEADER - MenuParts.MODULE_ROW - GuiTheme.ROW_HEIGHT - SEARCH - FOOTER }) {
                     // The lists are snapshots: sounds playing in the world or a slider being dragged never reorder
                     // rows. They change only when the menu opens, on Refresh, or when the search changes.
                     val query = search.trim().lowercase()

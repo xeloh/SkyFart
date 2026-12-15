@@ -24,7 +24,7 @@ import kotlin.random.Random
  */
 object HitParticles : Module(
     name = "Hit Particles",
-    category = Category.RENDER,
+    category = Category.SKYBLOCK,
     description = "Shows, hides, multiplies, resizes and recolors crit and sharpness hit particles.",
 ) {
     private val crit by BooleanSetting("Crit Particles", true, desc = "Shows the crit stars when you or others land a critical hit.")

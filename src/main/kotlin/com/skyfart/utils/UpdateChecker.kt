@@ -1,0 +1,115 @@
+package com.skyfart.utils
+
+import com.google.gson.JsonParser
+import com.skyfart.SkyFart
+import com.skyfart.SkyFart.mc
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents
+import net.fabricmc.loader.api.FabricLoader
+import net.minecraft.network.chat.ClickEvent
+import net.minecraft.network.chat.Component
+import net.minecraft.network.chat.HoverEvent
+import java.net.URI
+import java.net.http.HttpClient
+import java.net.http.HttpRequest
+import java.net.http.HttpResponse
+import java.time.Duration
+
+/**
+ * Checks GitHub once per game session for a newer SkyFart release, and on the first Hypixel join prints one welcome
+ * line: the version (or the update, with a link) and where to find the commands.
+ *
+ * The repository comes from `github_repo` in `gradle.properties` (written into `fabric.mod.json`); when it is empty
+ * nothing is fetched. The request is a plain public GET to the GitHub API with no player data.
+ */
+object UpdateChecker {
+
+    private class Release(val tag: String, val url: String)
+
+    /** The newer release, once the check found one. */
+    @Volatile private var newer: Release? = null
+
+    /** Whether GitHub answered, so "up to date" is known rather than assumed. */
+    @Volatile private var checked = false
+    private var welcomed = false
+
+    val repo: String by lazy {
+        FabricLoader.getInstance().getModContainer(SkyFart.MOD_ID)
+            .map { it.metadata.getCustomValue("skyfart:github_repo")?.asString.orEmpty().trim() }
+            .orElse("")
+    }
+
+    fun init() {
+        check()
+        ClientPlayConnectionEvents.JOIN.register { _, _, _ ->
+            if (welcomed || mc.currentServer?.ip?.lowercase()?.contains("hypixel.net") != true) return@register
+            welcomed = true
+            SkyFart.scope.launch {
+                // After the server's own join messages, and after the check had a moment to finish.
+                delay(4000)
+                welcome()
+            }
+        }
+    }
+
+    private fun check() {
+        if (repo.isEmpty() || !Regex("^[\\w.-]+/[\\w.-]+$").matches(repo)) return
+        SkyFart.scope.launch(Dispatchers.IO) {
+            runCatching {
+                val client = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(10)).followRedirects(HttpClient.Redirect.NORMAL).build()
+                val request = HttpRequest.newBuilder(URI("https://api.github.com/repos/$repo/releases/latest"))
+                    .timeout(Duration.ofSeconds(15))
+                    .header("Accept", "application/vnd.github+json")
+                    .header("User-Agent", "SkyFart-UpdateChecker")
+                    .GET().build()
+                val response = client.send(request, HttpResponse.BodyHandlers.ofString())
+                if (response.statusCode() != 200) return@runCatching
+                val json = JsonParser.parseString(response.body()).asJsonObject
+                val tag = json.get("tag_name")?.asString ?: return@runCatching
+                val url = json.get("html_url")?.asString ?: "https://github.com/$repo/releases/latest"
+                if (isNewer(tag, SkyFart.version)) newer = Release(tag, url)
+                checked = true
+            }.onFailure { SkyFart.logger.info("Update check failed: ${it.message}") }
+        }
+    }
+
+    /** Whether version [tag] (e.g. `v0.2.0`) is above [current] (e.g. `0.1.0`), comparing numbers part by part. */
+    fun isNewer(tag: String, current: String): Boolean {
+        fun parts(text: String) = text.trim().removePrefix("v").removePrefix("V").substringBefore('+').substringBefore('-')
+            .split('.').map { it.toIntOrNull() ?: 0 }
+        val a = parts(tag)
+        val b = parts(current)
+        for (i in 0 until maxOf(a.size, b.size)) {
+            val x = a.getOrElse(i) { 0 }
+            val y = b.getOrElse(i) { 0 }
+            if (x != y) return x > y
+        }
+        return false
+    }
+
+    private fun welcome() {
+        val update = newer
+        val line = Component.literal("§7Welcome to §fSkyFart ${SkyFart.version}§7. ")
+        if (update != null) {
+            line.append(Component.literal("§aUpdate available: §f${update.tag} ").withStyle { style ->
+                style.withClickEvent(ClickEvent.OpenUrl(URI(update.url)))
+                    .withHoverEvent(HoverEvent.ShowText(Component.literal("Open the release page")))
+            })
+            line.append(Component.literal("§a§n[Download]").withStyle { style ->
+                style.withClickEvent(ClickEvent.OpenUrl(URI(update.url)))
+                    .withHoverEvent(HoverEvent.ShowText(Component.literal(update.url)))
+            })
+            line.append(Component.literal(" §7"))
+        } else if (checked && repo.isNotEmpty()) {
+            line.append(Component.literal("§8(up to date) §7"))
+        }
+        line.append(Component.literal("§f/sf help").withStyle { style ->
+            style.withClickEvent(ClickEvent.SuggestCommand("/sf help"))
+                .withHoverEvent(HoverEvent.ShowText(Component.literal("Click to type /sf help")))
+        })
+        line.append(Component.literal("§7 lists every command and menu (/sf bloat, /sf customize, /sf animations, /sf crosshair, /sf sounds, /sf nick)."))
+        modMessage(line)
+    }
+}

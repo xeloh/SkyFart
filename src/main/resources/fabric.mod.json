@@ -21,6 +21,9 @@
     "skyfart.mixins.json"
   ],
   "accessWidener": "skyfart.accesswidener",
+  "custom": {
+    "skyfart:github_repo": "${github_repo}"
+  },
   "depends": {
     "fabricloader": ">=${loader_version}",
     "fabric-api": ">=${fabric_api_version}",

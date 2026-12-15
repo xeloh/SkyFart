@@ -31,12 +31,15 @@
     "HeldItemRendererMixin",
     "HeldItemTickMixin",
     "HudMixin",
+    "HumanoidMobRendererMixin",
     "ItemMixin",
+    "ItemModelResolverMixin",
     "ItemStackMixin",
     "KeyboardInputMixin",
     "KeyMappingMixin",
     "LightmapMixin",
     "LivingEntityMixin",
+    "LivingEntityRendererMixin",
     "MinecraftMixin",
     "MouseHandlerAccessor",
     "MouseHandlerMixin",
@@ -45,6 +48,7 @@
     "ScreenMixin",
     "SkullBlockRendererMixin",
     "SoundEngineMixin",
+    "StringDecomposerMixin",
     "WindowMixin"
   ]
 }

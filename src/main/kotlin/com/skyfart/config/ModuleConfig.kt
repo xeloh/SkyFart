@@ -7,6 +7,7 @@ import com.skyfart.SkyFart.ioDispatcher
 import com.skyfart.SkyFart.logger
 import com.skyfart.SkyFart.scope
 import com.skyfart.clickgui.settings.Saving
+import com.skyfart.clickgui.settings.impl.BooleanSetting
 import com.skyfart.features.Module
 import kotlinx.coroutines.launch
 import java.io.File
@@ -36,10 +37,41 @@ class ModuleConfig(file: File) {
             return logger.error("Error loading module config $file", e)
         }
 
+        // Modules merged from older ones: when an old module's entry is still in the file, read every entry of the
+        // group (the module's own and the old ones) together. Settings of an entry that was on carry over; an entry
+        // that was off has its switches turned off, so nothing the player had disabled turns on. The module is on
+        // if any entry was on.
+        val entries = jsonArray.mapNotNull { runCatching { it.asJsonObject }.getOrNull() }
+        val byName = entries.associateBy { it.get("name")?.asString?.lowercase() }
+        val migrated = hashSetOf<String>()
+        for (module in this.modules.values) {
+            val legacy = module.legacyNames.mapNotNull { byName[it.lowercase()] }
+            if (legacy.isEmpty()) continue
+            val group = listOfNotNull(byName[module.name.lowercase()]) + legacy
+            var on = false
+            for (entry in group) {
+                val settingObj = entry.get("settings")?.takeIf { it.isJsonObject }?.asJsonObject?.entrySet() ?: emptySet()
+                val wasOn = entry.get("enabled")?.asBoolean == true
+                on = on || wasOn
+                for ((key, value) in settingObj) {
+                    try {
+                        val setting = module.settings[key] ?: continue
+                        if (wasOn) (setting as? Saving)?.read(value, gson)
+                        else if (setting is BooleanSetting) setting.value = false
+                    } catch (e: Exception) {
+                        logger.error("Error migrating setting $key into ${module.name} from config $file", e)
+                    }
+                }
+            }
+            if (on != module.enabled) module.toggle()
+            migrated += module.name.lowercase()
+        }
+
         for (modules in jsonArray) {
             try {
                 val moduleObj = modules?.asJsonObject ?: continue
                 val module = this.modules[moduleObj.get("name").asString.lowercase()] ?: continue
+                if (module.name.lowercase() in migrated) continue
                 val settingObj = moduleObj.get("settings")?.takeIf { it.isJsonObject }?.asJsonObject?.entrySet()
                 if (settingObj != null) {
                     for ((key, value) in settingObj) {

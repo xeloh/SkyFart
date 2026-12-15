@@ -31,12 +31,8 @@ import com.skyfart.features.impl.render.ItemAnimations
 import com.skyfart.features.impl.render.LavaToWater
 import com.skyfart.features.impl.render.HidePlayers
 import com.skyfart.features.impl.render.HitParticles
-import com.skyfart.features.impl.render.HideMobNametags
-import com.skyfart.features.impl.render.NoDeathAnimation
-import com.skyfart.features.impl.render.CleanProjectiles
-import com.skyfart.features.impl.render.NoGlintSkulls
+import com.skyfart.features.impl.render.CleanMobs
 import com.skyfart.features.impl.render.CleanView
-import com.skyfart.features.impl.render.HideWorldEffects
 import com.skyfart.features.impl.chat.CommandAliases
 import com.skyfart.features.impl.chat.CompactChat
 import com.skyfart.features.impl.chat.CopyChat
@@ -95,17 +91,15 @@ object ModuleManager {
             CompactChat, CopyChat, TransparentChat, ChatMacros, CommandAliases, ChatBloat,
             // Inventory
             ScrollableTooltips, InventoryScale, ContainerBackground, NoCursorReset, Tweaker,
-            StorageOverlay, ContainerValue, ProtectItem, SlotBinding, WardrobeKeybinds, ReplaceRomanNumerals,
-            // HUD
-            FpsHud, CoordinatesHud, TpsHud, PingHud, KickTimer, CooldownDisplay, CustomCrosshair,
-            // Render
-            ClickGUIModule, Fullbright, CustomFov, HideWorldEffects, ItemAnimations, BlockOutline,
-            EtherwarpDisplay, SlayerHelper, BlazeSlayer, DamageSplash, LavaToWater, HidePlayers,
-            HitParticles, HideMobNametags, NoDeathAnimation, CleanProjectiles, NoGlintSkulls, CleanView,
-            // Overlay
-            HideHunger, OverlayTweaks,
-            // Audio & Misc
-            AutoSprint, SoundMixer, MuteOnAltTab, BorderlessFullscreen,
+            StorageOverlay, ProtectItem, SlotBinding, ReplaceRomanNumerals,
+            // HUD (Custom Crosshair has its own menu: /sf crosshair)
+            FpsHud, CoordinatesHud, TpsHud, PingHud, KickTimer, CooldownDisplay, HideHunger, OverlayTweaks, CustomCrosshair,
+            // Render (Animations & Size has its own menu: /sf animations)
+            ClickGUIModule, Fullbright, CustomFov, BlockOutline, LavaToWater, HidePlayers, CleanView, CleanMobs, ItemAnimations,
+            // SkyBlock
+            EtherwarpDisplay, SlayerHelper, BlazeSlayer, DamageSplash, HitParticles, ContainerValue, WardrobeKeybinds,
+            // Audio & Misc (Sound Mixer has its own menu: /sf sounds)
+            AutoSprint, MuteOnAltTab, BorderlessFullscreen, SoundMixer,
         )
 
         HudElementRegistry.attachElementBefore(VanillaHudElements.SLEEP, HUD_LAYER, ::render)

@@ -8,7 +8,7 @@ import com.skyfart.utils.skyblock.SkyBlockLocation
 /** Hides the hunger bar above the hotbar (`HudMixin`); SkyBlock has no hunger. */
 object HideHunger : Module(
     name = "Hide Hunger",
-    category = Category.OVERLAY,
+    category = Category.HUD,
     description = "Hides the hunger bar on the HUD.",
 ) {
     private val skyBlockOnly by BooleanSetting("SkyBlock Only", true, desc = "Only hides the hunger bar while you are on SkyBlock.")

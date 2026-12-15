@@ -18,8 +18,10 @@ import net.minecraft.client.gui.GuiGraphicsExtractor
 object CustomCrosshair : Module(
     name = "Custom Crosshair",
     category = Category.HUD,
-    description = "Replaces the vanilla crosshair with a configurable one.",
+    description = "Replaces the vanilla crosshair with a configurable one. Edited in /sf crosshair.",
 ) {
+    override val inClickGui: Boolean get() = false // its own menu
+
     enum class CrosshairColor { WHITE, GREY, CUSTOM }
 
     private val length by NumberSetting("Size", 4, 0..20, desc = "Length of each arm, in GUI pixels.")
@@ -43,13 +45,21 @@ object CustomCrosshair : Module(
     @JvmStatic
     fun draw(graphics: GuiGraphicsExtractor) {
         drawnFrames++
+        drawAt(graphics, graphics.guiWidth() / 2, graphics.guiHeight() / 2, 1)
+    }
+
+    /** Setting names, in the order the `/sf crosshair` menu shows them. */
+    val MENU_SETTINGS = listOf("Size", "Thickness", "Gap", "Center Dot", "Outline", "Color", "Custom Color")
+
+    /** Draws the crosshair centered on [centerX], [centerY], each crosshair pixel [zoom] units wide (menu preview). */
+    fun drawAt(graphics: GuiGraphicsExtractor, centerX: Int, centerY: Int, zoom: Int) {
         val color = when (colorMode) {
             CrosshairColor.WHITE -> white
             CrosshairColor.GREY -> grey
             CrosshairColor.CUSTOM -> customColor
         }
-        val cx = graphics.guiWidth() / 2
-        val cy = graphics.guiHeight() / 2
+        val cx = 0
+        val cy = 0
         val t = thickness
         val half = t / 2
         val parts = ArrayList<IntArray>(5)
@@ -60,7 +70,9 @@ object CustomCrosshair : Module(
             parts += intArrayOf(cx - half, cy + gap + (t and 1), cx - half + t, cy + gap + (t and 1) + length) // bottom
         }
         if (centerDot) parts += intArrayOf(cx - half, cy - half, cx - half + t, cy - half + t)
-        if (outline) for (p in parts) graphics.fill(p[0] - 1, p[1] - 1, p[2] + 1, p[3] + 1, outlineColor.rgba)
-        for (p in parts) graphics.fill(p[0], p[1], p[2], p[3], color.rgba)
+        fun fill(x0: Int, y0: Int, x1: Int, y1: Int, rgba: Int) =
+            graphics.fill(centerX + x0 * zoom, centerY + y0 * zoom, centerX + x1 * zoom, centerY + y1 * zoom, rgba)
+        if (outline) for (p in parts) fill(p[0] - 1, p[1] - 1, p[2] + 1, p[3] + 1, outlineColor.rgba)
+        for (p in parts) fill(p[0], p[1], p[2], p[3], color.rgba)
     }
 }

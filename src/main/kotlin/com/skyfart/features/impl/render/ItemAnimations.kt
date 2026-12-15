@@ -49,6 +49,8 @@ object ItemAnimations : Module(
     category = Category.RENDER,
     description = "Held item animations and player model size, edited in /sf animations.",
 ) {
+    override val inClickGui: Boolean get() = false // its own menu
+
     private val openMenu by ActionSetting("Open Menu", desc = "Opens the Animations & Size menu (also /sf animations or /animations).") { AnimationsScreen.open(AnimationsScreen.Tab.ITEM_ANIMATIONS) }
     private val menuKey = +KeybindSetting("Menu Key", InputConstants.UNKNOWN, "Opens the Animations & Size menu.").onPress { AnimationsScreen.open(AnimationsScreen.Tab.ITEM_ANIMATIONS) }
 
@@ -107,7 +109,7 @@ object ItemAnimations : Module(
     init {
         for (setting in PlayerSize.settings) registerSetting(setting)
         loadSaved()
-        hideMenuSettings(this, listOf("Item Animations") + POSITION_SETTINGS + OPTION_SETTINGS + listOf("Reset", "Export to Clipboard", "Import from Clipboard") + PlayerSize.MENU_SETTINGS)
+        hideMenuSettings(this, listOf("Item Animations", "Open Menu", "Menu Key") + POSITION_SETTINGS + OPTION_SETTINGS + listOf("Reset", "Export to Clipboard", "Import from Clipboard") + PlayerSize.MENU_SETTINGS)
     }
 
     private val active get() = enabled && itemAnimations

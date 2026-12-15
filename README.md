@@ -20,14 +20,22 @@ An open-source Hypixel SkyBlock quality-of-life mod for Fabric.
 | Protect / unprotect the held item | `/sf protectitem` (or the *Protect Key* over an item in a menu); `/sf protectitem list` |
 | Chat Bloat menu | `/sf bloat` (or *Chat → Chat Bloat → Open Bloat Menu*, or its *Menu Key*) |
 | Custom chat filters | `/sf filter "text"` (or `/sf filter add "text"`; toggles the filter if it exists, or the preset the text names or matches), `/sf filter remove "text"`, `/sf filter list`, `/sf filter clear` |
-| List every command | `/sf help` |
-| Animations & Size menu | `/sf animations` or `/animations` (or *Render → Animations & Size → Open Menu*, or its *Menu Key*) |
-| Sound Mixer | `/sf sounds` (or *Audio & Misc → Sound Mixer → Open Mixer*, or its *Mixer Key*) |
+| List every command and menu (click one to type it) | `/sf help` |
+| Animations & Size menu | `/sf animations` or `/animations` (or its *Menu Key*, set in the menu) |
+| Sound Mixer | `/sf sounds` (or its *Mixer Key*, set in the menu) |
+| Custom Crosshair menu | `/sf crosshair` |
+| Item customizer (held item) | `/sf customize`; `/sf customize reset` (held item), `/sf customize clear` (every item) |
+| Nicknames | `/sf nick list`, `/sf nick self <nickname>`, `/sf nick <username> <nickname>`, `/sf nick remove <username\|self>` |
 | Item animation presets | `/animations presets`, `/animations preset <name>`, `/animations save <name>`, `/animations delete <name>` |
 | Share item animations | `/animations export` (copies a string), `/animations import` (applies a copied string, DulkirMod strings too), `/animations reset` |
 
 Any wrong `/sf` input (unknown subcommand, missing or extra arguments, missing quotes) prints the valid
 format of that command.
+
+ClickGUI panels: *Chat*, *Inventory*, *HUD*, *Render*, *SkyBlock* and *Audio & Misc*. Modules with a menu of
+their own (Animations & Size, Custom Crosshair, Sound Mixer) are not in the panels: their menu has the module's
+on/off switch and every setting. Small related modules are grouped into one module with titled sections in
+its dropdown (*Clean View*, *Clean Mobs*); each section keeps its own switches.
 
 ClickGUI: left-click a module to toggle it, right-click to expand its settings, drag a panel header to
 move it, right-click a header to collapse it, scroll inside a panel, `Ctrl+F` focuses the search bar.
@@ -39,7 +47,12 @@ HUD editor: drag elements to move them (they snap to screen edges, centres and o
 
 Settings are saved to `config/skyfart/skyfart-config.json`. Other data in `config/skyfart/`:
 `aliases.json` (command aliases; it starts with `/dt` → `/warp dungeon_hub`), `protected_items.json`
-(Protect Item), `animation_presets.json` (saved Item Animations presets), `chat_bloat.json` (Chat Bloat presets and custom filters), `sound_mixer.json` (Sound Mixer volumes and mutes), `slot_binds.json` (Slot Binding binds and locked slots) and `storage/<account uuid>.nbt` (Storage Overlay cache).
+(Protect Item), `animation_presets.json` (saved Item Animations presets), `chat_bloat.json` (Chat Bloat presets and custom filters), `sound_mixer.json` (Sound Mixer volumes and mutes), `slot_binds.json` (Slot Binding binds and locked slots), `custom_items.json` (item customizer), `nicknames.json` (nicknames) and `storage/<account uuid>.nbt` (Storage Overlay cache).
+
+Updates: once per game session SkyFart asks GitHub for the latest release of the repository set as `github_repo`
+in `gradle.properties` (a plain public request with no player data; nothing is fetched when it is empty). On
+your first Hypixel join it prints one line with the version, or the newer release with a clickable download
+link, and a reminder that `/sf help` lists every command and menu.
 
 ## Features
 
@@ -77,10 +90,6 @@ Settings are saved to `config/skyfart/skyfart-config.json`. Other data in `confi
   opened in one scrollable dark grid, plus your inventory. Clicking a slot of the open page or your
   inventory is a normal click on it; clicking another page opens that page. Pages are cached as you view
   them.
-- **Container Value**: a panel beside chests, Ender Chest pages and backpacks with the total Bazaar /
-  lowest BIN value of their items and the most valuable ones. Prices are fetched in the background every
-  10 minutes from the public Hypixel Bazaar API and lowest-BIN data (`lb.tricked.dev`, with
-  `moulberry.codes` as fallback); no player data is sent.
 - **Protect Item**: stops protected items from being dropped (drop key, Q in menus, dragging out),
   sold to NPCs, put into trades or salvaged. Toggle with `/sf protectitem` (held item) or the *Protect Key*
   (hovered item in a menu, held item outside). Can also protect every starred or recombobulated item.
@@ -92,8 +101,6 @@ Settings are saved to `config/skyfart/skyfart-config.json`. Other data in `confi
   slot's item cannot be picked up, moved, swapped (number keys, offhand key) or dropped, and the slot shows a
   small lock in its corner. A locked slot that is also bound still swaps with its partner on Shift + click.
   *Bind Sound* and *Lock Sound* play the Etherwarp sound when a bind is made or a slot is locked/unlocked.
-- **Wardrobe Keybinds**: keys for Wardrobe slots 1-18, Equipment Loadout slots 1-12, page arrows and
-  unequip. They only work while that menu is already open, and each press is one click in it.
 - **Replace Roman Numerals**: shows I-XX as 1-20 in tooltips (enchantments, potion levels), item names
   (tooltips and the held item name) and the potion effects beside the inventory, each switchable. Works on
   Hypixel's lore as sent, including numerals split across text pieces or broken up by `§` colour codes.
@@ -110,17 +117,34 @@ Settings are saved to `config/skyfart/skyfart-config.json`. Other data in `confi
 - **Cooldown Display**: when you right-click an item whose lore has a right-click ability and a
   `Cooldown: Ns` line, its cooldown shows as a durability bar on the item that fills back up. Hypixel's
   "on cooldown" and "not enough mana" messages correct the timer.
-- **Custom Crosshair**: replaces the vanilla crosshair (size, thickness, gap, center dot, outline; white,
-  grey or a custom colour). Vanilla still decides when the crosshair shows and draws the attack indicator.
+- **Hide Hunger**: hides the hunger bar, on SkyBlock only or everywhere.
+- **Overlay Tweaks**: hides the first-person fire overlay, the underwater overlay and the nausea distortion.
+- **Custom Crosshair** (`/sf crosshair`): replaces the vanilla crosshair (size, thickness, gap, center dot,
+  outline; white, grey or a custom colour), with a live enlarged preview in its menu. Vanilla still decides
+  when the crosshair shows and draws the attack indicator.
 
 **Render**
 
 - **Fullbright**: lights up dark places through the lightmap (adjustable floor), without a night vision effect.
 - **Custom FOV**: field of view from 30 to 170, past vanilla's 110. Sprint and speed FOV changes follow
   vanilla's *FOV Effects* video setting.
-- **Hide World Effects**: hides large explosion particles and/or lightning bolts.
-- **Animations & Size**: one module with two parts, each with its own switch, both edited in the two-tab
-  Animations & Size menu (`/sf animations`, `/animations`, the module's *Open Menu* button or *Menu Key*):
+- **Block Outline**: the outline of the block you look at in your own color (with alpha) and thickness, with an
+  optional translucent fill.
+- **Lava to Water**: draws lava with the water texture, optionally tinted with your own color.
+- **Hide Players**: hides other players (never NPCs): all of them, those within a distance of you, near the
+  world spawn or near your fishing bobber, or everyone while you are in a dungeon or Kuudra.
+- **Clean View**: one module, four sections:
+  - *Particles & Effects*: hides block-breaking particles, potion swirls (your own, or everyone's), large
+    explosion particles and lightning bolts.
+  - *Glint & Skulls*: removes the enchantment glint, and optionally hides placed skulls, skulls worn by
+    players and mobs, and floating skulls on armor stands.
+  - *Projectiles*: hides your own projectiles for a moment after you shoot, arrows lying in blocks, and
+    arrows stuck in players.
+- **Clean Mobs**: one module, two sections:
+  - *Name Tags*: hides mob health and level tags (and optionally custom mob names); player and NPC names stay.
+  - *Death Animation*: dying mobs vanish instead of tipping over in red; hides their tags and tags showing 0❤.
+- **Animations & Size** (`/sf animations`, `/animations`): one module with two parts, each with its own switch,
+  both edited in the two-tab Animations & Size menu:
   - *Item Animations*: moves (X/Y/Z), rotates and scales (X/Y/Z) the first-person held item, sets your swing
     speed (*Ignore Haste* keeps it the same under Haste and Mining Fatigue), and has classic 1.7-style options:
     *No Re-equip* (no dip when switching items or after attacking), *No Drink Rotation* and *1.7 Sword Block*
@@ -130,52 +154,58 @@ Settings are saved to `config/skyfart/skyfart-config.json`. Other data in `confi
   - *Player Size*: client-side size of player models, one uniform scale or width/height/depth (negative height
     turns the model upside down), for yourself only or all players, optionally also in the inventory preview.
     The name tag moves with the model's height, so it stays right above a shrunk or grown player.
-- **Lava to Water**: draws lava with the water texture, optionally tinted with your own color.
-- **Hide Players**: hides other players (never NPCs): all of them, those within a distance of you, near the
-  world spawn or near your fishing bobber, or everyone while you are in a dungeon or Kuudra.
-- **Hit Particles**: shows or hides crit and sharpness hit particles (also the ones the server sends), spawns
-  more or fewer of them, resizes them and can recolor each type.
-- **Hide Mob Nametags**: hides mob health and level tags (and optionally custom mob names); player and NPC
-  names stay.
-- **No Death Animation**: dying mobs vanish instead of tipping over in red; hides their tags and tags showing
-  0❤.
-- **Clean Projectiles**: hides your own projectiles for a moment after you shoot, arrows lying in blocks, and
-  arrows stuck in players.
-- **Disable Glint & Skulls**: removes the enchantment glint, and optionally hides placed skulls, skulls worn by
-  players and mobs, and floating skulls on armor stands.
-- **Clean View**: hides block-breaking particles and potion swirls (your own, or everyone's).
-- **Block Outline**: the outline of the block you look at in your own color (with alpha) and thickness, with an
-  optional translucent fill.
+
+**SkyBlock**
+
 - **Etherwarp Display**: while you hold an Etherwarp item (Aspect of the Void/End with Etherwarp Merger, or the
   Etherwarp Conduit) and your Etherwarp key, shows where you will land: green if the Etherwarp works, red if not
   (outline, fill or both; optionally through walls). The *Etherwarp Key* is your Sneak key by default (it follows
   your Sneak binding and toggle sneak); turn off *Use Sneak Key* to pick another key. *Etherwarp Sound* plays
   the Etherwarp sound the moment you click a valid spot instead of when the server answers. Display only.
-- **Slayer Helper**: boxes around Slayer minibosses during a Slayer quest (optionally through walls), a
-  `MINIBOSS` title and sound when one spawns near you, and your boss's spawn-to-kill time in chat.
+- **Slayer Helper**: boxes around Slayer minibosses during a Slayer quest (depth-tested: only minibosses you
+  can see get a box), a `MINIBOSS` title and sound when one spawns near you, and your boss's spawn-to-kill time
+  in chat.
 - **Blaze Slayer**: while your Inferno Demonlord is up, hides all particles and small fireballs; *Attunement
   Boxes* outline demons in the color of their attunement (Crystal, Ashen, Auric, Spirit).
 - **Damage Splash**: hides damage numbers or shortens them (`1,250,000` → `1.25M`), set separately for crits
   and normal hits.
-
-**Overlay**
-
-- **Hide Hunger**: hides the hunger bar, on SkyBlock only or everywhere.
-- **Overlay Tweaks**: hides the first-person fire overlay, the underwater overlay and the nausea distortion.
+- **Hit Particles**: shows or hides crit and sharpness hit particles (also the ones the server sends), spawns
+  more or fewer of them, resizes them and can recolor each type.
+- **Container Value**: a panel beside chests, Ender Chest pages and backpacks with the total Bazaar /
+  lowest BIN value of their items and the most valuable ones. Prices are fetched in the background every
+  10 minutes from the public Hypixel Bazaar API and lowest-BIN data (`lb.tricked.dev`, with
+  `moulberry.codes` as fallback); no player data is sent.
+- **Wardrobe Keybinds**: keys for Wardrobe slots 1-18, Equipment Loadout slots 1-12, page arrows and
+  unequip. They only work while that menu is already open, and each press is one click in it.
 
 **Audio & Misc**
 
 - **Auto Sprint**: sprints whenever you move forward, as if the sprint key were held. Toggle it in the
   ClickGUI or with its *Keybind* setting.
-- **Sound Mixer**: a volume (0-100 %) and an on/off switch for every sound, in a searchable menu (`/sf sounds`)
-  that lists recently heard and changed sounds (as of opening the menu or pressing *Refresh*, so rows never
-  jump while you browse); sounds show readable names (`Ender Dragon Hurt`) with the raw id beside them, and the
-  search matches both. Click a name to hear it.
 - **Mute Game Audio on Alt Tab**: mutes the game while its window is in the background; set *Background
   Volume* above 0% to keep some sound instead.
 - **Borderless Fullscreen**: fullscreen as a borderless window covering the monitor, so Alt-Tab does not
   minimize the game (on 26.3 it keeps the game's own borderless mode on). Works best with *Video Settings →
   Exclusive Fullscreen: Off*.
+- **Sound Mixer** (`/sf sounds`): a volume (0-100 %) and an on/off switch for every sound, in a searchable menu
+  that lists recently heard and changed sounds (as of opening the menu or pressing *Refresh*, so rows never
+  jump while you browse); sounds show readable names (`Ender Dragon Hurt`) with the raw id beside them, and the
+  search matches both. Click a name to hear it.
+
+**Menus and commands**
+
+- **Item Customizer** (`/sf customize`): changes how the item in your hand looks, for you only (tooltips and
+  the server are unaffected). Bound to the item's SkyBlock UUID, so exactly that item changes; items without
+  one are bound by their SkyBlock id (or vanilla id). *Item Type* draws it as any vanilla item; *Head Texture*
+  makes it a player head with any skin (a base64 texture value, skin URL or texture hash); leather armor gets a
+  searchable grid of SkyBlock dyes with swatches and hex values (Necron, Carmine, Celadon, Celeste, Iceberg,
+  Mango, Matcha, Mocha, Nadeshiko, Pearlescent, Pure Black/White/Blue/Yellow and more, plus the animated Warden
+  dye) or any custom hex color. Set *Item Type* to a leather piece to dye any armor. Shown in menus, in hand,
+  on dropped items and on worn armor and heads. *Reset Item*, *Clear All*, `/sf customize reset`.
+- **Nicknames** (`/sf nick`): shows your own name, and any other player's, as a nickname of your choice in chat,
+  the scoreboard, the tab list, name tags and menus; only you see it. Only whole names are replaced (a nickname
+  for `Cat` leaves `Catch` alone), names match ignoring case, and `&` color codes work. Copied chat, chat
+  filters and commands still see the real names.
 
 ## Building
 
