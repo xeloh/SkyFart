@@ -35,7 +35,7 @@ object Nicknaming : Module(
     override val legacyNames: List<String> get() = listOf("Nicknaming")
     override val legacySettings: Map<String, String> get() = mapOf("Recolor My Name" to "Recolor", "See Other SkyFart Users' Nicks" to "Shared Nicks")
 
-    private val streamer by BooleanSetting("Streamer Mode", false, desc = "Shows every player as SkyblockPlayer#0001, #0002, ... in chat, the tab list, the scoreboard and name tags. A player keeps their number until you close the game. Your own nickname stays if you set one.")
+    private val streamer by BooleanSetting("Streamer Mode", false, desc = "Shows every player as SkyblockPlayer#0001, #0002, ... with a random rank and SkyBlock level, and other players as Steve or Alex. These stay the same until you close the game. Your own skin stays, and your nickname if you set one. Chat shows the real names again when you turn it off.")
 
     /** Whether names are hidden right now. */
     val streamerMode: Boolean get() = enabled && streamer
@@ -103,6 +103,8 @@ object Nicknaming : Module(
         val newPlayers = streamerMode && StreamerNames.scan()
         if (newPlayers) Nicknames.rebuild()
         if (++ticks % 5 != 0) return
+        // New players come in bursts (a lobby's tab list), so not at once for each.
+        if (ticks % 20 == 0) Nicknames.refreshChat()
         if (enabled && seeOthers) SharedNicks.refresh(url)
         if (ticks % 200 == 0) SocialLists.saveIfChanged()
         val key = Key(
@@ -114,6 +116,7 @@ object Nicknaming : Module(
         if (key == applied) return
         applied = key
         Nicknames.rebuild()
+        Nicknames.refreshChat()
     }
 
     /** The published nicknames to show, after the filters. */

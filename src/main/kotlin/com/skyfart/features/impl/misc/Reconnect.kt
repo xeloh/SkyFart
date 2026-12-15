@@ -9,18 +9,23 @@ import net.minecraft.client.gui.layouts.LayoutElement
 import net.minecraft.client.gui.layouts.LinearLayout
 import net.minecraft.client.gui.screens.ConnectScreen
 import net.minecraft.client.gui.screens.Screen
+import net.minecraft.client.gui.screens.TitleScreen
+import net.minecraft.client.gui.screens.multiplayer.JoinMultiplayerScreen
+import net.minecraft.client.multiplayer.ClientLevel
 import net.minecraft.client.multiplayer.ServerData
 import net.minecraft.client.multiplayer.resolver.ServerAddress
 import net.minecraft.network.chat.Component
 
 /**
- * A Reconnect button next to *Back to Server List* on the disconnect screen. Hooks: `ConnectScreenMixin` (the server
- * last connected to) and `DisconnectedScreenMixin` (the button). The idea is Patcher's, the code is SkyFart's own.
+ * A Reconnect button next to *Back to Server List* on the disconnect screen, and a question with the same choice when you
+ * press *Disconnect* on the pause screen ([DisconnectScreen]). Hooks: `ConnectScreenMixin` (the server last connected
+ * to), `DisconnectedScreenMixin` (the button) and `PauseScreenMixin` (the question). The idea is Patcher's, the code is
+ * SkyFart's own.
  */
 object Reconnect : Module(
     name = "Reconnect",
     category = Category.MISC,
-    description = "Adds a Reconnect button to the disconnect screen, which joins the last server again.",
+    description = "Adds a Reconnect button to the disconnect screen, and asks Disconnect or Reconnect when you leave a server.",
     toggled = true,
 ) {
     private const val BUTTON_WIDTH = 150
@@ -38,6 +43,26 @@ object Reconnect : Module(
     @JvmStatic
     fun connecting(server: ServerData) {
         last = server
+    }
+
+    /**
+     * Asks whether to leave the server or join it again, if [pause]'s Disconnect button was pressed on one that can be
+     * joined again. False if there is nothing to ask. [disconnect] is what the button does by itself.
+     */
+    @JvmStatic
+    fun confirm(pause: Screen, disconnect: Runnable): Boolean {
+        val server = mc.currentServer ?: last
+        if (!enabled || server == null || server.isRealm || mc.isLocalServer) return false
+        mc.gui.setScreen(DisconnectScreen(pause, server.name, disconnect::run) { rejoin(pause, server) })
+        return true
+    }
+
+    private fun rejoin(pause: Screen, server: ServerData) {
+        // Vanilla's own button asks about an unsent chat report first too.
+        mc.reportingContext.draftReportHandled(mc, pause, {
+            mc.level?.disconnect(ClientLevel.DEFAULT_QUIT_MESSAGE)
+            ConnectScreen.startConnecting(JoinMultiplayerScreen(TitleScreen()), mc, ServerAddress.parseString(server.ip), server, false, null)
+        }, true)
     }
 
     /** The bottom row of the disconnect screen: [back], with a Reconnect button next to it if there is a server to join. */

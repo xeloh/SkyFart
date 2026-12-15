@@ -6,6 +6,7 @@ import com.skyfart.utils.PlayerNames
 import com.skyfart.utils.PlayerNames.NAME
 import net.minecraft.ChatFormatting
 import net.minecraft.core.registries.BuiltInRegistries
+import kotlin.random.Random
 
 /**
  * The names Streamer Mode shows instead of usernames: `SkyblockPlayer#0001` and so on, numbered in the order players
@@ -19,8 +20,15 @@ object StreamerNames {
      * types, so they are not matched in other upper and lower case.
      * @property word true for usernames that are also words of the game or of everyday English, such as `Diamond`. They
      * only count where a player's name stands, see [inNamePlace].
+     * @property level the SkyBlock level shown for them, and [rank] the Hypixel rank ([StreamerTags]); made up, and kept
+     * like the number is
+     * @property slim whether they look like Alex rather than Steve ([StreamerSkins])
      */
-    class Alias(val text: String, val exact: String?, val word: Boolean)
+    class Alias(val text: String, val exact: String?, val word: Boolean) {
+        val level = Random.nextInt(1, StreamerTags.MAX_LEVEL + 1)
+        val rank = StreamerTags.Rank.entries.random()
+        val slim = Random.nextBoolean()
+    }
 
     private val byName = LinkedHashMap<String, Alias>()
 
@@ -41,7 +49,8 @@ object StreamerNames {
 
     // --- finding players
 
-    private const val RANKS = """\[(?:VIP\+?|MVP\+{0,2}|YOUTUBE|PIG\+\+\+|GM|ADMIN|MOD|HELPER|OWNER|MCP|EVENTS|MOJANG|INNIT)] """
+    /** Any Hypixel rank with the space after it, for use inside patterns. */
+    const val RANKS = """\[(?:VIP\+?|MVP\+{0,2}|YOUTUBE|PIG\+\+\+|GM|ADMIN|MOD|HELPER|OWNER|MCP|EVENTS|MOJANG|INNIT)] """
 
     /** `[MVP+] Name`, anywhere. */
     private val ranked = Regex("$RANKS$NAME\\b")
@@ -59,6 +68,9 @@ object StreamerNames {
         Regex("\\b$NAME ●"),
     )
 
+    /** The player a line of SkyBlock's tab list is about (`[312] Name`), or null. */
+    fun leveledIn(line: String): String? = if ('[' in line) leveled.find(plain(line))?.groupValues?.get(1) else null
+
     /** Adds everyone in the tab list and the world. True if somebody is new. */
     fun scan(): Boolean {
         var new = learn(mc.user.name)
@@ -66,7 +78,7 @@ object StreamerNames {
             // Version 4 ids are real accounts; NPCs and the lines of SkyBlock's tab list use others.
             if (info.profile.id.version() == 4) new = learn(info.profile.name) or new
             val line = info.tabListDisplayName?.string ?: return@forEach
-            if ('[' in line) leveled.find(plain(line))?.let { new = learn(it.groupValues[1]) or new }
+            leveledIn(line)?.let { new = learn(it) or new }
         }
         mc.level?.players()?.forEach { if (it.uuid.version() == 4) new = learn(it.gameProfile.name) or new }
         return new

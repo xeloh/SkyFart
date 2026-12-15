@@ -215,10 +215,16 @@ release, a highlighted line with its version and a clickable download link comes
   (off by default) downloads a public list of published nicknames in the background, filtered by *Friends Only*,
   *Guild Only* and *Whitelist Only* if you like. See [Shared nicknames](#shared-nicknames).
   - *Streamer Mode* (off by default) shows every player as `SkyblockPlayer#0001`, `SkyblockPlayer#0002` and so on in
-    chat, the tab list, the scoreboard and name tags. A player keeps their number until you close the game. Your own
-    nickname stays if you set one. Players are known once they were in your tab list, near you or named in chat.
-  - Only drawing changes, so commands and copied chat use real names. It does not hide skins or what you type in
-    the chat box. A username that is also a common word (`Diamond`) is only replaced after a rank, level or channel or
+    chat, the tab list, the scoreboard and name tags. Your own nickname stays if you set one. Players are known once
+    they were in your tab list, near you or named in chat.
+    - Everybody, you included, also gets a random SkyBlock level (1 to 450) and Hypixel rank (none to MVP++) in chat,
+      the tab list, name tags and item tooltips, with matching colors; the emblem between level and name is left out.
+      Mob levels such as `[Lv100]` stay.
+    - Other players look like Steve or Alex, without capes, in the world and in the tab list. Your own skin and those
+      of NPCs stay.
+    - Number, level, rank and skin stay the same for a player until you close the game.
+  - Only drawing changes, so commands and copied chat use real names, and the chat history shows them again as soon as
+    you turn Streamer Mode off. It does not hide what you type in the chat box, or player heads used as items. A username that is also a common word (`Diamond`) is only replaced after a rank, level or channel or
     before a colon, so that other text stays intact.
 - **Drill Fix**: fuel and stat updates on drills and other tools no longer reset the hand animation while mining.
   *All Items* covers everything with a SkyBlock UUID. *Keep Break Progress* (off by default) also stops such an
@@ -226,12 +232,14 @@ release, a highlighted line with its version and a clickable download link comes
 - **Click GUI**: the accent color, size and keybind of this menu, and the HUD editor.
 - **Auto Sprint**: sprints whenever you move forward, as if the sprint key were held. Toggle it in the
   ClickGUI or with its *Keybind* setting.
-- **Farm Keys Toggler**: a second key for Attack/Destroy (*Attack / Destroy Key*) and for Jump (*Jump Key*), for
-  farming. They work only while you physically hold them and stop the moment you let go; nothing is held, repeated or
-  clicked for you. Minecraft's own key binds stay as they are, so a key that already does something does both. *Only In
-  Garden* (on by default) limits them to the SkyBlock Garden, and they never work while a menu or the chat is open.
-- **Reconnect** (on by default): a *Reconnect* button next to *Back to Server List* on the disconnect screen, which
-  joins the last server again.
+- **Farm Keys Toggler**: puts Attack/Destroy (*Attack / Destroy Key*) and Jump (*Jump Key*) on other keys for farming.
+  They work only while you physically hold them and stop the moment you let go; nothing is held, repeated or clicked
+  for you. Whatever Minecraft normally does with such a key is off meanwhile: with attack on Space, Space does not
+  jump. *Only In Garden* (on by default) limits this to the SkyBlock Garden, and it never applies while a menu or the
+  chat is open. Minecraft's key bind settings are not changed, so everywhere else the keys do what they always did.
+- **Reconnect** (on by default): pressing *Disconnect* on the pause screen of a server asks whether to *Disconnect*
+  (back to the server list) or *Reconnect* (leave and join again); Escape goes back. The disconnect screen after a kick
+  or timeout gets a *Reconnect* button next to *Back to Server List*. Singleplayer and Realms are not affected.
 - **Mute Game Audio on Alt Tab**: mutes the game while its window is in the background; set *Background
   Volume* above 0% to keep some sound instead.
 - **Borderless Fullscreen**: fullscreen as a borderless window covering the monitor, so Alt-Tab does not

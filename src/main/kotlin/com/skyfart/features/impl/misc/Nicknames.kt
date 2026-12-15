@@ -5,6 +5,7 @@ import com.google.gson.JsonObject
 import com.skyfart.SkyFart
 import com.skyfart.SkyFart.mc
 import com.skyfart.features.impl.render.Nicknaming
+import com.skyfart.mixin.ChatComponentAccessor
 import com.skyfart.utils.PlayerNames
 import net.minecraft.ChatFormatting
 import net.minecraft.network.chat.Style
@@ -21,7 +22,8 @@ import java.util.concurrent.ConcurrentHashMap
  * (a `§` color code right before it counts as a boundary), so a nickname for "Cat" never changes "Catch".
  * `&` color codes in nicknames work; the text after a nickname keeps the style it had before it.
  *
- * With Streamer Mode on, every player's name is drawn as a number instead ([StreamerNames]).
+ * With Streamer Mode on, every player's name is drawn as a number instead ([StreamerNames]), with a made-up rank and
+ * level ([StreamerTags]) and a default skin ([StreamerSkins]).
  *
  * Switched on, recolored and filtered by [Nicknaming]. Commands: `/sf nick`. Saved in
  * `config/skyfart/nicknames.json`. Hook: `StringDecomposerMixin`. Written for SkyFart.
@@ -100,6 +102,24 @@ object Nicknames {
         }
         looks = map
         cache.clear()
+        StreamerTags.clear()
+        chatOutdated = true
+    }
+
+    /** Whether [name] is drawn as its Streamer Mode alias. Your own is not while you have a nickname or color. */
+    fun isMasked(name: String): Boolean = looks[name.lowercase()]?.alias != null
+
+    /** Set when names changed: chat keeps its lines as they were laid out, with the names of that moment. */
+    private var chatOutdated = false
+
+    /** Lays the chat out again from the messages themselves, which always hold the real names. Keeps the scroll position. */
+    fun refreshChat() {
+        if (!chatOutdated) return
+        chatOutdated = false
+        val chat = mc.gui.hud.chat
+        val scroll = (chat as ChatComponentAccessor).skyfartChatScrollbarPos
+        chat.rescaleChat()
+        if (scroll > 0) chat.scrollChat(scroll)
     }
 
     // --- drawing

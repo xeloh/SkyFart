@@ -88,7 +88,7 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 - Not from Odin: the copy of Odin used as a reference has no nickname feature, so SkyFart's nicknames
   (`features/impl/misc/Nicknames.kt`, `SharedNicks.kt`, `features/impl/render/Nicknaming.kt`,
-  `utils/skyblock/SocialLists.kt`, `mixin/StringDecomposerMixin.java`), its update checker
+  `utils/skyblock/SocialLists.kt`, `mixin/StringDecomposerMixin.java`), Streamer Mode (`features/impl/misc/Streamer*.kt`), its update checker
   (`utils/UpdateChecker.kt`) and the item customizer (`features/impl/customize/*`) are SkyFart's own code,
   written for 26.x. The ClickGUI section headers (`SectionSetting`) and dedicated menus follow the ported
   ClickGUI's look.
@@ -134,7 +134,8 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
       for the Item Animations scale in `mixin/HeldItemRendererMixin.java`.
   - Farm Keys Toggler (`features/impl/misc/FarmKeys.kt`): the idea of separate attack and jump keys for farming is
     that of LayBalt-QOL's Farm Keys, which comes from [OdinClient](https://github.com/skies-starred/OdinClient)
-    (BSD-3-Clause). No code of either is used: they rebind Minecraft's keys, SkyFart adds second ones.
+    (BSD-3-Clause). No code of either is used: they rebind Minecraft's keys, SkyFart leaves the key binds alone and
+    holds back a key's normal action while its own is active (`mixin/KeyMappingMixin.java`).
   - No LayBalt-QOL UI, theme or rendering code is used: the Storage Overlay, Container Value panel and slot
     lock icon, crosshair and HUD elements are drawn by SkyFart. The Unlicense does not require
     attribution; it is given here as thanks.
@@ -210,9 +211,11 @@ For more information, please refer to <http://unlicense.org/>
 - Use: looked at as the idea behind Replace Roman Numerals. No Patcher code or text is used; SkyFart's
   numeral converter (`utils/RomanNumerals.kt`) is its own implementation.
   Also the idea behind removing the nausea effect (Overlay Tweaks) and Fullbright; no Patcher code is used for either.
-- Reconnect (`features/impl/misc/Reconnect.kt`, `mixin/ConnectScreenMixin.java`, `mixin/DisconnectedScreenMixin.java`),
-  clean-room: only the idea of a reconnect button on the disconnect screen is Patcher's. The code was written from
-  scratch against Minecraft 26.x; no Patcher code is used.
+- Reconnect (`features/impl/misc/Reconnect.kt`, `features/impl/misc/DisconnectScreen.kt`,
+  `mixin/ConnectScreenMixin.java`, `mixin/DisconnectedScreenMixin.java`, `mixin/PauseScreenMixin.java`), clean-room:
+  only the ideas of a reconnect button on the disconnect screen and of a disconnect confirmation on the pause screen are
+  Patcher's. The code was written from scratch against Minecraft 26.x and the screen is drawn with SkyFart's own menu
+  parts; no Patcher code, text or assets are used.
 - Phase B, clean-room: Patcher was read only for feature ideas and which vanilla methods to hook, never copied.
   Clean Projectiles (your projectiles hidden for their first ticks, grounded and stuck arrows), Disable Glint &
   Skulls, Clean View (breaking particles, potion swirls around the camera), the Sound Mixer with Unfocused
