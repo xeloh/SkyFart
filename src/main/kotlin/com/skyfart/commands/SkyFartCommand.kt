@@ -10,6 +10,7 @@ import com.skyfart.features.impl.chat.ChatBloat
 import com.skyfart.features.impl.chat.ChatCommands
 import com.skyfart.features.impl.chat.ChatMacros
 import com.skyfart.features.impl.chat.CommandAliases
+import com.skyfart.features.impl.inventory.InventoryButtonsScreen
 import com.skyfart.features.impl.inventory.ProtectItem
 import com.skyfart.features.impl.render.AnimationsScreen
 import com.skyfart.features.impl.misc.SoundMixerScreen
@@ -46,6 +47,7 @@ import net.minecraft.network.chat.HoverEvent
  * - `/sf bloat` opens the Chat Bloat menu
  * - `/sf animations` opens the Animations & Size menu
  * - `/sf sounds` opens the Sound Mixer, `/sf crosshair` the Custom Crosshair menu
+ * - `/sf buttons` opens the Inventory Buttons editor
  * - `/sf customize [reset|clear all]` opens the item customizer, or resets the held item / every item
  * - `/sf nick [list]`, `/sf nick self <nickname>`, `/sf nick <username> <nickname>`, `/sf nick remove <username|self>`
  * - `/sf cmdwhitelist [list]`, `/sf cmdwhitelist add|remove <player>`
@@ -77,6 +79,7 @@ object SkyFartCommand {
         "animations" to listOf("/sf animations §8- open the Animations & Size menu (also /animations)"),
         "sounds" to listOf("/sf sounds §8- open the Sound Mixer"),
         "crosshair" to listOf("/sf crosshair §8- open the Custom Crosshair menu"),
+        "buttons" to listOf("/sf buttons §8- edit the command buttons around your inventory"),
         "customize" to listOf(
             "/sf customize §8- change the look of the held item (type, head, dye)",
             "/sf customize reset §8- reset the held item's look",
@@ -107,7 +110,7 @@ object SkyFartCommand {
     private val TREE = listOf(
         Node("help"), Node("hud"), Node("resethud"), Node("resetgui"),
         Node("ping"), Node("tps"), Node("fps"),
-        Node("bloat"), Node("animations"), Node("sounds"), Node("crosshair"),
+        Node("bloat"), Node("animations"), Node("sounds"), Node("crosshair"), Node("buttons"),
         Node("customize", false, Node("reset"), Node("clear", false, Node("all"))),
         Node("protectitem", false, Node("list")),
         Node("alias", true, Node("list"), Node("add", true), Node("remove", true)),
@@ -212,7 +215,7 @@ object SkyFartCommand {
     }
 
     /** Commands that open a menu, listed first in the help. */
-    private val MENUS = listOf("bloat", "customize", "animations", "crosshair", "sounds", "hud")
+    private val MENUS = listOf("buttons", "bloat", "customize", "animations", "crosshair", "sounds", "hud")
 
     private fun help() {
         modMessage("§fCommands §7(also /skyfart). §8Click one to type it.")
@@ -378,6 +381,7 @@ object SkyFartCommand {
             "animations" -> if (args.isEmpty()) AnimationsScreen.open() else usage(command, "/sf animations takes no arguments; use /animations for presets.")
             "sounds" -> if (args.isEmpty()) SoundMixerScreen.open() else usage(command, "/sf sounds takes no arguments.")
             "crosshair" -> if (args.isEmpty()) CrosshairScreen.open() else usage(command, "/sf crosshair takes no arguments.")
+            "buttons" -> if (args.isEmpty()) InventoryButtonsScreen.open() else usage(command, "/sf buttons takes no arguments.")
             "customize" -> customize(args)
             "nick" -> nick(args, ::rest)
             "cmdwhitelist" -> cmdWhitelist(args)

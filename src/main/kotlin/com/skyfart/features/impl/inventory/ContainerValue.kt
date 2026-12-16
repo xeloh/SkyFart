@@ -88,10 +88,12 @@ object ContainerValue : Module(
         val loading = !PriceService.hasPrices
         if (!loading && result.priced == 0) return
 
-        // The panel goes on the wider side of the menu; item names are shortened to fit beside it.
+        // The panel goes on the wider side of the menu, past any Inventory Buttons there; item names are shortened to fit.
         val accessor = screen as AbstractContainerScreenAccessor
-        val spaceLeft = accessor.skyfartLeftPos - 6
-        val spaceRight = screen.width - (accessor.skyfartLeftPos + accessor.skyfartImageWidth) - 6
+        val menuLeft = accessor.skyfartLeftPos - InventoryButtons.reserved(screen, InventoryButtons.Side.LEFT)
+        val menuRight = accessor.skyfartLeftPos + accessor.skyfartImageWidth + InventoryButtons.reserved(screen, InventoryButtons.Side.RIGHT)
+        val spaceLeft = menuLeft - 6
+        val spaceRight = screen.width - menuRight - 6
         val space = max(spaceLeft, spaceRight)
         val chrome = PAD * 2 + GuiTheme.ACCENT_BAR
 
@@ -109,8 +111,8 @@ object ContainerValue : Module(
         width += chrome
         val height = PAD * 2 + 10 + if (lines.isEmpty()) 0 else 4 + lines.size * 10
 
-        val x = if (spaceLeft >= spaceRight) accessor.skyfartLeftPos - width - 4
-        else accessor.skyfartLeftPos + accessor.skyfartImageWidth + 4
+        val x = if (spaceLeft >= spaceRight) menuLeft - width - 4
+        else menuRight + 4
         val y = accessor.skyfartTopPos
 
         graphics.roundedRect(x, y, x + width, y + height, panel.rgba, 4f)

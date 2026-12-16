@@ -3,12 +3,14 @@
 package com.skyfart.config
 
 import com.google.gson.*
+import com.mojang.blaze3d.platform.InputConstants
 import com.skyfart.SkyFart.ioDispatcher
 import com.skyfart.SkyFart.logger
 import com.skyfart.SkyFart.scope
 import com.skyfart.clickgui.settings.Saving
 import com.skyfart.clickgui.settings.impl.BooleanSetting
 import com.skyfart.clickgui.settings.impl.HUDSetting
+import com.skyfart.clickgui.settings.impl.KeybindSetting
 import com.skyfart.features.Module
 import kotlinx.coroutines.launch
 import java.io.File
@@ -54,12 +56,15 @@ class ModuleConfig(file: File) {
                 val settingObj = entry.get("settings")?.takeIf { it.isJsonObject }?.asJsonObject?.entrySet() ?: emptySet()
                 val wasOn = entry.get("enabled")?.asBoolean == true
                 // An old module that has its own switch here keeps all its settings; only that switch follows it. If
-                // nothing was on, the switches keep their defaults, so turning the merged module on does something.
+                // nothing was on, every saved setting is kept and those switches keep their defaults, so turning the
+                // merged module on does something.
                 val switch = module.legacySwitches[entry.get("name").asString]?.let(module.settings::get)
                 for ((key, value) in settingObj) {
                     try {
                         val setting = module.setting(key) ?: continue
-                        if (wasOn || group.size == 1 || switch != null) (setting as? Saving)?.read(value, gson)
+                        // Old modules each had a Keybind; one without a key does not clear the key of another.
+                        if (setting is KeybindSetting && value.asString == InputConstants.UNKNOWN.name) continue
+                        if (wasOn || !on || switch != null) (setting as? Saving)?.read(value, gson)
                         else if (on && setting is BooleanSetting) setting.value = false
                     } catch (e: Exception) {
                         logger.error("Error migrating setting $key into ${module.name} from config $file", e)

@@ -25,8 +25,9 @@ object ContainerHooks {
             if (screen !is AbstractContainerScreen<*>) return@register
             ScreenKeyboardEvents.allowKeyPress(screen).register { _, event -> !onKey(screen, InputConstants.getKey(event)) }
             ScreenMouseEvents.allowMouseClick(screen).register { _, event ->
-                !onKey(screen, InputConstants.Type.MOUSE.getOrCreate(event.button()), event)
+                !InventoryButtons.onClick(screen, event) && !onKey(screen, InputConstants.Type.MOUSE.getOrCreate(event.button()), event)
             }
+            ScreenMouseEvents.allowMouseRelease(screen).register { _, event -> !InventoryButtons.onRelease(event) }
         }
     }
 
@@ -47,6 +48,7 @@ object ContainerHooks {
     fun afterContents(screen: AbstractContainerScreen<*>, graphics: GuiGraphicsExtractor, mouseX: Int, mouseY: Int) {
         if (StorageOverlay.isShown(screen)) return
         graphics.nextStratum()
+        InventoryButtons.draw(screen, graphics, mouseX, mouseY)
         // extractContents ends with the pose back at the screen origin; slots are relative to the container.
         val accessor = screen as AbstractContainerScreenAccessor
         graphics.pose().pushMatrix()

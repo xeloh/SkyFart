@@ -21,8 +21,7 @@ import com.skyfart.features.impl.misc.Reconnect
 import com.skyfart.features.impl.misc.SoundMixer
 import com.skyfart.features.impl.misc.MuteOnAltTab
 import com.skyfart.features.impl.overlay.HideHunger
-import com.skyfart.features.impl.overlay.OverlayTweaks
-import com.skyfart.features.impl.render.CustomFov
+import com.skyfart.features.impl.render.CameraUtils
 import com.skyfart.features.impl.render.BlazeSlayer
 import com.skyfart.features.impl.render.BlockOutline
 import com.skyfart.features.impl.render.DamageSplash
@@ -41,6 +40,7 @@ import com.skyfart.features.impl.chat.CommandAliases
 import com.skyfart.features.impl.chat.ChatTweaks
 import com.skyfart.features.impl.hud.CoordinatesHud
 import com.skyfart.features.impl.inventory.ContainerValue
+import com.skyfart.features.impl.inventory.InventoryButtons
 import com.skyfart.features.impl.inventory.InventoryScale
 import com.skyfart.features.impl.inventory.NoCursorReset
 import com.skyfart.features.impl.inventory.ProfileViewer
@@ -91,12 +91,12 @@ object ModuleManager {
             // Chat
             ChatTweaks, ChatMacros, CommandAliases, ChatBloat,
             // Inventory
-            ScrollableTooltips, InventoryScale, NoCursorReset, Tweaker, StorageOverlay, ProtectItem, SlotBinding,
+            ScrollableTooltips, InventoryButtons, InventoryScale, NoCursorReset, Tweaker, StorageOverlay, ProtectItem, SlotBinding,
             ReplaceRomanNumerals, ContainerValue, WardrobeKeybinds, ProfileViewer,
             // HUD (Custom Crosshair has its own menu: /sf crosshair)
-            PerformanceHud, CoordinatesHud, KickTimer, CooldownDisplay, HideHunger, OverlayTweaks, CustomCrosshair,
+            PerformanceHud, CoordinatesHud, KickTimer, CooldownDisplay, HideHunger, CustomCrosshair,
             // Render (Animations & Size has its own menu: /sf animations)
-            Fullbright, CustomFov, BlockOutline, LavaOverlay, HidePlayers, CleanView, CleanMobs, EtherwarpDisplay, ItemAnimations,
+            Fullbright, CameraUtils, BlockOutline, LavaOverlay, HidePlayers, CleanView, CleanMobs, EtherwarpDisplay, ItemAnimations,
             // Combat
             SlayerHelper, BlazeSlayer, DamageSplash, HitParticles,
             // Misc (Sound Mixer has its own menu: /sf sounds)

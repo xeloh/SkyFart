@@ -17,8 +17,7 @@ import com.skyfart.features.impl.inventory.ContainerHooks
 import com.skyfart.features.impl.inventory.SlotBinding
 import com.skyfart.features.impl.misc.AutoSprint
 import com.skyfart.features.impl.overlay.HideHunger
-import com.skyfart.features.impl.overlay.OverlayTweaks
-import com.skyfart.features.impl.render.CustomFov
+import com.skyfart.features.impl.render.CameraUtils
 import com.skyfart.features.impl.render.Fullbright
 import com.skyfart.features.impl.render.HideWorldEffects
 import com.skyfart.features.impl.render.CleanView
@@ -353,9 +352,10 @@ object SelfTest {
 
             // --- Batch 3
             270 -> {
-                listOf(PerformanceHud, KickTimer, CooldownDisplay, CustomCrosshair, HideHunger, OverlayTweaks, CleanView, Fullbright, CustomFov, AutoSprint).forEach(::enable)
+                listOf(PerformanceHud, KickTimer, CooldownDisplay, CustomCrosshair, HideHunger, CameraUtils, CleanView, Fullbright, AutoSprint).forEach(::enable)
                 SkyBlockLocation.forced = true
-                setNumber(CustomFov, "FOV", 150)
+                (CameraUtils.settings["Custom FOV"] as com.skyfart.clickgui.settings.impl.BooleanSetting).value = true
+                setNumber(CameraUtils, "FOV", 150)
                 mc.options.fovEffectScale().set(0.0)
                 serverCommand("tellraw @a \"§cYou were kicked while joining that server!\"")
                 serverSet(1, wand)
@@ -365,7 +365,7 @@ object SelfTest {
                 check("kick timer started (${KickTimer.format(KickTimer.endsAt - System.currentTimeMillis())})",
                     KickTimer.endsAt - System.currentTimeMillis() in 55_000L..60_000L)
                 check("kick timer format", KickTimer.format(60_000) == "1:00" && KickTimer.format(500) == "0:01" && KickTimer.format(0) == "0:00")
-                check("custom FOV beyond vanilla (${CustomFov.lastFov})", CustomFov.lastFov == 150f)
+                check("custom FOV beyond vanilla (${CameraUtils.lastFov})", CameraUtils.lastFov == 150f)
                 check("custom crosshair drawn", CustomCrosshair.drawnFrames > 0)
                 check("hunger bar hidden", HideHunger.hiddenFrames > 0)
                 check("fullbright applied", Fullbright.appliedFrames > 0)
@@ -399,16 +399,16 @@ object SelfTest {
                 check("lightning bolt hidden", HideWorldEffects.hiddenLightning > 0)
                 check("nausea on the player", player.hasEffect(MobEffects.NAUSEA))
                 check("nausea removed", player.getEffectBlendFactor(MobEffects.NAUSEA, 1f) == 0f)
-                OverlayTweaks.toggle()
+                CameraUtils.toggle()
                 check("nausea back when off", player.getEffectBlendFactor(MobEffects.NAUSEA, 1f) > 0f)
-                OverlayTweaks.toggle()
+                CameraUtils.toggle()
                 serverCommand("effect clear @p")
                 mc.singleplayerServer?.let { server -> server.execute { server.playerList.getPlayer(player.uuid)?.igniteForSeconds(3f) } }
                 serverCommand("execute at @p run fill ~ ~ ~ ~ ~1 ~ water")
             }
             360 -> {
-                check("fire overlay hidden", OverlayTweaks.hiddenFire > 0)
-                check("water overlay hidden", OverlayTweaks.hiddenWater > 0)
+                check("fire overlay hidden", CameraUtils.hiddenFire > 0)
+                check("water overlay hidden", CameraUtils.hiddenWater > 0)
                 serverCommand("execute at @p run fill ~-8 ~-2 ~-8 ~8 ~3 ~8 air replace water")
             }
             366 -> mc.options.keyUp.setDown(true)
@@ -425,7 +425,7 @@ object SelfTest {
                 mc.options.keyUp.setDown(false)
                 SkyBlockLocation.forced = false
                 serverCommand("time set noon")
-                listOf(PerformanceHud, KickTimer, CooldownDisplay, CustomCrosshair, HideHunger, OverlayTweaks, CleanView, Fullbright, CustomFov, SlotBinding)
+                listOf(PerformanceHud, KickTimer, CooldownDisplay, CustomCrosshair, HideHunger, CameraUtils, CleanView, Fullbright, SlotBinding)
                     .forEach { if (it.enabled) it.toggle() }
                 ModuleManager.saveAll()
             }

@@ -8,6 +8,7 @@ import com.skyfart.features.impl.hud.CustomCrosshair;
 import com.skyfart.features.impl.inventory.ReplaceRomanNumerals;
 import com.skyfart.features.impl.inventory.Tweaker;
 import com.skyfart.features.impl.overlay.HideHunger;
+import com.skyfart.features.impl.render.CameraUtils;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.Hud;
 import net.minecraft.network.chat.Component;
@@ -54,5 +55,11 @@ public abstract class HudMixin {
     @Inject(method = "extractFood", at = @At("HEAD"), cancellable = true)
     private void skyfart$hideHunger(GuiGraphicsExtractor graphics, Player player, int yLineBase, int xRight, CallbackInfo ci) {
         if (HideHunger.shouldHide()) ci.cancel();
+    }
+
+    /** Camera Utils: skips the Nether portal texture. */
+    @Inject(method = "extractPortalOverlay", at = @At("HEAD"), cancellable = true)
+    private void skyfart$hidePortal(GuiGraphicsExtractor graphics, float alpha, CallbackInfo ci) {
+        if (CameraUtils.hidePortal()) ci.cancel();
     }
 }

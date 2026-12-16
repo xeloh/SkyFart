@@ -1,10 +1,13 @@
 package com.skyfart.mixin;
 
+import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.skyfart.features.impl.inventory.ProtectItem;
 import com.skyfart.features.impl.inventory.SlotBinding;
 import com.skyfart.features.impl.misc.FarmKeys;
+import com.skyfart.features.impl.render.CameraUtils;
+import net.minecraft.client.CameraType;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import org.spongepowered.asm.mixin.Final;
@@ -34,5 +37,11 @@ public abstract class MinecraftMixin {
     @WrapOperation(method = "handleKeybinds", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/KeyMapping;isDown()Z"))
     private boolean skyfart$holdAttack(KeyMapping mapping, Operation<Boolean> original) {
         return original.call(mapping) || FarmKeys.holdsAttack(mapping);
+    }
+
+    /** Camera Utils: the perspective key skips the front camera. */
+    @ModifyExpressionValue(method = "handleKeybinds", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/CameraType;cycle()Lnet/minecraft/client/CameraType;"))
+    private CameraType skyfart$skipFrontCamera(CameraType next) {
+        return CameraUtils.nextPerspective(next);
     }
 }

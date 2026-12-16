@@ -238,7 +238,7 @@ For more information, please refer to <http://unlicense.org/>
 - Licence: CC BY-NC-SA 4.0
 - Use: looked at as the idea behind Replace Roman Numerals. No Patcher code or text is used; SkyFart's
   numeral converter (`utils/RomanNumerals.kt`) is its own implementation.
-  Also the idea behind removing the nausea effect (Overlay Tweaks) and Fullbright; no Patcher code is used for either.
+  Also the idea behind removing the nausea effect (Camera Utils) and Fullbright; no Patcher code is used for either.
 - Reconnect (`features/impl/misc/Reconnect.kt`, `features/impl/misc/DisconnectScreen.kt`,
   `mixin/ConnectScreenMixin.java`, `mixin/DisconnectedScreenMixin.java`, `mixin/PauseScreenMixin.java`), clean-room:
   only the ideas of a reconnect button on the disconnect screen and of a disconnect confirmation on the pause screen are
@@ -272,6 +272,12 @@ For more information, please refer to <http://unlicense.org/>
 - Use: read only for the idea of Drill Fix (a drill's fuel updates interrupt mining). That mod cancels inventory
   packets; SkyFart's Drill Fix (`features/impl/render/DrillFix.kt`, `mixin/HeldItemTickMixin.java`,
   `mixin/MultiPlayerGameModeMixin.java`) compares the tool's SkyBlock UUID instead and is its own code.
+
+## NotEnoughUpdates (Inventory Buttons)
+
+- Project: [NotEnoughUpdates/NotEnoughUpdates](https://github.com/NotEnoughUpdates/NotEnoughUpdates)
+- Use: the idea of command buttons around the inventory (Inventory Buttons). SkyFart's version was written from scratch;
+  no NotEnoughUpdates code, text or assets are used for it.
 
 ## NotEnoughUpdates item repository
 

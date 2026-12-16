@@ -38,6 +38,7 @@ Both use the same mod id and settings, so you can switch by replacing the jar.
 | Animations & Size menu | `/sf animations` or `/animations` (or its *Menu Key*, set in the menu) |
 | Sound Mixer | `/sf sounds` (or its *Mixer Key*, set in the menu) |
 | Custom Crosshair menu | `/sf crosshair` |
+| Inventory Buttons editor | `/sf buttons` (or *Inventory → Inventory Buttons → Edit Buttons*) |
 | Item customizer (held item) | `/sf customize`; `/sf customize reset` (held item), `/sf customize clear all` (every item) |
 | Nicknames | `/sf nick list`, `/sf nick self <nickname>`, `/sf nick <username> <nickname>`, `/sf nick remove <username\|self>` |
 | Chat trigger whitelist | `/sf cmdwhitelist list`, `/sf cmdwhitelist add <player>`, `/sf cmdwhitelist remove <player>` |
@@ -64,7 +65,7 @@ HUD editor: drag elements to move them (they snap to screen edges, centres and o
 
 Settings are saved to `config/skyfart/skyfart-config.json`. Other data in `config/skyfart/`:
 `aliases.json` (command aliases; it starts with `/dt` → `/warp dungeon_hub`), `protected_items.json`
-(Protect Item), `animation_presets.json` (saved Item Animations presets), `chat_bloat.json` (Chat Bloat presets and custom filters), `sound_mixer.json` (Sound Mixer volumes and mutes), `slot_binds.json` (Slot Binding binds and locked slots), `custom_items.json` (item customizer), `nicknames.json` (nicknames), `chat_commands.json` (Chat Commands settings, trigger whitelist and, if you enter one, your Hypixel API key: do not share this file), `social_lists.json` (friends and guild members seen in chat, for the nickname filters) and `storage/<account uuid>.nbt` (Storage Overlay cache).
+(Protect Item), `animation_presets.json` (saved Item Animations presets), `chat_bloat.json` (Chat Bloat presets and custom filters), `sound_mixer.json` (Sound Mixer volumes and mutes), `slot_binds.json` (Slot Binding binds and locked slots), `custom_items.json` (item customizer), `inventory_buttons.json` (Inventory Buttons), `nicknames.json` (nicknames), `chat_commands.json` (Chat Commands settings, trigger whitelist and, if you enter one, your Hypixel API key: do not share this file), `social_lists.json` (friends and guild members seen in chat, for the nickname filters) and `storage/<account uuid>.nbt` (Storage Overlay cache).
 The Profile Viewer keeps the files of the separate mod it was: `config/skyblockpv/` (settings) and `config/sfpv/` (cache and
 reminders), so nothing has to be set up again.
 
@@ -131,6 +132,16 @@ release, a highlighted line with its version and a clickable download link comes
 
 - **Scrollable Tooltips**: in containers, the mouse wheel scrolls the hovered item's tooltip vertically,
   Shift + wheel horizontally, and Ctrl + wheel zooms it (optional default zoom). Works with Inventory Scale.
+- **Inventory Buttons** (`/sf buttons`): buttons around your inventory that run commands, 8 above, 8 below and 7 on each side.
+  A default layout is filled in (menus above, warps below, profile pages on the left, sacks, calendar and trades on the right).
+  - In the editor, click a button to switch it on or off and set its command, icon (any vanilla or SkyBlock item ID, with
+    `Tab` completion) and an optional tooltip; right-click switches it on or off directly. *Default* and *Clear* work on that one button.
+  - The presets *Default*, *Menus*, *Warps* and *Empty* replace the whole layout; they ask for a second click.
+  - The buttons follow *Inventory Scale* and the recipe book. Potion effects move past the buttons on the right. Buttons
+    that do not fit on the screen are left out, and so is the left side while the recipe book is open.
+  - *SkyBlock Only* (on by default) hides them elsewhere. *Show in Chests* (off by default) also puts them around chest
+    menus, with the Container Value panel moved beside them; the Storage Overlay grid never has them.
+  - With an item on your cursor a click on a button does nothing, so the item is not dropped.
 - **Inventory Scale**: scales inventories and containers (0.5x to 2x) without changing the HUD or menu scale.
 - **No Cursor Reset**: keeps the cursor in place when a menu opens straight after another, including
   Hypixel's `/storage` pages, which close the menu for a tick or two first (*Grace Window*, default 250 ms).
@@ -195,7 +206,6 @@ release, a highlighted line with its version and a clickable download link comes
   `Cooldown: Ns` line, its cooldown shows as a durability bar on the item that fills back up, in the *Color* you pick. Hypixel's
   "on cooldown" and "not enough mana" messages correct the timer.
 - **Hide Hunger**: hides the hunger bar, on SkyBlock only or everywhere.
-- **Overlay Tweaks**: hides the first-person fire overlay, the underwater overlay and the nausea distortion.
 - **Custom Crosshair** (`/sf crosshair`): replaces the vanilla crosshair (size, thickness, gap, center dot,
   outline; white, grey or a custom colour), with a live preview in its menu, pixel for pixel as large as in game at your GUI scale. Vanilla still decides
   when the crosshair shows and draws the attack indicator.
@@ -203,8 +213,14 @@ release, a highlighted line with its version and a clickable download link comes
 **Render**
 
 - **Fullbright**: lights up dark places through the lightmap (adjustable floor), without a night vision effect.
-- **Custom FOV**: field of view from 30 to 170, past vanilla's 110. Sprint and speed FOV changes follow
-  vanilla's *FOV Effects* video setting.
+- **Camera Utils** (was *Custom FOV* and *Overlay Tweaks*; settings carry over):
+  - *Disable Front Camera*: the perspective key (`F5`) only switches between first person and third person from behind.
+  - *Custom FOV*: field of view from 30 to 170, past vanilla's 110. Sprint and speed FOV changes follow vanilla's
+    *FOV Effects* video setting.
+  - *Remove Fire Overlay*, *Remove Water Overlay*, *Remove Portal Overlay*: hide the flames, the underwater texture and
+    the Nether portal texture over the screen.
+  - *Remove Nausea Effect*: no screen warping or texture from nausea.
+  - *Remove Blindness*: no black fog, hidden sky or darkening from the Blindness and Darkness effects.
 - **Block Outline**: the outline of the block you look at in your own color (with alpha) and thickness, with an
   optional translucent fill.
 - **Lava Overlay** (was *Lava to Water*; settings carry over): draws lava with the water texture, optionally tinted
