@@ -14,6 +14,7 @@ import com.skyfart.mixin.AbstractContainerScreenAccessor
 import com.skyfart.mixin.AbstractRecipeBookScreenAccessor
 import com.skyfart.utils.Color
 import com.skyfart.utils.Colors
+import com.skyfart.utils.render.roundedRect
 import com.skyfart.utils.render.roundedRectOutlined
 import com.skyfart.utils.skyblock.SkyBlockLocation
 import net.minecraft.client.gui.GuiGraphicsExtractor
@@ -38,7 +39,8 @@ import java.io.File
  * follow Inventory Scale and the recipe book. What vanilla or SkyFart puts beside a menu moves out by [reserved]:
  * the potion effects (`EffectsInInventoryMixin`) and the Container Value panel.
  *
- * The idea comes from NotEnoughUpdates' inventory buttons; no NotEnoughUpdates code or assets are used.
+ * The idea and the places (8 above, 8 below, the sides split between the top and bottom edge of tall menus) follow
+ * NotEnoughUpdates' inventory buttons; no NotEnoughUpdates code or assets are used.
  */
 object InventoryButtons : Module(
     name = "Inventory Buttons",
@@ -49,9 +51,17 @@ object InventoryButtons : Module(
     private val skyBlockOnly by BooleanSetting("SkyBlock Only", true, desc = "Only shows the buttons while you are on SkyBlock.")
     private val inChests by BooleanSetting("Show in Chests", false, desc = "Also shows the buttons around chests and other chest menus. The Container Value panel moves beside them.")
 
-    const val SIZE = 20
-    private const val GAP = 2
-    private const val STEP = SIZE + GAP
+    const val SIZE = 18
+    private const val GAP = 1
+
+    /** Room a row of buttons takes up beside the menu. */
+    const val EDGE = SIZE + GAP
+
+    /** From one button to the next above and below the menu. */
+    private const val STEP = 21
+
+    /** Height of the player inventory; taller menus keep the same gaps at their top and bottom ends. */
+    private const val INVENTORY_HEIGHT = 166
 
     const val MAX_COMMAND = 200
 
@@ -62,35 +72,42 @@ object InventoryButtons : Module(
         val id = "${side.name.lowercase()}_${index + 1}"
         val title = "${side.title} ${index + 1}"
 
-        var enabled = false
-        /** Without the slash. */
-        var command = ""
-        /** A vanilla item id (`minecraft:bone`) or a SkyBlock id (`HYPERION`). */
-        var icon = ""
-        /** Shown when hovered, instead of the command. */
-        var label = ""
+        var config = Config.EMPTY
 
-        val isShown: Boolean get() = enabled && command.isNotEmpty()
+        val isEmpty: Boolean get() = config.command.isEmpty() && config.icon.isEmpty()
+        val isShown: Boolean get() = config.enabled && config.command.isNotEmpty()
 
         private var builtFrom: Pair<String, Boolean>? = null
         private var built: ItemStack = ItemStack.EMPTY
 
-        /** The icon to draw; empty if [icon] names no item. */
+        /** The icon to draw; empty if the icon id names no item. */
         val stack: ItemStack
             get() {
-                val key = icon to SkyBlockLocation.inSkyBlock
+                val key = config.icon to SkyBlockLocation.inSkyBlock
                 if (key != builtFrom) {
                     builtFrom = key
-                    built = iconFor(icon) ?: ItemStack.EMPTY
+                    built = iconFor(config.icon) ?: ItemStack.EMPTY
                 }
                 return built
             }
 
+        /** Puts [preset] here, or nothing. The background style stays. */
         fun set(preset: Preset?) {
-            enabled = preset != null
-            command = preset?.command.orEmpty()
-            icon = preset?.icon.orEmpty()
-            label = preset?.label.orEmpty()
+            config = Config(preset != null, preset?.command.orEmpty(), preset?.icon.orEmpty(), preset?.label.orEmpty(), config.borderless)
+        }
+    }
+
+    /**
+     * What the player set for a button.
+     *
+     * @property command without the slash
+     * @property icon a vanilla item id (`minecraft:bone`) or a SkyBlock id (`HYPERION`)
+     * @property label shown when hovered, above the command
+     * @property borderless only the icon, without the dark slot behind it
+     */
+    data class Config(val enabled: Boolean, val command: String, val icon: String, val label: String, val borderless: Boolean) {
+        companion object {
+            val EMPTY = Config(false, "", "", "", false)
         }
     }
 
@@ -122,8 +139,11 @@ object InventoryButtons : Module(
         Preset("warp nether", "netherrack", "Crimson Isle"),
         Preset("warp end", "end_stone", "The End"),
     )
-    private val PROFILE = listOf(
-        Preset("pv", "player_head", "Profile Viewer"),
+    /** Null in the edition without the Profile Viewer, which has no `/pv`. */
+    private val PROFILE_VIEWER: Preset? = Preset("pv", "player_head", "Profile Viewer")
+
+    private val PROFILE = listOfNotNull(
+        PROFILE_VIEWER,
         Preset("skills", "diamond_sword", "Skills"),
         Preset("collection", "painting", "Collections"),
     )
@@ -131,6 +151,28 @@ object InventoryButtons : Module(
         Preset("sacks", "bundle", "Sacks"),
         Preset("calendar", "clock", "Calendar"),
         Preset("trades", "emerald", "Trades"),
+    )
+
+    /** Everything the editor's picker offers. */
+    val PICKS: List<Preset> = MENUS + PROFILE + EXTRAS + listOf(
+        Preset("accessorybag", "heart_of_the_sea", "Accessory Bag"),
+        Preset("hotm", "iron_pickaxe", "Heart of the Mountain"),
+        Preset("bestiary", "writable_book", "Bestiary"),
+        Preset("quiver", "arrow", "Quiver"),
+        Preset("potionbag", "potion", "Potion Bag"),
+        Preset("fishingbag", "cod", "Fishing Bag"),
+        Preset("bank", "gold_block", "Bank"),
+        Preset("anvil", "anvil", "Anvil"),
+        Preset("etable", "enchanting_table", "Enchanting Table"),
+    ) + WARPS + listOf(
+        Preset("warp cn", "amethyst_cluster", "Crystal Nucleus"),
+        Preset("warp mines", "iron_ore", "Dwarven Mines"),
+        Preset("warp deep", "redstone_ore", "Deep Caverns"),
+        Preset("warp gold", "gold_ore", "Gold Mine"),
+        Preset("warp park", "jungle_sapling", "The Park"),
+        Preset("warp spider", "cobweb", "Spider's Den"),
+        Preset("warp museum", "item_frame", "Museum"),
+        Preset("warp da", "ender_eye", "Dark Auction"),
     )
 
     /** Whole layouts, by name. The first one is the default. */
@@ -146,6 +188,12 @@ object InventoryButtons : Module(
     fun applyPreset(name: String) {
         val layout = PRESETS.getValue(name)
         for (slot in slots) slot.set(layout[slot.side]?.getOrNull(slot.index))
+        save()
+    }
+
+    /** Trades the contents of two places; with an empty one this moves the button. */
+    fun swap(first: Slot, second: Slot) {
+        first.config = second.config.also { second.config = first.config }
         save()
     }
 
@@ -168,18 +216,31 @@ object InventoryButtons : Module(
 
     // --- places
 
-    /** Left edge of [slot]'s button for a menu at [left] that is [width] wide. Each row is centered on its side. */
+    /** Left edge of [slot]'s button for a menu at [left] that is [width] wide. */
     fun xOf(slot: Slot, left: Int, width: Int): Int = when (slot.side) {
-        Side.LEFT -> left - STEP
+        Side.LEFT -> left - EDGE
         Side.RIGHT -> left + width + GAP
-        else -> left + (width - (slot.side.count * STEP - GAP)) / 2 + slot.index * STEP
+        else -> left + (width - (slot.side.count - 1) * STEP - SIZE) / 2 + slot.index * STEP
     }
 
+    /**
+     * Top edge of [slot]'s button for a menu at [top] that is [height] high. On the sides, the upper four hang from
+     * the menu's top edge and the rest stand on its bottom edge, level with the corners.
+     */
     fun yOf(slot: Slot, top: Int, height: Int): Int = when (slot.side) {
-        Side.TOP -> top - STEP
+        Side.TOP -> top - EDGE
         Side.BOTTOM -> top + height + GAP
-        else -> top + (height - (slot.side.count * STEP - GAP)) / 2 + slot.index * STEP
+        else -> {
+            val last = slot.side.count - 1
+            // In the spacing of the inventory, or closer together in a chest that is lower than it.
+            val step = (minOf(height, INVENTORY_HEIGHT) - 4 - SIZE) / last
+            if (slot.index <= last / 2) top + 2 + slot.index * step else top + height - 2 - SIZE - (last - slot.index) * step
+        }
     }
+
+    /** The place at [x], [y] around a [width] x [height] menu whose corner is at 0, 0. */
+    fun slotAt(x: Double, y: Double, width: Int, height: Int): Slot? =
+        slots.firstOrNull { isOver(xOf(it, 0, width), yOf(it, 0, height), x, y) }
 
     private fun isShownOn(screen: AbstractContainerScreen<*>): Boolean {
         if (!enabled || (skyBlockOnly && !SkyBlockLocation.inSkyBlock)) return false
@@ -209,7 +270,7 @@ object InventoryButtons : Module(
     /** Width the buttons take up on [side] of [screen], for things that are drawn beside the menu. */
     @JvmStatic
     fun reserved(screen: AbstractContainerScreen<*>, side: Side): Int {
-        forEachShown(screen) { slot, _, _ -> if (slot.side == side) return STEP }
+        forEachShown(screen) { slot, _, _ -> if (slot.side == side) return EDGE }
         return 0
     }
 
@@ -221,24 +282,31 @@ object InventoryButtons : Module(
     fun draw(screen: AbstractContainerScreen<*>, graphics: GuiGraphicsExtractor, mouseX: Int, mouseY: Int) {
         forEachShown(screen) { slot, x, y ->
             val hovered = isOver(x, y, mouseX.toDouble(), mouseY.toDouble())
-            drawButton(graphics, slot, x, y, if (hovered) Colors.WHITE else border)
+            drawButton(graphics, slot, x, y, if (hovered) Colors.WHITE else border, hovered)
             if (hovered) {
-                val lines = if (slot.label.isEmpty()) listOf("§f/${slot.command}") else listOf("§f${slot.label}", "§7/${slot.command}")
+                val command = "/${slot.config.command}"
+                val label = slot.config.label
+                val lines = if (label.isEmpty()) listOf("§f$command") else listOf("§f$label", "§7$command")
                 graphics.setComponentTooltipForNextFrame(mc.font, lines.map(Component::literal), mouseX, mouseY)
             }
         }
     }
 
-    /** A charcoal button with [slot]'s icon, or a question mark if it has none. Also used by the editor. */
-    fun drawButton(graphics: GuiGraphicsExtractor, slot: Slot, x: Int, y: Int, outline: Color) {
-        graphics.roundedRectOutlined(x, y, x + SIZE, y + SIZE, background.rgba, outline.rgba, 1f, 4f)
+    /**
+     * [slot]'s icon, or a question mark if it has none, on a charcoal slot or on its own (then only a faint square
+     * shows while [highlighted]). Also used by the editor.
+     */
+    fun drawButton(graphics: GuiGraphicsExtractor, slot: Slot, x: Int, y: Int, outline: Color, highlighted: Boolean) {
+        if (!slot.config.borderless) graphics.roundedRectOutlined(x, y, x + SIZE, y + SIZE, background.rgba, outline.rgba, 1f, 3f)
+        else if (highlighted) graphics.roundedRect(x, y, x + SIZE, y + SIZE, highlight.rgba, 3f)
         val stack = slot.stack
-        if (!stack.isEmpty) graphics.item(stack, x + 2, y + 2)
-        else graphics.text(mc.font, "?", x + (SIZE - mc.font.width("?")) / 2 + 1, y + 6, Colors.WHITE.rgba, false)
+        if (!stack.isEmpty) graphics.item(stack, x + 1, y + 1)
+        else graphics.text(mc.font, "?", x + (SIZE - mc.font.width("?")) / 2 + 1, y + 5, Colors.WHITE.rgba, false)
     }
 
     private val background = Color(26, 26, 26, 0.94f)
     private val border = Color(74, 74, 74)
+    private val highlight = Color(255, 255, 255, 0.25f)
 
     /** Returns true if the click was on a button, and so does not reach the menu. */
     fun onClick(screen: AbstractContainerScreen<*>, event: MouseButtonEvent): Boolean {
@@ -261,13 +329,13 @@ object InventoryButtons : Module(
 
     private fun run(slot: Slot) {
         mc.soundManager.play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK, 1f))
-        mc.player?.connection?.sendCommand(slot.command)
+        mc.player?.connection?.sendCommand(slot.config.command)
     }
 
     private fun isOver(x: Int, y: Int, mouseX: Double, mouseY: Double): Boolean =
         mouseX >= x && mouseX < x + SIZE && mouseY >= y && mouseY < y + SIZE
 
-    /** What a player types as a command, without the slash and extra spaces. */
+    /** What a player types as a command, without the slash: `wardrobe` and `/wardrobe` are the same. */
     fun cleanCommand(text: String): String = text.trim().trimStart('/').trim()
 
     // --- saving
@@ -286,10 +354,13 @@ object InventoryButtons : Module(
             val buttons = gson.fromJson(file.readText(), JsonObject::class.java).getAsJsonObject("buttons")
             for (slot in slots) {
                 val saved = buttons.getAsJsonObject(slot.id) ?: continue
-                slot.enabled = saved.get("enabled")?.asBoolean ?: false
-                slot.command = cleanCommand(saved.get("command")?.asString.orEmpty())
-                slot.icon = saved.get("icon")?.asString.orEmpty()
-                slot.label = saved.get("label")?.asString.orEmpty()
+                slot.config = Config(
+                    enabled = saved.get("enabled")?.asBoolean ?: false,
+                    command = cleanCommand(saved.get("command")?.asString.orEmpty()),
+                    icon = saved.get("icon")?.asString.orEmpty(),
+                    label = saved.get("label")?.asString.orEmpty(),
+                    borderless = saved.get("borderless")?.asBoolean ?: false,
+                )
             }
         }.onFailure { SkyFart.logger.error("Failed to read ${file.name}", it) }
     }
@@ -299,10 +370,12 @@ object InventoryButtons : Module(
             file.parentFile.mkdirs()
             val buttons = JsonObject()
             for (slot in slots) buttons.add(slot.id, JsonObject().apply {
-                addProperty("enabled", slot.enabled)
-                addProperty("command", if (slot.command.isEmpty()) "" else "/${slot.command}")
-                addProperty("icon", slot.icon)
-                addProperty("label", slot.label)
+                val config = slot.config
+                addProperty("enabled", config.enabled)
+                addProperty("command", if (config.command.isEmpty()) "" else "/${config.command}")
+                addProperty("icon", config.icon)
+                addProperty("label", config.label)
+                addProperty("borderless", config.borderless)
             })
             file.writeText(gson.toJson(JsonObject().apply { add("buttons", buttons) }))
         }.onFailure { SkyFart.logger.error("Failed to write ${file.name}", it) }

@@ -134,11 +134,17 @@ release, a highlighted line with its version and a clickable download link comes
   Shift + wheel horizontally, and Ctrl + wheel zooms it (optional default zoom). Works with Inventory Scale.
 - **Inventory Buttons** (`/sf buttons`): buttons around your inventory that run commands, 8 above, 8 below and 7 on each side.
   A default layout is filled in (menus above, warps below, profile pages on the left, sacks, calendar and trades on the right).
-  - In the editor, click a button to switch it on or off and set its command, icon (any vanilla or SkyBlock item ID, with
-    `Tab` completion) and an optional tooltip; right-click switches it on or off directly. *Default* and *Clear* work on that one button.
-  - The presets *Default*, *Menus*, *Warps* and *Empty* replace the whole layout; they ask for a second click.
-  - The buttons follow *Inventory Scale* and the recipe book. Potion effects move past the buttons on the right. Buttons
-    that do not fit on the screen are left out, and so is the left side while the recipe book is open.
+  - The editor shows an inventory with every place around it, exactly where it is in game. Click a place to edit it, drag a
+    button onto another place to move it or swap the two, right-click to turn one on or off.
+  - On the left, the selected button: on/off, command (`wardrobe` and `/wardrobe` both work), icon (any vanilla or SkyBlock
+    item ID) with a live preview, an optional tooltip, and its background: *Dark Slot* or *Transparent* (only the icon;
+    *Use for All* applies it to every button). `Tab` completes commands and item IDs. *Default* and *Clear* work on that one button.
+  - On the right, *Quick Picks*: a searchable list of common SkyBlock menus and warps. A click puts one on the selected
+    place, or on the first empty one.
+  - The layouts *Default*, *Menus*, *Warps* and *Empty* replace every button; they ask for a second click.
+  - The buttons sit against the edge of the menu and follow it: the recipe book, *Inventory Scale*, and chests of any height,
+    where the side buttons split between the top and bottom corners. Potion effects move past the buttons on the right.
+    Buttons that do not fit on the screen are left out, and so is the left side while the recipe book is open.
   - *SkyBlock Only* (on by default) hides them elsewhere. *Show in Chests* (off by default) also puts them around chest
     menus, with the Container Value panel moved beside them; the Storage Overlay grid never has them.
   - With an item on your cursor a click on a button does nothing, so the item is not dropped.
@@ -361,3 +367,10 @@ menus; the Batch 2 fixes: Roman numerals in component trees, the Protect Item to
 Batch 3: kick timer, custom FOV, crosshair, hidden hunger, fullbright, cooldown bar, TPS and ping, hidden
 explosions, lightning, nausea, fire and water overlays, Auto Sprint; logged as `[SkyFart SelfTest] PASS/FAIL`),
 screenshots them and quits.
+
+### Releasing
+
+Pushing a tag that starts with `v` (`git tag v1.0.0`, then `git push origin v1.0.0`) runs
+[`.github/workflows/release.yml`](.github/workflows/release.yml): it builds both Minecraft versions with the tag's version
+(instead of `mod_version` in `gradle.properties`) and publishes a GitHub release with the two mod jars. Tags like
+`v1.0.0-beta.1` become pre-releases.

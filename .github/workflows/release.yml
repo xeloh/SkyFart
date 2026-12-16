@@ -1,0 +1,85 @@
+# Builds the mod and publishes a GitHub release when a version tag is pushed:
+#   git tag v1.0.0 && git push origin v1.0.0
+# The tag sets the version, so gradle.properties does not have to be changed first.
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out the tag
+        uses: actions/checkout@v4
+
+      - name: Set up Java 25
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "25"
+          cache: gradle
+
+      - name: Take the version from the tag
+        id: version
+        run: |
+          VERSION="${GITHUB_REF_NAME#v}"
+          if ! [[ "$VERSION" =~ ^[0-9]+(\.[0-9]+)*(-[0-9A-Za-z.-]+)?$ ]]; then
+            echo "::error::Tag '$GITHUB_REF_NAME' is not a version like v1.0.0 or v1.0.0-beta.1"
+            exit 1
+          fi
+          sed -i "s/^mod_version=.*/mod_version=$VERSION/" gradle.properties
+          grep -qx "mod_version=$VERSION" gradle.properties
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+
+      - name: Build
+        run: chmod +x gradlew && ./gradlew build "-Pmod_version=${GITHUB_REF_NAME#v}"
+
+      # The build copies each version's mod jar (and nothing else) to build/libs.
+      - name: Check the jars
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          for minecraft in 26.2 26.3; do
+            jar="build/libs/SkyFart-$VERSION+$minecraft.jar"
+            unzip -p "$jar" fabric.mod.json | jq -e --arg version "$VERSION+$minecraft" '.version == $version'
+          done
+
+      - name: Publish the release
+        uses: softprops/action-gh-release@v2
+        with:
+          name: SkyFart ${{ steps.version.outputs.version }}
+          prerelease: ${{ contains(steps.version.outputs.version, '-') }}
+          generate_release_notes: true
+          fail_on_unmatched_files: true
+          files: |
+            build/libs/SkyFart-${{ steps.version.outputs.version }}+26.2.jar
+            build/libs/SkyFart-${{ steps.version.outputs.version }}+26.3.jar
+          body: |
+            SkyFart is an open-source Hypixel SkyBlock quality-of-life mod for Fabric.
+
+            ## Download
+
+            | Minecraft | File |
+            | --- | --- |
+            | 26.2 | `SkyFart-${{ steps.version.outputs.version }}+26.2.jar` |
+            | 26.3 | `SkyFart-${{ steps.version.outputs.version }}+26.3.jar` |
+
+            ## Requirements
+
+            - [Fabric Loader](https://fabricmc.net/use/installer/) 0.20.1 or newer
+            - [Fabric API](https://modrinth.com/mod/fabric-api) for your Minecraft version
+            - [Fabric Language Kotlin](https://modrinth.com/mod/fabric-language-kotlin) 1.14.4 or newer
+            - Java 25
+
+            ## Installation
+
+            1. Install Fabric Loader for your Minecraft version.
+            2. Put the SkyFart jar for that version, Fabric API and Fabric Language Kotlin into the `mods` folder of your
+               Minecraft folder. Remove any older SkyFart jar.
+            3. Start the game and join Hypixel SkyBlock. `/sf` or **Right Shift** opens the menu, `/sf help` lists every command.
