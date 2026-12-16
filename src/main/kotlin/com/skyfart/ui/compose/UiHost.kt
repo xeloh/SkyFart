@@ -23,6 +23,9 @@ class UiHost(content: @Composable () -> Unit) {
     private var focused: UiNode? = null
     private var pressed: UiNode? = null
     private var settling = true
+    /** Whether a text box has the focus, so letters are text and not key binds. */
+    val typing: Boolean get() = focused?.onChar != null
+
     val dismissListeners = ArrayList<() -> Unit>()
     internal val watchers = ArrayList<Watcher<*>>()
 

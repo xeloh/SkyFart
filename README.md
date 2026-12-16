@@ -38,7 +38,7 @@ Both use the same mod id and settings, so you can switch by replacing the jar.
 | Animations & Size menu | `/sf animations` or `/animations` (or its *Menu Key*, set in the menu) |
 | Sound Mixer | `/sf sounds` (or its *Mixer Key*, set in the menu) |
 | Custom Crosshair menu | `/sf crosshair` |
-| Inventory Buttons editor | `/sf buttons` (or *Inventory → Inventory Buttons → Edit Buttons*) |
+| Inventory Buttons edit mode | `/sf buttons` (or *Inventory → Inventory Buttons → Edit Buttons*) |
 | Item customizer (held item) | `/sf customize`; `/sf customize reset` (held item), `/sf customize clear all` (every item) |
 | Nicknames | `/sf nick list`, `/sf nick self <nickname>`, `/sf nick <username> <nickname>`, `/sf nick remove <username\|self>` |
 | Chat trigger whitelist | `/sf cmdwhitelist list`, `/sf cmdwhitelist add <player>`, `/sf cmdwhitelist remove <player>` |
@@ -132,19 +132,22 @@ release, a highlighted line with its version and a clickable download link comes
 
 - **Scrollable Tooltips**: in containers, the mouse wheel scrolls the hovered item's tooltip vertically,
   Shift + wheel horizontally, and Ctrl + wheel zooms it (optional default zoom). Works with Inventory Scale.
-- **Inventory Buttons** (`/sf buttons`): buttons around your inventory that run commands, 8 above, 8 below and 7 on each side.
+- **Inventory Buttons** (`/sf buttons`): buttons around and inside your inventory that run commands.
   A default layout is filled in (menus above, warps below, profile pages on the left, sacks, calendar and trades on the right).
-  - The editor shows an inventory with every place around it, exactly where it is in game. Click a place to edit it, drag a
-    button onto another place to move it or swap the two, right-click to turn one on or off.
-  - On the left, the selected button: on/off, command (`wardrobe` and `/wardrobe` both work), icon (any vanilla or SkyBlock
-    item ID) with a live preview, an optional tooltip, and its background: *Dark Slot* or *Transparent* (only the icon;
-    *Use for All* applies it to every button). `Tab` completes commands and item IDs. *Default* and *Clear* work on that one button.
-  - On the right, *Quick Picks*: a searchable list of common SkyBlock menus and warps. A click puts one on the selected
-    place, or on the first empty one.
-  - The layouts *Default*, *Menus*, *Warps* and *Empty* replace every button; they ask for a second click.
-  - The buttons sit against the edge of the menu and follow it: the recipe book, *Inventory Scale*, and chests of any height,
-    where the side buttons split between the top and bottom corners. Potion effects move past the buttons on the right.
-    Buttons that do not fit on the screen are left out, and so is the left side while the recipe book is open.
+  - `/sf buttons` opens your real inventory in edit mode: every free place shows a `+`, and items cannot be moved meanwhile.
+    Click a place to edit it, drag a button onto another place to move it or swap the two, right-click to turn one on or off.
+    *Done* in the top right corner or `Esc` goes back to the normal inventory.
+  - The places: two rings of 8 above, 8 below and 8 on each side, the corners between them, and 13 inside the inventory
+    (around your player, on and around the crafting grid; these are not in chests). Places that do not fit on the screen are left out.
+  - The editor opens beside the inventory: on/off, command (`wardrobe` and `/wardrobe` both work), icon with a live preview
+    (a vanilla or SkyBlock item ID, or the skin URL, texture hash or base64 value of a player head), an optional tooltip, and the
+    background: *Dark Slot* or *Transparent* (only the icon; *Use for All* applies it to every button). `Tab` completes
+    commands and item IDs. *Default* and *Clear* work on that one button.
+  - Below that, a searchable list of common SkyBlock menus and warps; a click puts one on the place.
+  - *Layouts* in the corner has *Default*, *Menus*, *Warps* and *Empty*, which replace every button; they ask for a second click.
+  - The buttons sit against the edge of the menu and follow it: *Inventory Scale*, the recipe book (the left side moves
+    past it), and chests of any height, where the side buttons split between the top and bottom corners. In chests with one or
+    two rows, lower side buttons that would cover an upper one are left out. Potion effects move past the buttons on the right.
   - *SkyBlock Only* (on by default) hides them elsewhere. *Show in Chests* (off by default) also puts them around chest
     menus, with the Container Value panel moved beside them; the Storage Overlay grid never has them.
   - With an item on your cursor a click on a button does nothing, so the item is not dropped.

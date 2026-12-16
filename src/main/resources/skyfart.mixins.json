@@ -36,6 +36,7 @@
     "HeldItemTickMixin",
     "HudMixin",
     "HumanoidMobRendererMixin",
+    "InventoryScreenMixin",
     "ItemMixin",
     "ItemModelResolverMixin",
     "ItemStackMixin",

@@ -22,7 +22,8 @@ object ContainerHooks {
 
     fun init() {
         ScreenEvents.AFTER_INIT.register { _, screen, _, _ ->
-            if (screen !is AbstractContainerScreen<*>) return@register
+            // The Inventory Buttons edit mode is an inventory too, but nothing can be done with the items there.
+            if (screen !is AbstractContainerScreen<*> || screen is InventoryButtonsScreen) return@register
             ScreenKeyboardEvents.allowKeyPress(screen).register { _, event -> !onKey(screen, InputConstants.getKey(event)) }
             ScreenMouseEvents.allowMouseClick(screen).register { _, event ->
                 !InventoryButtons.onClick(screen, event) && !onKey(screen, InputConstants.Type.MOUSE.getOrCreate(event.button()), event)

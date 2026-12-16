@@ -276,8 +276,10 @@ For more information, please refer to <http://unlicense.org/>
 ## NotEnoughUpdates (Inventory Buttons)
 
 - Project: [NotEnoughUpdates/NotEnoughUpdates](https://github.com/NotEnoughUpdates/NotEnoughUpdates)
-- Use: the idea of command buttons around the inventory (Inventory Buttons). SkyFart's version was written from scratch;
-  no NotEnoughUpdates code, text or assets are used for it.
+- Licence: LGPL-3.0-or-later
+- Use: the idea of command buttons around the inventory (Inventory Buttons), the positions of the buttons next to the menu
+  and the way they are edited. SkyFart's version was written from scratch; no NotEnoughUpdates code, text or assets are
+  used for it.
 
 ## NotEnoughUpdates item repository
 

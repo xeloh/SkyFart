@@ -30,45 +30,49 @@ import net.minecraft.sounds.SoundEvents
 import net.minecraft.world.item.ItemStack
 import net.minecraft.world.item.component.DyedItemColor
 import java.io.File
+import kotlin.math.abs
 
 /**
- * Command buttons in fixed places around the inventory, edited in [InventoryButtonsScreen] (`/sf buttons`) and saved
- * in `config/skyfart/inventory_buttons.json`.
+ * Command buttons in fixed places around and inside the inventory, edited on the inventory itself
+ * ([InventoryButtonsScreen], `/sf buttons`) and saved in `config/skyfart/inventory_buttons.json`.
  *
  * Places are relative to the menu and everything is drawn in the menu's own space (`ContainerHooks`), so the buttons
  * follow Inventory Scale and the recipe book. What vanilla or SkyFart puts beside a menu moves out by [reserved]:
  * the potion effects (`EffectsInInventoryMixin`) and the Container Value panel.
  *
- * The idea and the places (8 above, 8 below, the sides split between the top and bottom edge of tall menus) follow
- * NotEnoughUpdates' inventory buttons; no NotEnoughUpdates code or assets are used.
+ * The idea and the places next to the menu are those of NotEnoughUpdates' inventory buttons (its places inside the
+ * inventory are moved to fit today's inventory); the second ring and the corners are SkyFart's. The code was written
+ * for SkyFart and uses no NotEnoughUpdates code or assets.
  */
 object InventoryButtons : Module(
     name = "Inventory Buttons",
     category = Category.INVENTORY,
     description = "Buttons around your inventory that run commands. Pick their commands and icons with /sf buttons.",
 ) {
-    private val editButtons by ActionSetting("Edit Buttons", desc = "Opens the button editor (also /sf buttons).") { InventoryButtonsScreen.open() }
+    private val editButtons by ActionSetting("Edit Buttons", desc = "Opens your inventory in button edit mode (also /sf buttons).") { InventoryButtonsScreen.open() }
     private val skyBlockOnly by BooleanSetting("SkyBlock Only", true, desc = "Only shows the buttons while you are on SkyBlock.")
     private val inChests by BooleanSetting("Show in Chests", false, desc = "Also shows the buttons around chests and other chest menus. The Container Value panel moves beside them.")
 
     const val SIZE = 18
-    private const val GAP = 1
 
-    /** Room a row of buttons takes up beside the menu. */
-    const val EDGE = SIZE + GAP
+    /** From one button to the next on the sides, and between the two rings. */
+    private const val STEP = 20
 
-    /** From one button to the next above and below the menu. */
-    private const val STEP = 21
-
-    /** Height of the player inventory; taller menus keep the same gaps at their top and bottom ends. */
+    /** Height of the player inventory; in taller menus the lower places at the sides stay at the bottom end. */
     private const val INVENTORY_HEIGHT = 166
 
     const val MAX_COMMAND = 200
 
-    enum class Side(val title: String, val count: Int) { TOP("Top", 8), BOTTOM("Bottom", 8), LEFT("Left", 7), RIGHT("Right", 7) }
+    /** Long enough for the texture value of a player head. */
+    const val MAX_ICON = 600
 
-    /** One place for a button, with what the player put there. */
-    class Slot(val side: Side, val index: Int) {
+    enum class Side(val title: String) { TOP("Top"), BOTTOM("Bottom"), LEFT("Left"), RIGHT("Right"), CORNER("Corner"), INSIDE("Inside") }
+
+    /**
+     * One place for a button, with what the player put there. [x] and [y] are from the menu's left and top edge, or from
+     * its right edge with [fromRight] and from its bottom edge with [fromBottom].
+     */
+    class Slot(val side: Side, val index: Int, val x: Int, val y: Int, val fromRight: Boolean = false, val fromBottom: Boolean = false) {
         val id = "${side.name.lowercase()}_${index + 1}"
         val title = "${side.title} ${index + 1}"
 
@@ -101,7 +105,7 @@ object InventoryButtons : Module(
      * What the player set for a button.
      *
      * @property command without the slash
-     * @property icon a vanilla item id (`minecraft:bone`) or a SkyBlock id (`HYPERION`)
+     * @property icon a vanilla item id (`minecraft:bone`), a SkyBlock id (`HYPERION`) or a player head texture
      * @property label shown when hovered, above the command
      * @property borderless only the icon, without the dark slot behind it
      */
@@ -115,7 +119,34 @@ object InventoryButtons : Module(
         val icon = "minecraft:$icon"
     }
 
-    val slots: List<Slot> = Side.entries.flatMap { side -> List(side.count) { Slot(side, it) } }
+    /** Every place. The first eight of each side touch the menu, the next eight are the second ring. */
+    val slots: List<Slot> = buildList {
+        for (i in 0 until 16) {
+            val along = 4 + 21 * (i % 8)
+            val out = STEP * (i / 8)
+            add(Slot(Side.TOP, i, along, -19 - out))
+            add(Slot(Side.BOTTOM, i, along, 2 + out, fromBottom = true))
+            // The upper four hang from the menu's top edge and the lower four stand on its bottom edge, so in a tall
+            // chest they stay at its ends. Around the inventory they are evenly spaced.
+            val lower = i % 8 >= 4
+            val down = 2 + STEP * (i % 8) - if (lower) INVENTORY_HEIGHT else 0
+            add(Slot(Side.LEFT, i, -19 - out, down, fromBottom = lower))
+            add(Slot(Side.RIGHT, i, 2 + out, down, fromRight = true, fromBottom = lower))
+            // Four in each corner, continuing the columns at the sides and the rows above and below.
+            val right = i % 2 == 1
+            val bottom = i / 2 % 2 == 1
+            val outX = STEP * (i / 4 % 2)
+            val outY = STEP * (i / 8)
+            add(Slot(Side.CORNER, i, if (right) 2 + outX else -19 - outX, if (bottom) 2 + outY else -19 - outY, right, bottom))
+        }
+        // Only in the player's inventory: around the player, on and around the crafting grid, and on its result.
+        val inside = listOf(
+            26 to 8, 57 to 8, 26 to 60, 57 to 60,
+            97 to 17, 115 to 17, 97 to 35, 115 to 35, 153 to 27,
+            134 to 5, 155 to 5, 129 to 63, 150 to 63,
+        )
+        inside.forEachIndexed { i, (x, y) -> add(Slot(Side.INSIDE, i, x, y)) }
+    }.sortedWith(compareBy({ it.side }, { it.index }))
 
     // --- presets
 
@@ -200,11 +231,13 @@ object InventoryButtons : Module(
     // --- icons
 
     /**
-     * The item for an icon id: `minecraft:` ids are vanilla, others are SkyBlock ids first. Null if there is none.
+     * The item for an icon id: `minecraft:` ids are vanilla, others are SkyBlock ids first. A skin URL, texture hash
+     * (also written `skull:<hash>`) or base64 value is a player head with that texture. Null if there is none.
      * The models of Hypixel's resource pack are only there on SkyBlock; elsewhere the vanilla item is shown.
      */
     fun iconFor(id: String): ItemStack? {
         if (id.isBlank()) return null
+        CustomItems.skullValue(id.trim().removePrefix("skull:"))?.let { return CustomItems.head(it) }
         val look = if (':' in id) null else SkyBlockItems.find(id)
         if (look == null) return CustomItems.itemFor(id)?.let(::ItemStack)
         val stack = look.skull?.let(CustomItems::skullValue)?.let(CustomItems::head)
@@ -216,34 +249,38 @@ object InventoryButtons : Module(
 
     // --- places
 
-    /** Left edge of [slot]'s button for a menu at [left] that is [width] wide. */
-    fun xOf(slot: Slot, left: Int, width: Int): Int = when (slot.side) {
-        Side.LEFT -> left - EDGE
-        Side.RIGHT -> left + width + GAP
-        else -> left + (width - (slot.side.count - 1) * STEP - SIZE) / 2 + slot.index * STEP
-    }
+    /** The recipe book: its width, how far left of the middle it is put, and how far its tabs stick out. */
+    private const val BOOK_WIDTH = 147
+    private const val BOOK_OFFSET = 86
+    private const val BOOK_TABS = 30
 
     /**
-     * Top edge of [slot]'s button for a menu at [top] that is [height] high. On the sides, the upper four hang from
-     * the menu's top edge and the rest stand on its bottom edge, level with the corners.
+     * Runs [action] for every place on [screen], used or not, with its position. Places that do not fully fit on the
+     * screen are left out. While the recipe book is open, the left side is on the other side of the book.
      */
-    fun yOf(slot: Slot, top: Int, height: Int): Int = when (slot.side) {
-        Side.TOP -> top - EDGE
-        Side.BOTTOM -> top + height + GAP
-        else -> {
-            val last = slot.side.count - 1
-            // In the spacing of the inventory, or closer together in a chest that is lower than it.
-            val step = (minOf(height, INVENTORY_HEIGHT) - 4 - SIZE) / last
-            if (slot.index <= last / 2) top + 2 + slot.index * step else top + height - 2 - SIZE - (last - slot.index) * step
+    inline fun forEachPlace(screen: AbstractContainerScreen<*>, action: (slot: Slot, x: Int, y: Int) -> Unit) {
+        val menu = screen as AbstractContainerScreenAccessor
+        val leftSide = leftSideOf(screen)
+        for (slot in slots) {
+            if (slot.side == Side.INSIDE && screen !is InventoryScreen) continue
+            val left = if (slot.side == Side.LEFT) leftSide else menu.skyfartLeftPos
+            val x = left + slot.x + if (slot.fromRight) menu.skyfartImageWidth else 0
+            val y = menu.skyfartTopPos + slot.y + if (slot.fromBottom) menu.skyfartImageHeight else 0
+            if (x < 0 || y < 0 || x + SIZE > screen.width || y + SIZE > screen.height) continue
+            action(slot, x, y)
         }
     }
 
-    /** The place at [x], [y] around a [width] x [height] menu whose corner is at 0, 0. */
-    fun slotAt(x: Double, y: Double, width: Int, height: Int): Slot? =
-        slots.firstOrNull { isOver(xOf(it, 0, width), yOf(it, 0, height), x, y) }
+    /** What the places on the left are beside: the menu, or the tabs of the open recipe book. */
+    fun leftSideOf(screen: AbstractContainerScreen<*>): Int =
+        if (isBookOpen(screen)) (screen.width - BOOK_WIDTH) / 2 - BOOK_OFFSET - BOOK_TABS
+        else (screen as AbstractContainerScreenAccessor).skyfartLeftPos
+
+    private fun isBookOpen(screen: AbstractContainerScreen<*>): Boolean =
+        (screen as? AbstractRecipeBookScreenAccessor)?.skyfartRecipeBook?.isVisible == true
 
     private fun isShownOn(screen: AbstractContainerScreen<*>): Boolean {
-        if (!enabled || (skyBlockOnly && !SkyBlockLocation.inSkyBlock)) return false
+        if (!enabled || screen is InventoryButtonsScreen || (skyBlockOnly && !SkyBlockLocation.inSkyBlock)) return false
         return when (screen) {
             is InventoryScreen -> true
             is ContainerScreen -> inChests && !StorageOverlay.isShown(screen)
@@ -251,28 +288,46 @@ object InventoryButtons : Module(
         }
     }
 
-    /** Runs [action] for every button shown on [screen], with its position. Buttons that do not fully fit are left out. */
+    /** Runs [action] for every button shown on [screen], with its position. */
     private inline fun forEachShown(screen: AbstractContainerScreen<*>, action: (slot: Slot, x: Int, y: Int) -> Unit) {
         if (!isShownOn(screen)) return
-        // The recipe book takes the left side; on a narrow window it covers the whole inventory.
-        val bookOpen = (screen as? AbstractRecipeBookScreenAccessor)?.skyfartRecipeBook?.isVisible == true
-        if (bookOpen && (screen as AbstractRecipeBookScreenAccessor).isSkyfartTooNarrow) return
-        val menu = screen as AbstractContainerScreenAccessor
-        for (slot in slots) {
-            if (!slot.isShown || (bookOpen && slot.side == Side.LEFT)) continue
-            val x = xOf(slot, menu.skyfartLeftPos, menu.skyfartImageWidth)
-            val y = yOf(slot, menu.skyfartTopPos, menu.skyfartImageHeight)
-            if (x < 0 || y < 0 || x + SIZE > screen.width || y + SIZE > screen.height) continue
-            action(slot, x, y)
+        // On a narrow window the open recipe book covers the whole inventory.
+        if (isBookOpen(screen) && (screen as AbstractRecipeBookScreenAccessor).isSkyfartTooNarrow) return
+        val height = (screen as AbstractContainerScreenAccessor).skyfartImageHeight
+        forEachPlace(screen) { slot, x, y ->
+            if (slot.isShown && !isCovered(slot, height)) action(slot, x, y)
         }
+    }
+
+    /** In a chest with one or two rows the lower places at the sides reach into the upper ones, which then win. */
+    private fun isCovered(slot: Slot, height: Int): Boolean {
+        if (height >= INVENTORY_HEIGHT || !slot.fromBottom || (slot.side != Side.LEFT && slot.side != Side.RIGHT)) return false
+        val y = height + slot.y
+        return slots.any { it.side == slot.side && it.x == slot.x && !it.fromBottom && it.isShown && abs(it.y - y) < SIZE }
     }
 
     /** Width the buttons take up on [side] of [screen], for things that are drawn beside the menu. */
     @JvmStatic
     fun reserved(screen: AbstractContainerScreen<*>, side: Side): Int {
-        forEachShown(screen) { slot, _, _ -> if (slot.side == side) return EDGE }
-        return 0
+        val menu = screen as AbstractContainerScreenAccessor
+        val left = menu.skyfartLeftPos
+        val right = left + menu.skyfartImageWidth
+        var room = 0
+        val measure = { x: Int -> room = maxOf(room, if (side == Side.LEFT) left - x else x + SIZE - right) }
+        if (screen is InventoryButtonsScreen) forEachPlace(screen) { _, x, _ -> measure(x) }
+        else forEachShown(screen) { _, x, _ -> measure(x) }
+        return room
     }
+
+    /** Whether the "Crafting" title has to go because a button is on it. */
+    @JvmStatic
+    fun coversTitle(screen: AbstractContainerScreen<*>): Boolean {
+        if (screen is InventoryButtonsScreen) return true
+        forEachShown(screen) { slot, _, _ -> if (slot.side == Side.INSIDE && slot.x == TITLE_PLACE && slot.y < 10) return true }
+        return false
+    }
+
+    private const val TITLE_PLACE = 134
 
     // --- in the menu
 
@@ -294,7 +349,7 @@ object InventoryButtons : Module(
 
     /**
      * [slot]'s icon, or a question mark if it has none, on a charcoal slot or on its own (then only a faint square
-     * shows while [highlighted]). Also used by the editor.
+     * shows while [highlighted]). Also used by [InventoryButtonsScreen].
      */
     fun drawButton(graphics: GuiGraphicsExtractor, slot: Slot, x: Int, y: Int, outline: Color, highlighted: Boolean) {
         if (!slot.config.borderless) graphics.roundedRectOutlined(x, y, x + SIZE, y + SIZE, background.rgba, outline.rgba, 1f, 3f)
@@ -305,7 +360,7 @@ object InventoryButtons : Module(
     }
 
     private val background = Color(26, 26, 26, 0.94f)
-    private val border = Color(74, 74, 74)
+    val border = Color(74, 74, 74)
     private val highlight = Color(255, 255, 255, 0.25f)
 
     /** Returns true if the click was on a button, and so does not reach the menu. */
@@ -332,7 +387,7 @@ object InventoryButtons : Module(
         mc.player?.connection?.sendCommand(slot.config.command)
     }
 
-    private fun isOver(x: Int, y: Int, mouseX: Double, mouseY: Double): Boolean =
+    fun isOver(x: Int, y: Int, mouseX: Double, mouseY: Double): Boolean =
         mouseX >= x && mouseX < x + SIZE && mouseY >= y && mouseY < y + SIZE
 
     /** What a player types as a command, without the slash: `wardrobe` and `/wardrobe` are the same. */
