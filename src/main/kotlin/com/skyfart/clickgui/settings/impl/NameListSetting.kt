@@ -5,6 +5,7 @@ import com.google.gson.Gson
 import com.google.gson.JsonArray
 import com.google.gson.JsonElement
 import com.skyfart.clickgui.GuiTheme
+import com.skyfart.clickgui.LocalRowWidth
 import com.skyfart.clickgui.settings.RenderableSetting
 import com.skyfart.clickgui.settings.Saving
 import com.skyfart.clickgui.ui.SettingRow
@@ -44,20 +45,22 @@ class NameListSetting(name: String, desc: String) : RenderableSetting<List<Strin
 
     @Composable
     override fun Content() {
+        val rowWidth = LocalRowWidth.current
+        val innerWidth = rowWidth - GuiTheme.PADDING * 2
         var typed by remember { mutableStateOf("") }
         val shown = watch { value }
         Column {
             SettingRow(height = LABEL_HEIGHT)
             Box {
                 TextBox(typed, { typed = it }, "Player name", 16, filter = { text -> text.filter { it.isLetterOrDigit() || it == '_' } })
-                    .size(GuiTheme.INNER_WIDTH - ADD_WIDTH - 4, BOX_HEIGHT).at(GuiTheme.PADDING, 0)
+                    .size(innerWidth - ADD_WIDTH - 4, BOX_HEIGHT).at(GuiTheme.PADDING, 0)
                 Button("Add", ADD_WIDTH, BOX_HEIGHT) { if (add(typed)) typed = "" }
-                    .at(GuiTheme.ROW_WIDTH - GuiTheme.PADDING - ADD_WIDTH, 0)
-            }.size(GuiTheme.ROW_WIDTH, BOX_HEIGHT + 2)
+                    .at(rowWidth - GuiTheme.PADDING - ADD_WIDTH, 0)
+            }.size(rowWidth, BOX_HEIGHT + 2)
             for (player in shown) key(player) {
                 Box {
-                    Button("§c✕", 14, 12) { remove(player) }.at(GuiTheme.ROW_WIDTH - GuiTheme.PADDING - 14, 1)
-                }.size(GuiTheme.ROW_WIDTH, NAME_HEIGHT).drawBehind { graphics ->
+                    Button("§c✕", 14, 12) { remove(player) }.at(rowWidth - GuiTheme.PADDING - 14, 1)
+                }.size(rowWidth, NAME_HEIGHT).drawBehind { graphics ->
                     graphics.textMiddle(player, x + GuiTheme.PADDING + 4, y, bottom)
                 }
             }

@@ -21,7 +21,14 @@ val modName = property("mod_name") as String
 version = "${property("mod_version")}+$minecraftVersion"
 group = property("maven_group") as String
 
-base { archivesName.set(modName) }
+/** The client edition adds src/private to the jar. The public one is built as if that folder did not exist. */
+val clientEdition = when (val edition = property("edition")) {
+    "public" -> false
+    "client" -> true
+    else -> throw GradleException("edition must be public or client, not $edition")
+}
+
+base { archivesName.set(if (clientEdition) "$modName-Client" else modName) }
 
 // Files that cannot be shared between Minecraft versions (shaders, access widener).
 val versionedResources = rootProject.file("src/versioned/$minecraftVersion")
@@ -29,6 +36,14 @@ val versionedResources = rootProject.file("src/versioned/$minecraftVersion")
 sourceSets.main {
     resources.srcDir(versionedResources)
 }
+
+// Its own source set, compiled against main: main can never use anything in it.
+val privateSources: SourceSet? = if (!clientEdition) null else sourceSets.create("private") {
+    compileClasspath += sourceSets.main.get().output + sourceSets.main.get().compileClasspath
+    sourceSets.main.get().runtimeClasspath += output
+}
+// The Profile Viewer's code generators are for main only; here they would write an empty second module list.
+if (privateSources != null) tasks.configureEach { if (name == "kspPrivateKotlin") enabled = false }
 
 repositories {
     mavenCentral()
@@ -109,6 +124,11 @@ configurations.named("include") {
 loom {
     accessWidenerPath.set(versionedResources.resolve("$modId.accesswidener"))
 
+    if (privateSources != null) mods.register(modId) {
+        sourceSet(sourceSets.main.get())
+        sourceSet(privateSources)
+    }
+
     runConfigs.named("client") {
         generateRunConfig.set(true)
         runDirectory.set(rootProject.file("run"))
@@ -129,6 +149,9 @@ tasks.withType<JavaCompile>().configureEach {
     options.encoding = "UTF-8"
     options.release.set(25)
 }
+
+// Lets src/private use what is `internal` in main. (associateWith does it with the jar, which contains src/private.)
+if (privateSources != null) tasks.named<KotlinCompile>("compilePrivateKotlin") { friendPaths.from(sourceSets.main.get().output) }
 
 tasks.withType<KotlinCompile>().configureEach {
     compilerOptions {
@@ -167,6 +190,18 @@ tasks.processResources {
     val replacements = modJsonReplacements
     inputs.properties(replacements)
     filesMatching("fabric.mod.json") { expand(replacements) }
+    inputs.property("edition", clientEdition)
+    // The client edition's entrypoint and mixins.
+    if (clientEdition) doLast {
+        val file = destinationDir.resolve("fabric.mod.json")
+        @Suppress("UNCHECKED_CAST")
+        val json = groovy.json.JsonSlurper().parse(file) as MutableMap<String, Any>
+        @Suppress("UNCHECKED_CAST")
+        (json["entrypoints"] as MutableMap<String, Any>)["skyfart:addon"] = listOf(mapOf("adapter" to "kotlin", "value" to "com.skyfart.edition.Extras"))
+        @Suppress("UNCHECKED_CAST")
+        (json["mixins"] as MutableList<Any>).add("skyfart-private.mixins.json")
+        file.writeText(groovy.json.JsonOutput.prettyPrint(groovy.json.JsonOutput.toJson(json)))
+    }
     from(rootProject.file("src/lang")) {
         include("*.json")
         into("assets/skyblock-pv/lang")
@@ -174,9 +209,12 @@ tasks.processResources {
 }
 
 tasks.jar {
+    // Only its own files: the plugins for the Profile Viewer put their data into every source set.
+    privateSources?.let { from(it.output) { include("com/skyfart/edition/**", "skyfart-private.mixins.json") } }
     from(rootProject.file("LICENSE")) { rename { "LICENSE_$modName" } }
     from(rootProject.file("COPYING")) { rename { "COPYING_$modName" } }
     from(rootProject.file("LICENSE_SkyBlockPv.md"))
+    from(rootProject.file("LICENSE_Apache-2.0.txt"))
     from(rootProject.file("THIRD_PARTY_NOTICES.md")) { rename { "THIRD_PARTY_NOTICES_$modName.md" } }
 }
 

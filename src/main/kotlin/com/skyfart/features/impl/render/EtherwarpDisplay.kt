@@ -9,6 +9,7 @@ import com.skyfart.clickgui.settings.impl.NumberSetting
 import com.skyfart.clickgui.settings.impl.SelectorSetting
 import com.skyfart.features.Category
 import com.skyfart.features.Module
+import com.skyfart.features.optional
 import com.skyfart.utils.Color
 import com.skyfart.utils.HeldKeys
 import com.skyfart.utils.SuccessSound
@@ -80,7 +81,7 @@ object EtherwarpDisplay : Module(
         .withDependency { showInvalid }
     private val thickness by NumberSetting("Thickness", 3f, 1.0..8.0, 0.5, desc = "Outline width in pixels.", unit = "px")
     private val fullBlock by BooleanSetting("Full Block", false, desc = "Always a 1x1x1 box instead of the block's shape.")
-    private val throughWalls by BooleanSetting("Through Walls", false, desc = "Draws the box over blocks in front of it.")
+    private val throughWalls get() = optional("Through Walls")
     private val useSneakKey by BooleanSetting("Use Sneak Key", true, desc = "The Etherwarp key is your Sneak key, whatever it is bound to (toggle sneak works).")
     private val etherwarpKey = +KeybindSetting("Etherwarp Key", InputConstants.UNKNOWN, "Key that shows the preview when Use Sneak Key is off, e.g. a separate sneak key from another mod.")
         .withDependency { !useSneakKey }
@@ -149,13 +150,33 @@ object EtherwarpDisplay : Module(
         val conduit = data.getStringOr("id", "") == "ETHERWARP_CONDUIT"
         if (!conduit && !keyHeld()) return null
         val distance = BASE_DISTANCE + data.getIntOr("tuned_transmission", 0)
+        val start = eyePosition() ?: return null
+        return traverse(start, start.add(player.lookAngle.scale(distance)))
+    }
+
+    private fun eyePosition(): Vec3? {
+        val player = mc.player ?: return null
         val eyeHeight = when {
             player.pose == Pose.SWIMMING -> SWIM_EYE_HEIGHT
             player.isCrouching -> SNEAK_EYE_HEIGHT
             else -> EYE_HEIGHT
         }
-        val start = player.position().add(0.0, eyeHeight, 0.0)
-        return traverse(start, start.add(player.lookAngle.scale(distance)))
+        return player.position().add(0.0, eyeHeight, 0.0)
+    }
+
+    /** Where an Etherwarp with the held item would land, or null if it would not work. For Dungeon Waypoints. */
+    internal fun etherwarpTarget(): BlockPos? {
+        val data = etherwarpData(mc.player?.mainHandItem ?: return null) ?: return null
+        val start = eyePosition() ?: return null
+        val end = start.add((mc.player ?: return null).lookAngle.scale(BASE_DISTANCE + data.getIntOr("tuned_transmission", 0)))
+        return traverse(start, end).takeIf { it.valid }?.pos
+    }
+
+    /** The first solid block within [distance], or the air block at its end. For the waypoint editor. */
+    internal fun blockAtLook(distance: Double): BlockPos? {
+        val start = eyePosition() ?: return null
+        val end = start.add((mc.player ?: return null).lookAngle.scale(distance))
+        return traverse(start, end).pos ?: BlockPos.containing(end)
     }
 
     private fun onUse() {

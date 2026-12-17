@@ -1,5 +1,6 @@
 package com.skyfart.features.impl.inventory
 
+import com.skyfart.utils.render.keepPose
 import com.mojang.blaze3d.platform.InputConstants
 import com.skyfart.SkyFart.mc
 import com.skyfart.clickgui.settings.impl.KeybindSetting
@@ -52,11 +53,11 @@ object ContainerHooks {
         InventoryButtons.draw(screen, graphics, mouseX, mouseY)
         // extractContents ends with the pose back at the screen origin; slots are relative to the container.
         val accessor = screen as AbstractContainerScreenAccessor
-        graphics.pose().pushMatrix()
-        graphics.pose().translate(accessor.skyfartLeftPos.toFloat(), accessor.skyfartTopPos.toFloat())
-        SlotBinding.drawLocks(screen, graphics)
-        SlotBinding.draw(screen, graphics, mouseX - accessor.skyfartLeftPos, mouseY - accessor.skyfartTopPos)
-        graphics.pose().popMatrix()
+        graphics.keepPose {
+            graphics.pose().translate(accessor.skyfartLeftPos.toFloat(), accessor.skyfartTopPos.toFloat())
+            SlotBinding.drawLocks(screen, graphics)
+            SlotBinding.draw(screen, graphics, mouseX - accessor.skyfartLeftPos, mouseY - accessor.skyfartTopPos)
+        }
         if (screen is ContainerScreen) ContainerValue.draw(screen, graphics)
     }
 

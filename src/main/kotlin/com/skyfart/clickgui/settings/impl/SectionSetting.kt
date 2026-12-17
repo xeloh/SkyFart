@@ -2,6 +2,7 @@ package com.skyfart.clickgui.settings.impl
 
 import androidx.compose.runtime.Composable
 import com.skyfart.clickgui.GuiTheme
+import com.skyfart.clickgui.LocalRowWidth
 import com.skyfart.clickgui.settings.RenderableSetting
 import com.skyfart.clickgui.ui.components.textMiddle
 import com.skyfart.ui.compose.Box
@@ -20,7 +21,8 @@ class SectionSetting(name: String, private val title: String = name) : Renderabl
 
     @Composable
     override fun Content() {
-        Box().size(GuiTheme.ROW_WIDTH, HEIGHT).drawBehind { graphics ->
+        val rowWidth = LocalRowWidth.current
+        Box().size(rowWidth, HEIGHT).drawBehind { graphics ->
             graphics.fill(x + GuiTheme.PADDING, bottom - 2, right - GuiTheme.PADDING, bottom - 1, GuiTheme.surface.rgba)
             graphics.textMiddle("§l$title", x + GuiTheme.PADDING, y + 2, bottom - 2, Colors.WHITE.rgba)
         }

@@ -1,8 +1,9 @@
 package com.skyfart.ui.compose
 
 import com.mojang.blaze3d.platform.InputConstants
-import com.skyfart.utils.render.pushPixelSnap
+import com.skyfart.utils.render.keepPose
 import com.skyfart.utils.render.scissored
+import com.skyfart.utils.render.snapToPixels
 import net.minecraft.client.gui.GuiGraphicsExtractor
 import net.minecraft.client.input.CharacterEvent
 import net.minecraft.client.input.KeyEvent
@@ -91,23 +92,22 @@ class UiNode {
         val over = pointerInside && Pointer.isOver(x, y, width, height)
         for (i in hoverSources.indices) hoverSources[i].hovered = over
 
-        val snapped = graphics.pushPixelSnap(x, y, width, height)
+        // Nodes nest deeper than Minecraft's GUI matrix stack (16), so a node never takes a level of it.
+        graphics.keepPose {
+            graphics.snapToPixels(x, y, width, height)
 
-        val factor = scale?.invoke() ?: 1f
-        if (factor != 1f) {
-            val pivotX = x + width / 2f
-            val pivotY = y + height / 2f
-            graphics.pose().pushMatrix()
-            graphics.pose().translate(pivotX, pivotY)
-            graphics.pose().scale(factor, factor)
-            graphics.pose().translate(-pivotX, -pivotY)
+            val factor = scale?.invoke() ?: 1f
+            if (factor != 1f) {
+                val pivotX = x + width / 2f
+                val pivotY = y + height / 2f
+                graphics.pose().translate(pivotX, pivotY)
+                graphics.pose().scale(factor, factor)
+                graphics.pose().translate(-pivotX, -pivotY)
+            }
+
+            if (clips) graphics.scissored(x, y, right, bottom) { draw(graphics, over) }
+            else draw(graphics, pointerInside)
         }
-
-        if (clips) graphics.scissored(x, y, right, bottom) { draw(graphics, over) }
-        else draw(graphics, pointerInside)
-
-        if (factor != 1f) graphics.pose().popMatrix()
-        if (snapped) graphics.pose().popMatrix()
     }
 
     private val clips: Boolean get() = clipWhen?.invoke(this) == true

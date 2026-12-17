@@ -12,3 +12,11 @@ accessible method net/minecraft/client/renderer/RenderPipelines register (Lcom/m
 
 # Profile Viewer.
 accessible field net/minecraft/client/gui/layouts/FrameLayout children Ljava/util/List;
+
+# Dungeons and Kuudra (as in Odin): the position and hovered slot of container screens, item data without a copy.
+accessible field net/minecraft/client/gui/screens/inventory/AbstractContainerScreen hoveredSlot Lnet/minecraft/world/inventory/Slot;
+accessible field net/minecraft/client/gui/screens/inventory/AbstractContainerScreen leftPos I
+accessible field net/minecraft/client/gui/screens/inventory/AbstractContainerScreen topPos I
+accessible field net/minecraft/client/gui/screens/inventory/AbstractContainerScreen imageWidth I
+accessible field net/minecraft/client/gui/screens/inventory/AbstractContainerScreen imageHeight I
+accessible field net/minecraft/world/item/component/CustomData tag Lnet/minecraft/nbt/CompoundTag;

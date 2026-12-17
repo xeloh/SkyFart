@@ -1,5 +1,6 @@
 package com.skyfart.clickgui.settings.impl
 
+import com.skyfart.utils.render.keepPose
 import com.google.gson.JsonElement
 import com.google.gson.JsonObject
 import com.skyfart.SkyFart.mc
@@ -117,9 +118,8 @@ open class HudElement(
     }
 }
 
-inline fun <T> GuiGraphicsExtractor.drawAtHud(hud: HudElement, content: GuiGraphicsExtractor.() -> T): T {
-    pose().pushMatrix()
+inline fun <T> GuiGraphicsExtractor.drawAtHud(hud: HudElement, content: GuiGraphicsExtractor.() -> T): T = keepPose {
     pose().translate(hud.x.toFloat(), hud.y.toFloat())
     pose().scale(hud.scale)
-    return content().also { pose().popMatrix() }
+    content()
 }

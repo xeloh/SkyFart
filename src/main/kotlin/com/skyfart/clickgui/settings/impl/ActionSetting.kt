@@ -2,6 +2,7 @@ package com.skyfart.clickgui.settings.impl
 
 import androidx.compose.runtime.Composable
 import com.skyfart.clickgui.GuiTheme
+import com.skyfart.clickgui.LocalRowWidth
 import com.skyfart.clickgui.settings.RenderableSetting
 import com.skyfart.clickgui.ui.components.Button
 import com.skyfart.clickgui.ui.components.tooltip
@@ -21,9 +22,10 @@ class ActionSetting(
 
     @Composable
     override fun Content() {
+        val rowWidth = LocalRowWidth.current
         Box {
-            Button(name, GuiTheme.ROW_WIDTH - INSET * 2, GuiTheme.ROW_HEIGHT - 4) { action() }.offset({ INSET }, { 2 })
-        }.size(GuiTheme.ROW_WIDTH, GuiTheme.ROW_HEIGHT).tooltip(description)
+            Button(name, rowWidth - INSET * 2, GuiTheme.ROW_HEIGHT - 4) { action() }.offset({ INSET }, { 2 })
+        }.size(rowWidth, GuiTheme.ROW_HEIGHT).tooltip(description)
     }
 
     private companion object {

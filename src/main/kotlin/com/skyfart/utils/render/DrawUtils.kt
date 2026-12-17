@@ -37,6 +37,27 @@ fun GuiGraphicsExtractor.hollowFill(x: Int, y: Int, width: Int, height: Int, thi
     fill(x + width - thickness, y + thickness, x + width, y + height - thickness, color.rgba)
 }
 
+/**
+ * Runs [block], which may move, rotate and scale the pose, and puts the pose back afterwards, also when it throws.
+ *
+ * The pose is restored from a copy instead of `pushMatrix`/`popMatrix`: Minecraft's GUI matrix stack is only 16 deep,
+ * which nested menus run out of, and a missed pop would leak a level.
+ */
+inline fun <T> GuiGraphicsExtractor.keepPose(block: () -> T): T {
+    val pose = pose()
+    val m00 = pose.m00()
+    val m01 = pose.m01()
+    val m10 = pose.m10()
+    val m11 = pose.m11()
+    val m20 = pose.m20()
+    val m21 = pose.m21()
+    try {
+        return block()
+    } finally {
+        pose.set(m00, m01, m10, m11, m20, m21)
+    }
+}
+
 fun GuiGraphicsExtractor.drawLine(
     x1: Float,
     y1: Float,
@@ -49,12 +70,12 @@ fun GuiGraphicsExtractor.drawLine(
     val dy = y2 - y1
     val length = hypot(dx, dy)
 
-    pose().pushMatrix()
-    pose().translate(x1, y1)
-    pose().mul(Matrix3x2f().identity().rotate(atan2(dy, dx)))
-    pose().scale(1f, lineWidth)
+    keepPose {
+        pose().translate(x1, y1)
+        pose().mul(Matrix3x2f().identity().rotate(atan2(dy, dx)))
+        pose().scale(1f, lineWidth)
 
-    fill(0, -1, ceil(length).toInt(), 1, color.rgba)
+        fill(0, -1, ceil(length).toInt(), 1, color.rgba)
 
-    pose().popMatrix()
+    }
 }

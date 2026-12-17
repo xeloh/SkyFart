@@ -4,21 +4,15 @@ import com.mojang.blaze3d.vertex.PoseStack
 import com.mojang.blaze3d.vertex.VertexConsumer
 import com.mojang.renderpearl.api.pipeline.BlendFunction
 import com.mojang.renderpearl.api.pipeline.ColorTargetState
-import com.mojang.renderpearl.api.pipeline.DepthStencilState
 import com.mojang.renderpearl.api.pipeline.RenderPipeline
 import com.skyfart.SkyFart
 import com.skyfart.SkyFart.mc
 import com.skyfart.utils.Color
-import net.fabricmc.fabric.api.client.rendering.v1.FeatureRendererRegistry
-import net.fabricmc.fabric.api.client.rendering.v1.SubmitRenderPhases
 import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderContext
 import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents
+import net.minecraft.client.gui.Font
 import net.minecraft.client.renderer.RenderPipelines
 import net.minecraft.client.renderer.SubmitNodeCollector
-import net.minecraft.client.renderer.feature.FeatureFrameContext
-import net.minecraft.client.renderer.feature.FeatureRendererType
-import net.minecraft.client.renderer.feature.RenderTypeFeatureRenderer
-import net.minecraft.client.renderer.feature.submit.TranslucentSubmit
 import net.minecraft.client.renderer.rendertype.LayeringTransform
 import net.minecraft.client.renderer.rendertype.RenderSetup
 import net.minecraft.client.renderer.rendertype.RenderType
@@ -26,12 +20,12 @@ import net.minecraft.client.renderer.rendertype.RenderTypes
 import net.minecraft.resources.Identifier
 import net.minecraft.world.phys.AABB
 import net.minecraft.world.phys.Vec3
-import java.util.Optional
 
 /**
- * Boxes in the world: wireframes and translucent fills, drawn with or without the depth test ("through walls").
+ * Boxes in the world: wireframes and translucent fills. Everything is depth-tested, so it is only seen where nothing is
+ * in front of it. An add-on can bring an [Overlay], which then draws what is asked for with `seeThrough`.
  *
- * Ported from Odin's `RenderUtils`, `CustomRenderType`, `CustomRenderPipelines` and `NoDepthFeatureRenderer`
+ * Ported from Odin's `RenderUtils`, `CustomRenderType` and `CustomRenderPipelines`
  * (BSD-3-Clause, Copyright (c) 2025, odtheking). Changes: no order-independent-transparency pipelines (26.3 only),
  * so the same code runs on 26.2 and 26.3; one listener list instead of Odin's event bus.
  *
@@ -47,7 +41,6 @@ object WorldRenderer {
     }
 
     fun init() {
-        FeatureRendererRegistry.register(NoDepthFeatureRenderer.TYPE) { NoDepthFeatureRenderer() }
         LevelRenderEvents.COLLECT_SUBMITS.register { context ->
             if (listeners.isEmpty() || mc.level == null) return@register
             val frame = Frame(context)
@@ -57,20 +50,22 @@ object WorldRenderer {
         }
     }
 
+    /** Draws geometry and text after the world, over what is in front of it. */
+    interface Overlay {
+        val lines: RenderType
+        val quads: RenderType
+        val text: Font.DisplayMode
+        fun submit(context: LevelRenderContext, renderType: RenderType, renderer: SubmitNodeCollector.CustomGeometryRenderer)
+    }
+
+    /** None in the public edition. */
+    var overlay: Overlay? = null
+
     // --- pipelines and render types
 
-    private val NO_DEPTH = Optional.empty<DepthStencilState>()
     private val TRANSLUCENT = ColorTargetState(BlendFunction.TRANSLUCENT)
 
     private fun location(name: String) = Identifier.fromNamespaceAndPath(SkyFart.MOD_ID, "pipeline/$name")
-
-    private val LINES_SEE_THROUGH_PIPELINE: RenderPipeline = RenderPipelines.register(
-        RenderPipeline.builder(RenderPipelines.LINES_SNIPPET)
-            .withDepthStencilState(NO_DEPTH)
-            .withColorTargetState(TRANSLUCENT)
-            .withLocation(location("lines_see_through"))
-            .build()
-    )
 
     private val QUADS_PIPELINE: RenderPipeline = RenderPipelines.register(
         RenderPipeline.builder(RenderPipelines.DEBUG_FILLED_SNIPPET)
@@ -80,37 +75,19 @@ object WorldRenderer {
             .build()
     )
 
-    private val QUADS_SEE_THROUGH_PIPELINE: RenderPipeline = RenderPipelines.register(
-        RenderPipeline.builder(RenderPipelines.DEBUG_FILLED_SNIPPET)
-            .withDepthStencilState(NO_DEPTH)
-            .withColorTargetState(TRANSLUCENT)
-            .withCull(false)
-            .withLocation(location("quads_see_through"))
-            .build()
-    )
-
-    private val LINES_SEE_THROUGH: RenderType = RenderType.create(
-        "skyfart_lines_see_through", RenderSetup.builder(LINES_SEE_THROUGH_PIPELINE).createRenderSetup()
-    )
-
     private val QUADS: RenderType = RenderType.create(
         "skyfart_quads",
         RenderSetup.builder(QUADS_PIPELINE).setLayeringTransform(LayeringTransform.VIEW_OFFSET_Z_LAYERING).sortOnUpload().createRenderSetup()
     )
 
-    private val QUADS_SEE_THROUGH: RenderType = RenderType.create(
-        "skyfart_quads_see_through", RenderSetup.builder(QUADS_SEE_THROUGH_PIPELINE).sortOnUpload().createRenderSetup()
-    )
-
     private fun Int.isOpaque() = (this ushr 24) == 0xFF
 
-    private fun lineType(seeThrough: Boolean, rgba: Int) = when {
-        seeThrough -> LINES_SEE_THROUGH
-        rgba.isOpaque() -> RenderTypes.LINES
-        else -> RenderTypes.LINES_TRANSLUCENT
-    }
+    internal fun lineType(seeThrough: Boolean, rgba: Int): RenderType =
+        overlay?.takeIf { seeThrough }?.lines ?: if (rgba.isOpaque()) RenderTypes.LINES else RenderTypes.LINES_TRANSLUCENT
 
-    private fun quadType(seeThrough: Boolean) = if (seeThrough) QUADS_SEE_THROUGH else QUADS
+    internal fun quadType(seeThrough: Boolean): RenderType = overlay?.takeIf { seeThrough }?.quads ?: QUADS
+
+    internal fun textMode(seeThrough: Boolean): Font.DisplayMode = overlay?.takeIf { seeThrough }?.text ?: Font.DisplayMode.POLYGON_OFFSET
 
     /** Offset that keeps a fill just outside the faces of the block it covers, so it doesn't flicker. */
     private const val FILL_INFLATE = 0.002
@@ -123,12 +100,8 @@ object WorldRenderer {
 
         val partialTick: Float get() = mc.deltaTracker.getGameTimeDeltaPartialTick(false)
 
-        private fun submit(renderType: RenderType, seeThrough: Boolean, renderer: SubmitNodeCollector.CustomGeometryRenderer) {
-            val poseStack = context.poseStack()
-            val collector = context.submitNodeCollector()
-            if (!seeThrough) return collector.submitCustomGeometry(poseStack, renderType, renderer)
-            collector.submitCustom(SubmitRenderPhases.SEE_THROUGH_NAME_TAGS, NoDepthSubmit(poseStack.last().copy(), renderType, renderer))
-        }
+        private fun submit(renderType: RenderType, seeThrough: Boolean, renderer: SubmitNodeCollector.CustomGeometryRenderer) =
+            submitGeometry(context, renderType, seeThrough, renderer)
 
         /** The 12 edges of [box]. [thickness] is in pixels. */
         fun wireBox(box: AABB, color: Color, thickness: Float = 2f, seeThrough: Boolean = false) {
@@ -156,6 +129,13 @@ object WorldRenderer {
             val z1 = (box.maxZ + e - camera.z).toFloat()
             submit(quadType(seeThrough), seeThrough) { pose, buffer -> quadBox(pose, buffer, x0, y0, z0, x1, y1, z1, rgba) }
         }
+    }
+
+    /** Queues [renderer], for the [overlay] if [seeThrough] and there is one. */
+    internal fun submitGeometry(context: LevelRenderContext, renderType: RenderType, seeThrough: Boolean, renderer: SubmitNodeCollector.CustomGeometryRenderer) {
+        val over = overlay
+        if (seeThrough && over != null) over.submit(context, renderType, renderer)
+        else context.submitNodeCollector().submitCustomGeometry(context.poseStack(), renderType, renderer)
     }
 
     private fun lineBox(
@@ -208,26 +188,5 @@ object WorldRenderer {
         buffer.addVertex(m, x1, y0, z1).setColor(rgba); buffer.addVertex(m, x0, y0, z1).setColor(rgba)
         buffer.addVertex(m, x0, y1, z1).setColor(rgba); buffer.addVertex(m, x1, y1, z1).setColor(rgba)
         buffer.addVertex(m, x1, y1, z0).setColor(rgba); buffer.addVertex(m, x0, y1, z0).setColor(rgba)
-    }
-
-    // --- see-through submits: drawn in the see-through name tag phase, after the world
-
-    private class NoDepthSubmit(
-        val pose: PoseStack.Pose,
-        val renderType: RenderType,
-        val renderer: SubmitNodeCollector.CustomGeometryRenderer,
-    ) : TranslucentSubmit {
-        override fun distanceToCameraSq(): Float = Float.MAX_VALUE
-        override fun featureType(): FeatureRendererType<NoDepthSubmit> = NoDepthFeatureRenderer.TYPE
-    }
-
-    private class NoDepthFeatureRenderer : RenderTypeFeatureRenderer<NoDepthSubmit>() {
-        override fun buildGroup(context: FeatureFrameContext, submits: List<NoDepthSubmit>) {
-            for (submit in submits) submit.renderer.render(submit.pose, getVertexBuilder(submit.renderType))
-        }
-
-        companion object {
-            val TYPE: FeatureRendererType<NoDepthSubmit> = FeatureRendererType.create("skyfart_see_through")
-        }
     }
 }

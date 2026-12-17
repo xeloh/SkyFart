@@ -28,6 +28,7 @@ import net.minecraft.world.entity.HumanoidArm
 import net.minecraft.world.entity.LivingEntity
 import org.joml.Matrix4f
 import java.io.File
+import java.io.IOException
 import java.util.Base64
 import kotlin.math.roundToInt
 
@@ -102,6 +103,10 @@ object ItemAnimations : Module(
     private val presetsFile = File(SkyFart.configDir, "animation_presets.json")
     val saved: LinkedHashMap<String, Values> = linkedMapOf()
 
+    /** Built-in presets the player deleted; [restoreDefaults] brings them back. Declared before `init`, which fills it. */
+    val hiddenBuiltIns: LinkedHashSet<String> = linkedSetOf()
+    private const val HIDDEN_KEY = "_deletedDefaults"
+
     /** Setting names edited in the menu instead of the ClickGUI. */
     val POSITION_SETTINGS = listOf("X Offset", "Y Offset", "Z Offset", "X Rotation", "Y Rotation", "Z Rotation", "X Scale", "Y Scale", "Z Scale")
     val OPTION_SETTINGS = listOf("Swing Speed", "No Re-equip", "No Drink Rotation", "1.7 Sword Block", "Ignore Haste", "Apply to Off Hand")
@@ -138,9 +143,6 @@ object ItemAnimations : Module(
 
     // --- presets
 
-    /** Built-in presets the player deleted; [restoreDefaults] brings them back. */
-    val hiddenBuiltIns: LinkedHashSet<String> = linkedSetOf()
-
     /** The built-in presets still in the list. */
     val visibleBuiltIns: Map<String, Values> get() = builtIn.filterKeys { it !in hiddenBuiltIns }
 
@@ -164,17 +166,44 @@ object ItemAnimations : Module(
         writeSaved()
     }
 
-    private const val HIDDEN_KEY = "_deletedDefaults"
-
     private fun loadSaved() {
         if (!presetsFile.exists()) return
-        runCatching {
-            val json = JsonParser.parseString(presetsFile.readText()).asJsonObject
-            for ((name, value) in json.entrySet()) {
-                if (name == HIDDEN_KEY) value.asJsonArray.forEach { hiddenBuiltIns += it.asString.lowercase() }
-                else saved[name.lowercase()] = gson.fromJson(value, Values::class.java)
+        runCatching { readPresets(presetsFile.readText()) }
+            .onSuccess { (presets, hidden) ->
+                saved += presets
+                hiddenBuiltIns += hidden
             }
-        }.onFailure { SkyFart.logger.error("Failed to read ${presetsFile.name}", it) }
+            .onFailure {
+                SkyFart.logger.error("Failed to read ${presetsFile.name}; it is kept as ${presetsFile.name}.bak", it)
+                // The next saved preset writes the file anew.
+                try {
+                    presetsFile.copyTo(File(presetsFile.path + ".bak"), overwrite = true)
+                } catch (e: IOException) {
+                    SkyFart.logger.error("Failed to copy ${presetsFile.name}", e)
+                }
+            }
+    }
+
+    /**
+     * The presets and the deleted built-in ones in [text]. Empty text holds none, entries that are not a preset are
+     * skipped. Throws if [text] is not a JSON object at all.
+     */
+    internal fun readPresets(text: String): Pair<Map<String, Values>, Set<String>> {
+        val presets = linkedMapOf<String, Values>()
+        val hidden = linkedSetOf<String>()
+        // Blank text parses to JSON null.
+        val root = JsonParser.parseString(text).takeUnless { it.isJsonNull } ?: return presets to hidden
+        for ((name, value) in root.asJsonObject.entrySet()) {
+            if (name == HIDDEN_KEY) {
+                if (value.isJsonArray) value.asJsonArray.filter { it.isJsonPrimitive }.mapTo(hidden) { it.asString.lowercase() }
+                continue
+            }
+            if (!value.isJsonObject) continue
+            runCatching { gson.fromJson(value, Values::class.java) }
+                .onSuccess { preset -> if (preset != null) presets[name.lowercase()] = preset }
+                .onFailure { SkyFart.logger.warn("Skipped the broken animation preset \"$name\"", it) }
+        }
+        return presets to hidden
     }
 
     private fun writeSaved() {

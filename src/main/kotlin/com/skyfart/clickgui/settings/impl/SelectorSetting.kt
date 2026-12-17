@@ -5,6 +5,7 @@ import com.google.gson.Gson
 import com.google.gson.JsonElement
 import com.google.gson.JsonPrimitive
 import com.skyfart.clickgui.GuiTheme
+import com.skyfart.clickgui.LocalRowWidth
 import com.skyfart.clickgui.settings.RenderableSetting
 import com.skyfart.clickgui.settings.Saving
 import com.skyfart.clickgui.ui.AnimatedVisibility
@@ -37,6 +38,8 @@ class SelectorSetting<E : Enum<E>>(
 
     @Composable
     override fun Content() {
+        val rowWidth = LocalRowWidth.current
+        val listWidth = (rowWidth - LIST_INSET * 2).coerceAtMost(MAX_LIST_WIDTH)
         var expanded by remember { mutableStateOf(false) }
         OnDismiss { expanded = false }
 
@@ -47,22 +50,22 @@ class SelectorSetting<E : Enum<E>>(
                     Gap(1)
                     Column {
                         options.forEachIndexed { index, option ->
-                            Option(option, last = index == options.lastIndex) {
+                            Option(option, listWidth, last = index == options.lastIndex) {
                                 value = option
                                 expanded = false
                             }
                         }
                     }
-                        .width(LIST_WIDTH).offset({ LIST_INSET })
+                        .width(listWidth).offset({ rowWidth - LIST_INSET - listWidth })
                         .background()
                     Gap(LIST_INSET)
-                }.width(GuiTheme.ROW_WIDTH)
+                }.width(rowWidth)
             }
         }
     }
 
     @Composable
-    private fun Option(option: E, last: Boolean, onClick: () -> Unit) = Box().size(LIST_WIDTH, OPTION_HEIGHT)
+    private fun Option(option: E, width: Int, last: Boolean, onClick: () -> Unit) = Box().size(width, OPTION_HEIGHT)
         .clickable(onClick = onClick).drawBehind { graphics ->
             if (!last) graphics.fill(x + SEPARATOR_INSET, bottom, right - SEPARATOR_INSET, bottom + 1, Colors.MINECRAFT_DARK_GRAY.rgba)
             if (Pointer.isOver(x, y, width, height)) graphics.roundedOutline(x, y, right, bottom + 1, GuiTheme.accent.rgba, 1.5f, GuiTheme.RADIUS)
@@ -80,8 +83,8 @@ class SelectorSetting<E : Enum<E>>(
 
     private companion object {
         const val OPTION_HEIGHT = 16
+        const val MAX_LIST_WIDTH = 180
         const val LIST_INSET = 4
-        const val LIST_WIDTH = GuiTheme.ROW_WIDTH - LIST_INSET * 2
         const val SEPARATOR_INSET = 10
     }
 }

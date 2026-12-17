@@ -6,6 +6,7 @@ import com.google.gson.JsonElement
 import com.google.gson.JsonPrimitive
 import com.mojang.blaze3d.platform.InputConstants
 import com.skyfart.clickgui.GuiTheme
+import com.skyfart.clickgui.LocalRowWidth
 import com.skyfart.clickgui.settings.RenderableSetting
 import com.skyfart.clickgui.settings.Saving
 import com.skyfart.clickgui.ui.SettingRow
@@ -115,6 +116,7 @@ class NumberSetting<E>(
      */
     @Composable
     override fun Content() {
+        val innerWidth = LocalRowWidth.current - GuiTheme.PADDING * 2
         val host = LocalHost.current
         var editing by remember { mutableStateOf(false) }
         var draft by remember { mutableStateOf("") }
@@ -158,7 +160,7 @@ class NumberSetting<E>(
                     editing = true
                 }
             }
-            Slider(watch { percent }, { percent = it }).size(GuiTheme.INNER_WIDTH, 11).offset({ GuiTheme.PADDING })
+            Slider(watch { percent }, { percent = it }).size(innerWidth, 11).offset({ GuiTheme.PADDING })
         }
             .onKey { event ->
                 val steps = when (event.key) {

@@ -1,0 +1,43 @@
+package com.skyfart.features.impl.dungeon
+
+import com.skyfart.clickgui.ModuleMenuScreen
+import com.skyfart.features.Addon
+import com.skyfart.features.Category
+import com.skyfart.features.impl.dungeon.boss.*
+import com.skyfart.features.impl.dungeon.dungeonwaypoints.DungeonWaypoints
+import com.skyfart.features.impl.dungeon.map.DungeonMap
+import com.skyfart.features.impl.dungeon.puzzlesolvers.PuzzleSolvers
+
+/** The Dungeons menu (`/sf dungeon`). */
+object DungeonScreen : ModuleMenuScreen(
+    "Dungeons",
+    listOf(
+        Tab(
+            "Map & Score",
+            Section("Map & Score", DungeonMap, MapInfo),
+            Section("Run", DungeonSplits, Mimic, RagnarockAlerts),
+        ),
+        Tab(
+            "Rooms & Secrets",
+            Section("Puzzles", PuzzleSolvers, PuzzleHud),
+            Section("Secrets", SecretHitboxes, SecretClicked, DungeonWaypoints, RoomClear),
+            Section("Mobs & Doors", Highlight, DoorHighlight, BloodCamp, MageBeam, *Addon.modules(Category.DUNGEONS)),
+        ),
+        Tab(
+            "F4 / F6 Bosses",
+            Section("Floor 4", ThornFight, SpiritBear),
+            Section("Floors 5 & 6", LividSolver, TerracottaTimer),
+        ),
+        Tab(
+            "F7 / M7 Solvers",
+            Section("Terminals", TerminalSolver, TerminalEsp, TerminalsStatus, TerminalTimes, TerminalTitles, MelodyProgress),
+            Section("Devices", SimonSays, ArrowAlign, ArrowsDevice),
+            Section("Bosses", MaxorCrystals, WithersEsp, TickTimers),
+        ),
+        Tab(
+            "Dragons & Leap",
+            Section("Dragons", WitherDragons, KingRelics),
+            Section("Leap", LeapMenu),
+        ),
+    ),
+)

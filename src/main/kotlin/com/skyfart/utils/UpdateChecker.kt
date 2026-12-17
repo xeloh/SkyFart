@@ -18,21 +18,27 @@ import java.net.http.HttpResponse
 import java.time.Duration
 
 /**
- * Checks GitHub once per game session for a newer SkyFart release, and on the first Hypixel join prints one welcome
- * line: the version (or the update, with a link) and where to find the commands.
+ * Checks GitHub once per game session for a newer SkyFart release. On the first Hypixel join it prints three lines about
+ * the update (what, where to download it, what changed), or one welcome line if there is none.
  *
  * The repository comes from `github_repo` in `gradle.properties` (written into `fabric.mod.json`); when it is empty
  * nothing is fetched. The request is a plain public GET to the GitHub API with no player data.
  */
 object UpdateChecker {
 
-    private class Release(val tag: String, val url: String)
+    /** [notes] is the changelog as written on GitHub (Markdown). */
+    class Release(val tag: String, val url: String, val notes: String) {
+        val version get() = tag.removePrefix("v").removePrefix("V")
+    }
 
-    /** The newer release, once the check found one. */
-    @Volatile private var newer: Release? = null
+    /** The latest release, once GitHub answered. */
+    @Volatile var latest: Release? = null
+        internal set // by the self-test
 
-    /** Whether GitHub answered, so "up to date" is known rather than assumed. */
-    @Volatile private var checked = false
+    /** Why there is no [latest] release, for the changelog screen. */
+    @Volatile var problem: String? = null
+        private set
+    @Volatile private var checking = false
     private var welcomed = false
 
     val repo: String by lazy {
@@ -61,8 +67,15 @@ object UpdateChecker {
     /** Ticks left until the welcome line; 0 when none is pending. */
     private var welcomeTicks = 0
 
-    private fun check() {
-        if (repo.isEmpty() || !Regex("^[\\w.-]+/[\\w.-]+$").matches(repo)) return
+    /** Asks GitHub for the latest release, unless it is known or asked for already. */
+    fun check() {
+        if (latest != null || checking) return
+        if (repo.isEmpty() || !Regex("^[\\w.-]+/[\\w.-]+$").matches(repo)) {
+            problem = "This build does not know its GitHub page."
+            return
+        }
+        checking = true
+        problem = null
         SkyFart.scope.launch(Dispatchers.IO) {
             runCatching {
                 val client = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(10)).followRedirects(HttpClient.Redirect.NORMAL).build()
@@ -72,13 +85,24 @@ object UpdateChecker {
                     .header("User-Agent", "SkyFart-UpdateChecker")
                     .GET().build()
                 val response = client.send(request, HttpResponse.BodyHandlers.ofString())
-                if (response.statusCode() != 200) return@runCatching
+                if (response.statusCode() == 404) {
+                    problem = "No release has been published yet."
+                    return@runCatching
+                }
+                check(response.statusCode() == 200) { "GitHub answered with HTTP ${response.statusCode()}" }
                 val json = JsonParser.parseString(response.body()).asJsonObject
-                val tag = json.get("tag_name")?.asString ?: return@runCatching
-                val url = json.get("html_url")?.asString ?: "https://github.com/$repo/releases/latest"
-                if (isNewer(tag, SkyFart.version)) newer = Release(tag, url)
-                checked = true
-            }.onFailure { SkyFart.logger.info("Update check failed: ${it.message}") }
+                fun text(key: String) = json.get(key)?.takeUnless { it.isJsonNull }?.asString
+                latest = Release(
+                    text("tag_name") ?: error("GitHub named no release"),
+                    // Opened with a click, so nothing but this repository's own pages.
+                    text("html_url")?.takeIf { it.startsWith("https://github.com/$repo/") } ?: "https://github.com/$repo/releases/latest",
+                    text("body").orEmpty(),
+                )
+            }.onFailure {
+                SkyFart.logger.info("Update check failed: ${it.message}")
+                problem = "The changelog could not be loaded."
+            }
+            checking = false
         }
     }
 
@@ -96,15 +120,22 @@ object UpdateChecker {
         return false
     }
 
+    /** The notice about a newer release. The second line opens its page, the third the changelog in the game. */
+    internal fun notice(release: Release): List<Component> = listOf(
+        Component.literal("§7SkyFart found a new update: §f${release.version}§7."),
+        Component.literal("").append(link("§f§lCLICK HERE", release.url)).append("§7 to open the download page."),
+        Component.literal("").append(Component.literal("§f§lCLICK HERE").withStyle { style ->
+            // Fabric runs client commands from chat clicks itself, so nothing is sent to the server.
+            style.withClickEvent(ClickEvent.RunCommand("/sf changelog"))
+                .withHoverEvent(HoverEvent.ShowText(Component.literal("Show the changes of ${release.version}")))
+        }).append("§7 to view changes in-game."),
+    )
+
     private fun welcome() {
-        val update = newer
-        if (update != null) {
-            modMessage(Component.literal("§a§lNEW VERSION §f§l${update.tag}§a is out! ")
-                .append(link("§a§n[Download ${update.tag}]", update.url))
-                .append(Component.literal(" §8(you have ${SkyFart.version})")))
-        }
+        val release = latest
+        if (release != null && isNewer(release.tag, SkyFart.version)) return notice(release).forEach { modMessage(it) }
         val line = Component.literal("§7Welcome to §fSkyFart ${SkyFart.version}§7. ")
-        if (checked && repo.isNotEmpty()) {
+        if (release != null) {
             line.append(Component.literal("§8(up to date) §7"))
         }
         line.append(Component.literal("§f/sf help").withStyle { style ->

@@ -3,10 +3,12 @@ package com.skyfart.mixin;
 import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
-import com.llamalad7.mixinextras.sugar.Local;
 import com.skyfart.features.impl.inventory.InventoryScale;
 import com.skyfart.features.impl.inventory.ScrollableTooltips;
+import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.screens.inventory.tooltip.ClientTooltipComponent;
+import net.minecraft.client.gui.screens.inventory.tooltip.ClientTooltipPositioner;
 import net.minecraft.client.model.Model;
 import net.minecraft.client.model.object.banner.BannerFlagModel;
 import net.minecraft.client.model.object.book.BookModel;
@@ -22,29 +24,32 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
-import org.spongepowered.asm.mixin.injection.Inject;
-import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+
+import java.util.List;
 
 @Mixin(GuiGraphicsExtractor.class)
 public abstract class GuiGraphicsExtractorMixin {
 
     @Shadow @Final private Matrix3x2fStack pose;
 
-    @Unique private boolean skyfart$tooltipPushed;
-
-    // --- Scrollable Tooltips. `tooltip` has an extra parameter on 26.3, so these use only its name and two leading ints.
+    // --- Scrollable Tooltips. `tooltip` has an extra parameter on 26.3.
 
     /** Move and zoom the tooltip around its anchor. */
-    @Inject(method = "tooltip", at = @At("HEAD"))
-    private void skyfart$pushTooltip(CallbackInfo ci, @Local(ordinal = 0, argsOnly = true) int anchorX, @Local(ordinal = 1, argsOnly = true) int anchorY) {
-        this.skyfart$tooltipPushed = ScrollableTooltips.push(this.pose, anchorX, anchorY);
-    }
-
-    @Inject(method = "tooltip", at = @At("RETURN"))
-    private void skyfart$popTooltip(CallbackInfo ci) {
-        if (this.skyfart$tooltipPushed) {
-            this.skyfart$tooltipPushed = false;
-            this.pose.popMatrix();
+    @WrapMethod(method = "tooltip")
+    //? if >=26.3 {
+    private void skyfart$scrollTooltip(Font font, List<ClientTooltipComponent> lines, int x, int y, ClientTooltipPositioner positioner, Identifier style, boolean spaceAfterFirst, Operation<Void> original) {
+    //?} else {
+    /*private void skyfart$scrollTooltip(Font font, List<ClientTooltipComponent> lines, int x, int y, ClientTooltipPositioner positioner, Identifier style, Operation<Void> original) {
+    *///?}
+        boolean pushed = ScrollableTooltips.push(this.pose, x, y);
+        try {
+            //? if >=26.3 {
+            original.call(font, lines, x, y, positioner, style, spaceAfterFirst);
+            //?} else {
+            /*original.call(font, lines, x, y, positioner, style);
+            *///?}
+        } finally {
+            if (pushed) this.pose.popMatrix();
         }
     }
 

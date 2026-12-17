@@ -13,18 +13,20 @@ import com.skyfart.utils.render.getStringWidth
 import com.skyfart.utils.render.roundedRect
 import com.skyfart.utils.render.text
 import com.skyfart.utils.skyblock.PriceService
+import com.skyfart.utils.skyblock.SackContents
 import com.skyfart.utils.skyblock.SkyBlockItem
 import net.minecraft.ChatFormatting
 import net.minecraft.client.gui.GuiGraphicsExtractor
 import net.minecraft.client.gui.screens.inventory.ContainerScreen
 import net.minecraft.world.entity.player.Inventory
 import net.minecraft.world.item.ItemStack
+import java.util.Locale
 import kotlin.math.max
 import kotlin.math.min
 
 /**
- * Totals the Bazaar / lowest BIN value of the items in an open chest, Ender Chest page or backpack and shows it in
- * a panel beside the menu. Prices come from [PriceService], fetched in the background.
+ * Totals the Bazaar / lowest BIN value of the items in an open chest, Ender Chest page, backpack or sack and
+ * shows it in a panel beside the menu. Prices come from [PriceService], fetched in the background.
  *
  * Price lookup order (Bazaar, then lowest BIN) follows LayBalt-QOL's ItemValues (credited in
  * THIRD_PARTY_NOTICES.md); the panel is SkyFart's own.
@@ -32,13 +34,15 @@ import kotlin.math.min
 object ContainerValue : Module(
     name = "Container Value",
     category = Category.INVENTORY,
-    description = "Shows the total Bazaar and lowest BIN value of the items in an open chest, Ender Chest or backpack.",
+    description = "Shows the total Bazaar and lowest BIN value of the items in an open chest, Ender Chest, backpack or sack.",
 ) {
     private val bazaarPrice by SelectorSetting("Bazaar Price", PriceService.BazaarMode.INSTANT_SELL, desc = "Values Bazaar items at the instant-sell or the instant-buy price.")
     private val topItems: Int by NumberSetting("Top Items", 5, 0..10, 1, desc = "How many of the most valuable items are listed under the total.")
     private val stackSimilar by BooleanSetting("Group Items", true, desc = "Lists items with the same name together.")
 
-    class Entry(val name: String, var count: Int, var value: Double)
+    private val sacks by BooleanSetting("Sacks", true, desc = "Also values what is stored in a sack while its menu is open.")
+
+    class Entry(val name: String, var count: Long, var value: Double)
 
     class Result(val total: Double, val entries: List<Entry>, val priced: Int)
 
@@ -68,21 +72,32 @@ object ContainerValue : Module(
             priced++
             val name = ChatFormatting.stripFormatting(stack.hoverName.string) ?: item.id
             val key = if (stackSimilar) name else "$name#$priced"
-            val entry = entries.getOrPut(key) { Entry(name, 0, 0.0) }
+            val entry = entries.getOrPut(key) { Entry(name, 0L, 0.0) }
             entry.count += stack.count
             entry.value += value
         }
         return Result(total, entries.values.sortedByDescending { it.value }, priced)
     }
 
+    /** Total value of what the sack with these items in its menu holds. */
+    fun valueOfSack(stacks: Iterable<ItemStack>): Result {
+        val entries = stacks.flatMap(SackContents::of).mapNotNull { stored ->
+            PriceService.price(stored.key, bazaarPrice)?.let { Entry(stored.name, stored.count, it * stored.count) }
+        }
+        return Result(entries.sumOf { it.value }, entries.sortedByDescending { it.value }, entries.size)
+    }
+
     fun draw(screen: ContainerScreen, graphics: GuiGraphicsExtractor) {
-        if (!enabled || !isStorageMenu(screen)) return
+        if (!enabled) return
+        val sack = sacks && SackContents.isSack(screen)
+        if (!sack && !isStorageMenu(screen)) return
         PriceService.request()
         val now = System.currentTimeMillis()
         if (cachedFor !== screen || now - cachedAt > 250) {
             cachedFor = screen
             cachedAt = now
-            cached = valueOf(screen.menu.slots.filter { it.container !is Inventory }.map { it.item })
+            val items = screen.menu.slots.filter { it.container !is Inventory }.map { it.item }
+            cached = if (sack) valueOfSack(items) else valueOf(items)
         }
         val result = cached
         val loading = !PriceService.hasPrices
@@ -102,7 +117,7 @@ object ContainerValue : Module(
         val nameWidth = min(110, space - chrome - 8 - valueWidth).coerceAtLeast(24)
         val lines = values.mapIndexed { i, value ->
             val entry = result.entries[i]
-            trim(if (entry.count > 1) "${entry.count}x ${entry.name}" else entry.name, nameWidth) to value
+            trim(if (entry.count > 1) "${"%,d".format(Locale.ROOT, entry.count)}x ${entry.name}" else entry.name, nameWidth) to value
         }
         val title = "Container Value"
         val totalText = if (loading) "Loading prices..." else PriceService.formatCoins(result.total)

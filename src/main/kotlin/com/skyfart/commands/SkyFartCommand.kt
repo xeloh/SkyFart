@@ -5,10 +5,10 @@ import com.mojang.brigadier.arguments.StringArgumentType
 import com.mojang.brigadier.builder.LiteralArgumentBuilder
 import com.mojang.brigadier.builder.RequiredArgumentBuilder
 import com.skyfart.SkyFart
+import com.skyfart.clickgui.ChangelogScreen
 import com.skyfart.clickgui.HudManager
 import com.skyfart.features.impl.chat.ChatBloat
 import com.skyfart.features.impl.chat.ChatCommands
-import com.skyfart.features.impl.chat.ChatMacros
 import com.skyfart.features.impl.chat.CommandAliases
 import com.skyfart.features.impl.inventory.InventoryButtonsScreen
 import com.skyfart.features.impl.inventory.ProtectItem
@@ -18,7 +18,18 @@ import com.skyfart.features.impl.misc.Nicknames
 import com.skyfart.features.impl.customize.CustomItems
 import com.skyfart.features.impl.customize.CustomizeScreen
 import com.skyfart.features.impl.hud.CrosshairScreen
+import com.skyfart.dev.DevScreen
+import com.skyfart.dev.DevTools
+import com.skyfart.dev.MockMenus
+import com.skyfart.dev.Simulator
+import com.skyfart.dev.TestAlerts
+import com.skyfart.dev.TestItems
+import com.skyfart.dev.PacketMonitor
+import com.skyfart.features.impl.dungeon.DungeonScreen
+import com.skyfart.features.impl.kuudra.KuudraScreen
+import com.skyfart.features.impl.dungeon.boss.TerminalSimulator
 import com.skyfart.features.impl.render.ClickGUIModule
+import com.skyfart.features.impl.render.ClickGUIScreen
 import com.skyfart.features.impl.render.Nicknaming
 import com.skyfart.utils.PlayerNames
 import com.skyfart.utils.modMessage
@@ -39,15 +50,20 @@ import net.minecraft.network.chat.HoverEvent
  *
  * - `/sf` opens the ClickGUI, `/sf help` lists every command
  * - `/sf pv [player]` opens the Profile Viewer (also `/pv`)
+ * - `/sf gui` (or `/sf ui`) opens the settings of the menus themselves
  * - `/sf hud`, `/sf resethud`, `/sf resetgui`
+ * - `/sf terminals` (or `/sf simulator`) opens the Terminal Simulator
+ * - `/sf changelog` shows what changed in the latest release
  * - `/sf alias [list]`, `/sf alias [add] <name> <command>`, `/sf alias remove <name>` (a leading `/` on the name is fine)
- * - `/sf macro [list]`, `/sf macro set <slot> <text>`, `/sf macro clear <slot>`
  * - `/sf protectitem [list]`
  * - `/sf ping`, `/sf tps`, `/sf fps` (also `/ping`, `/tps`, `/fps`)
  * - `/sf bloat` opens the Chat Bloat menu
  * - `/sf animations` opens the Animations & Size menu
  * - `/sf sounds` opens the Sound Mixer, `/sf crosshair` the Custom Crosshair menu
  * - `/sf buttons` opens the Inventory Buttons editor
+ * - `/sf dungeon` (or `/sf dungeons`) opens the Dungeons menu, `/sf kuudra` (or `/sf kuudras`) the Kuudra menu
+ * - `/sf dev` opens the developer tools; `/sf dev location <place>`, `/sf dev menu <name>`, `/sf dev log`, `/sf dev mask`
+ * - `/sf pb`, `/sf pbdungeons [floor]`, `/sf pbkuudra [tier]` (also without `/sf`) list your best times
  * - `/sf customize [reset|clear all]` opens the item customizer, or resets the held item / every item
  * - `/sf nick [list]`, `/sf nick self <nickname>`, `/sf nick <username> <nickname>`, `/sf nick remove <username|self>`
  * - `/sf cmdwhitelist [list]`, `/sf cmdwhitelist add|remove <player>`
@@ -59,9 +75,13 @@ object SkyFartCommand {
         "help" to listOf("/sf help §8- this list"),
         "hud" to listOf("/sf hud §8- open the HUD editor"),
         "pv" to listOf("/sf pv [player] §8- SkyBlock profile of a player, or yours (also /pv)"),
+        "changelog" to listOf("/sf changelog §8- what changed in the latest SkyFart release"),
         "ping" to listOf("/sf ping §8- your ping (also /ping)"),
         "tps" to listOf("/sf tps §8- the server's TPS (also /tps)"),
         "fps" to listOf("/sf fps §8- your FPS (also /fps)"),
+        "pb" to listOf("/pb §8- your personal bests: where to find them"),
+        "pbdungeons" to listOf("/pbdungeons [floor] §8- best dungeon splits, terminals and boss times (f1-f7, m1-m7)"),
+        "pbkuudra" to listOf("/pbkuudra [tier] §8- best Kuudra splits, fastest supply and profit (t1-t5)"),
         "resethud" to listOf("/sf resethud §8- reset HUD positions"),
         "resetgui" to listOf("/sf resetgui §8- reset ClickGUI panel positions"),
         "alias" to listOf(
@@ -69,16 +89,15 @@ object SkyFartCommand {
             "/sf alias [add] <name> <command> §8- e.g. /sf alias /b /hub",
             "/sf alias remove <name>",
         ),
-        "macro" to listOf(
-            "/sf macro [list]",
-            "/sf macro set <1-${ChatMacros.MAX_SLOTS}> <text>",
-            "/sf macro clear <1-${ChatMacros.MAX_SLOTS}>",
-        ),
         "protectitem" to listOf("/sf protectitem §8- protect/unprotect the held item (also /protectitem)", "/sf protectitem list"),
+        "gui" to listOf("/sf gui §8- size, color and key of the ClickGUI, and the Profile Viewer's switch (also /sf ui)"),
+        "terminals" to listOf("/sf terminals §8- practice the F7 terminals (also /sf simulator)"),
         "bloat" to listOf("/sf bloat §8- open the Chat Bloat menu"),
         "animations" to listOf("/sf animations §8- open the Animations & Size menu (also /animations)"),
         "sounds" to listOf("/sf sounds §8- open the Sound Mixer"),
         "crosshair" to listOf("/sf crosshair §8- open the Custom Crosshair menu"),
+        "dungeon" to listOf("/sf dungeon §8- open the Dungeons menu (map, secrets, puzzles, bosses, terminals)"),
+        "kuudra" to listOf("/sf kuudra §8- open the Kuudra menu (splits, waypoints, supplies, alerts, profit)"),
         "buttons" to listOf("/sf buttons §8- edit the command buttons around your inventory"),
         "customize" to listOf(
             "/sf customize §8- change the look of the held item (type, head, dye)",
@@ -96,6 +115,16 @@ object SkyFartCommand {
             "/sf cmdwhitelist add <player>",
             "/sf cmdwhitelist remove <player>",
         ),
+        "dev" to listOf(
+            "/sf dev §8- open the developer tools",
+            "/sf dev location <f1-f7|m1-m7|t1-t5|garden|none> §8- pretend to be there (singleplayer only)",
+            "/sf dev menu <${MockMenus.Mock.entries.joinToString("|") { it.id }}> §8- open a test menu (singleplayer only)",
+            "/sf dev sim <${Simulator.Run.entries.joinToString("|") { it.id }}|next|stop> §8- pretend a whole run (singleplayer only)",
+            "/sf dev alert <${TestAlerts.Alert.entries.joinToString("|") { it.id }}> §8- set off one alert (singleplayer only)",
+            "/sf dev item <${TestItems.TestItem.entries.joinToString("|") { it.id }}> §8- get a test item (singleplayer only)",
+            "/sf dev log §8- print what SkyFart sends to the server (on/off)",
+            "/sf dev mask §8- dry run: stop what SkyFart would send and print it (on/off)",
+        ),
         "filter" to listOf(
             "/sf filter [add] \"text\" §8- hide messages containing the text (toggles if it exists)",
             "/sf filter remove \"text\"",
@@ -105,20 +134,32 @@ object SkyFartCommand {
     )
 
     /** A subcommand. All of them run without anything after them; [text] ones also accept free text. */
-    private class Node(val name: String, val text: Boolean = false, vararg val children: Node)
+    internal class Node(val name: String, val text: Boolean = false, vararg val children: Node)
 
     private val TREE = listOf(
-        Node("help"), Node("hud"), Node("resethud"), Node("resetgui"),
-        Node("ping"), Node("tps"), Node("fps"),
+        Node("help"), Node("changelog"), Node("hud"), Node("resethud"), Node("resetgui"),
+        Node("ping"), Node("tps"), Node("fps"), Node("pb"), Node("pbdungeons", true), Node("pbkuudra", true),
+        Node("gui"), Node("ui"), Node("terminals"), Node("simulator"),
         Node("bloat"), Node("animations"), Node("sounds"), Node("crosshair"), Node("buttons"),
+        Node("dungeon"), Node("dungeons"), Node("kuudra"), Node("kuudras"),
+        Node("dev", false, Node("location", true), Node("menu", true), Node("sim", true), Node("alert", true), Node("item", true), Node("log"), Node("mask")),
         Node("customize", false, Node("reset"), Node("clear", false, Node("all"))),
         Node("protectitem", false, Node("list")),
         Node("alias", true, Node("list"), Node("add", true), Node("remove", true)),
-        Node("macro", true, Node("list"), Node("set", true), Node("clear", true)),
         Node("nick", true, Node("list"), Node("self", true), Node("remove", true)),
         Node("cmdwhitelist", false, Node("list"), Node("add", true), Node("remove", true)),
         Node("filter", true, Node("list"), Node("clear"), Node("add", true), Node("remove", true)),
     )
+
+    /** A subcommand of an add-on. */
+    internal class Extra(val node: Node, val usage: List<String>, val run: (args: List<Token>, rest: (Int) -> String) -> Unit)
+
+    private val extras = linkedMapOf<String, Extra>()
+
+    internal fun add(extra: Extra) {
+        extras[extra.node.name] = extra
+        USAGE[extra.node.name] = extra.usage
+    }
 
     fun register(dispatcher: CommandDispatcher<FabricClientCommandSource>) {
         dispatcher.register(build("sf"))
@@ -131,7 +172,7 @@ object SkyFartCommand {
                 SkyFart.openClickGui()
                 1
             }
-            .apply { TREE.forEach { then(node(it, it.name)) } }
+            .apply { (TREE + extras.values.map { it.node }).forEach { then(node(it, it.name)) } }
             .then(profileViewer())
             .then(text("command", "")) // anything else: says what is wrong and lists the commands
 
@@ -164,7 +205,7 @@ object SkyFartCommand {
 
     // --- parsing
 
-    private class Token(val text: String, val quoted: Boolean, val start: Int)
+    internal class Token(val text: String, val quoted: Boolean, val start: Int)
 
     private class SyntaxError(message: String) : Exception(message)
 
@@ -207,7 +248,7 @@ object SkyFartCommand {
         return tokens
     }
 
-    private fun usage(command: String, problem: String? = null) {
+    internal fun usage(command: String, problem: String? = null) {
         if (problem != null) modMessage("§c$problem")
         val lines = USAGE[command] ?: return help()
         modMessage(if (lines.size == 1) "§7Usage: §f${lines[0]}" else "§7Usage:")
@@ -215,7 +256,7 @@ object SkyFartCommand {
     }
 
     /** Commands that open a menu, listed first in the help. */
-    private val MENUS = listOf("buttons", "bloat", "customize", "animations", "crosshair", "sounds", "hud")
+    private val MENUS = listOf("gui", "dungeon", "kuudra", "terminals", "buttons", "bloat", "customize", "animations", "crosshair", "sounds", "hud")
 
     private fun help() {
         modMessage("§fCommands §7(also /skyfart). §8Click one to type it.")
@@ -259,6 +300,63 @@ object SkyFartCommand {
                 modMessage("Cleared §f$count§7 customized item${if (count == 1) "" else "s"}.")
             }
             else -> usage("customize", "Unknown option \"${args[0].text}\".")
+        }
+    }
+
+    // --- dev
+
+    private fun dev(args: List<Token>) {
+        val value = args.getOrNull(1)?.text?.lowercase()
+        when (args.firstOrNull()?.text?.lowercase()) {
+            null -> DevScreen.open()
+            "location" -> {
+                val location = DevTools.Location.entries.firstOrNull { it.id == value }
+                if (location == null || args.size != 2) return usage("dev", "Give one place, such as f7, t5, garden or none.")
+                DevTools.picked = location
+                when {
+                    location == DevTools.Location.REAL -> modMessage("SkyFart uses your real location again.")
+                    DevTools.location == location -> modMessage("SkyFart now acts as if you were in §f${location.zone}§7.")
+                    else -> modMessage("§f${location.zone}§7 is set, but it only counts in singleplayer worlds.")
+                }
+            }
+            "menu" -> {
+                val mock = MockMenus.Mock.entries.firstOrNull { it.id == value }
+                if (mock == null || args.size != 2) return usage("dev", "Give one test menu.")
+                MockMenus.open(mock)
+            }
+            "sim" -> {
+                val run = Simulator.Run.entries.firstOrNull { it.id == value }
+                when {
+                    args.size != 2 -> usage("dev", "Give one run, next or stop.")
+                    value == "next" -> Simulator.next()
+                    value == "stop" -> Simulator.stop()
+                    run != null -> Simulator.start(run)
+                    else -> usage("dev", "No run is named \"$value\".")
+                }
+            }
+            "alert" -> {
+                val alert = TestAlerts.Alert.entries.firstOrNull { it.id == value }
+                if (alert == null || args.size != 2) return usage("dev", "Give one alert.")
+                TestAlerts.simulate(alert)
+            }
+            "item" -> {
+                val item = TestItems.TestItem.entries.firstOrNull { it.id == value }
+                if (item == null || args.size != 2) return usage("dev", "Give one test item.")
+                TestItems.give(item)
+            }
+            "log" -> {
+                if (args.size != 1) return usage("dev", "/sf dev log takes no arguments.")
+                PacketMonitor.log = !PacketMonitor.log
+                DevTools.save()
+                modMessage(if (PacketMonitor.log) "§fPrinting every packet SkyFart sends." else "Packet log off.")
+            }
+            "mask" -> {
+                if (args.size != 1) return usage("dev", "/sf dev mask takes no arguments.")
+                PacketMonitor.mask = !PacketMonitor.mask
+                DevTools.save()
+                modMessage(if (PacketMonitor.mask) "§fDry run on: what SkyFart would send is stopped and printed here." else "Dry run off: SkyFart's actions are sent again.")
+            }
+            else -> usage("dev", "Unknown option \"${args[0].text}\".")
         }
     }
 
@@ -359,6 +457,8 @@ object SkyFartCommand {
             "hud" -> if (args.isEmpty()) SkyFart.openScreen(HudManager) else usage(command, "/sf hud takes no arguments.")
             "pv" -> if (args.size <= 1) SkyBlockPv.open(args.firstOrNull()?.text) else usage(command, "Give one player name.")
             in StatCommands.NAMES -> if (args.isEmpty()) StatCommands.run(command) else usage(command, "/sf $command takes no arguments.")
+            in PersonalBestCommands.NAMES -> if (args.size <= (if (command == "pb") 0 else 1)) PersonalBestCommands.run(command, args.firstOrNull()?.text)
+            else usage(command, "Too many arguments.")
             "resethud" -> if (args.isEmpty()) {
                 HudManager.resetHUDS()
                 modMessage("Reset all HUD positions.")
@@ -368,7 +468,6 @@ object SkyFartCommand {
                 modMessage("Reset ClickGUI panel positions.")
             } else usage(command, "/sf resetgui takes no arguments.")
             "alias" -> alias(args, ::rest)
-            "macro" -> macro(args, ::rest)
             "protectitem" -> when {
                 args.isEmpty() -> ProtectItem.toggleHeld()
                 args.size == 1 && args[0].text.equals("list", true) -> {
@@ -380,12 +479,19 @@ object SkyFartCommand {
             "bloat" -> if (args.isEmpty()) ChatBloat.open() else usage(command, "/sf bloat takes no arguments.")
             "animations" -> if (args.isEmpty()) AnimationsScreen.open() else usage(command, "/sf animations takes no arguments; use /animations for presets.")
             "sounds" -> if (args.isEmpty()) SoundMixerScreen.open() else usage(command, "/sf sounds takes no arguments.")
+            "gui", "ui" -> if (args.isEmpty()) ClickGUIScreen.open() else usage("gui", "/sf gui takes no arguments.")
+            "terminals", "simulator" -> if (args.isEmpty()) TerminalSimulator.open() else usage("terminals", "/sf terminals takes no arguments.")
             "crosshair" -> if (args.isEmpty()) CrosshairScreen.open() else usage(command, "/sf crosshair takes no arguments.")
             "buttons" -> if (args.isEmpty()) InventoryButtonsScreen.open() else usage(command, "/sf buttons takes no arguments.")
+            "changelog" -> if (args.isEmpty()) ChangelogScreen.open() else usage("changelog", "/sf changelog takes no arguments.")
+            "dungeon", "dungeons" -> if (args.isEmpty()) DungeonScreen.open() else usage("dungeon", "/sf dungeon takes no arguments.")
+            "kuudra", "kuudras" -> if (args.isEmpty()) KuudraScreen.open() else usage("kuudra", "/sf kuudra takes no arguments.")
+            "dev" -> dev(args)
             "customize" -> customize(args)
             "nick" -> nick(args, ::rest)
             "cmdwhitelist" -> cmdWhitelist(args)
             "filter" -> filter(args)
+            in extras -> extras.getValue(command).run(args, ::rest)
             else -> {
                 modMessage("§cUnknown command \"/sf ${tokens[0].text}\".")
                 help()
@@ -427,42 +533,6 @@ object SkyFartCommand {
         }
         modMessage("Aliases:")
         for ((aliasName, command) in CommandAliases.aliases) modMessage(" §f/$aliasName §8→ §7/$command")
-    }
-
-    // --- macro
-
-    private fun macro(args: List<Token>, rest: (Int) -> String) {
-        val sub = args.firstOrNull()?.text?.lowercase()
-        fun slot(index: Int): Int? = args.getOrNull(index)?.text?.toIntOrNull()?.takeIf { it in 1..ChatMacros.MAX_SLOTS }
-        when {
-            args.isEmpty() || (sub == "list" && args.size == 1) -> listMacros()
-            sub == "set" -> {
-                val slot = slot(1) ?: return usage("macro", "The slot must be a number from 1 to ${ChatMacros.MAX_SLOTS}.")
-                if (args.size < 3) return usage("macro", "Give the text the macro sends.")
-                ChatMacros.setSlot(slot, rest(2))
-                modMessage("Macro $slot set. Bind its key in the ClickGUI (Chat → Chat Macros).")
-            }
-            sub == "clear" -> {
-                val slot = slot(1) ?: return usage("macro", "The slot must be a number from 1 to ${ChatMacros.MAX_SLOTS}.")
-                if (args.size != 2) return usage("macro", "/sf macro clear takes only a slot.")
-                ChatMacros.setSlot(slot, "")
-                modMessage("Macro $slot cleared.")
-            }
-            else -> usage("macro", "Unknown option \"${args[0].text}\".")
-        }
-    }
-
-    private fun listMacros() {
-        val used = ChatMacros.slots.withIndex().filter { it.value.text.value.isNotBlank() }
-        if (used.isEmpty()) {
-            modMessage("§7No macros. Set one with /sf macro set <slot> <text>.")
-            return
-        }
-        val state = if (ChatMacros.enabled) "" else " §8(Chat Macros is disabled)"
-        modMessage("Macros:$state")
-        for ((index, slot) in used) {
-            modMessage(" §f${index + 1}§8 [§7${slot.key.boundKey.displayName.string}§8] §7${slot.text.value}")
-        }
     }
 
     // --- filter

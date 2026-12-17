@@ -17,7 +17,7 @@ fun ModuleView(module: Module, search: () -> String) {
     var expanded by remember { mutableStateOf(false) }
 
     // Merged modules are also found by what is inside them: "copy" finds Chat Tweaks, "fps" Performance HUD.
-    AnimatedVisibility({ matches(module, search()) }, durationMillis = 150) {
+    AnimatedVisibility({ matchesSearch(module, search()) }, durationMillis = 150) {
         ModuleHeader(module) { if (settings.isNotEmpty()) expanded = !expanded }
         AnimatedVisibility(expanded, durationMillis = 250) {
             for (setting in settings) AnimatedVisibility(watch { setting.isVisible }) { setting.Content() }
@@ -25,7 +25,7 @@ fun ModuleView(module: Module, search: () -> String) {
     }
 }
 
-private fun matches(module: Module, search: String): Boolean =
+internal fun matchesSearch(module: Module, search: String): Boolean =
     module.name.contains(search, true) || module.settings.values.any { it is RenderableSetting<*> && it.name.contains(search, true) }
 
 @Composable

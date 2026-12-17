@@ -1,5 +1,6 @@
 package com.skyfart.features.impl.misc
 
+import com.skyfart.dev.PacketMonitor
 import com.skyfart.features.Category
 import com.skyfart.features.Module
 
@@ -14,5 +15,5 @@ object AutoSprint : Module(
 ) {
     /** True if the sprint key should count as held this tick. */
     @JvmStatic
-    fun holdSprint(vanilla: Boolean, forward: Boolean): Boolean = vanilla || (enabled && forward)
+    fun holdSprint(vanilla: Boolean, forward: Boolean): Boolean = vanilla || (enabled && forward && !PacketMonitor.maskKey(name, "Sprint"))
 }

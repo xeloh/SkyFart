@@ -12,7 +12,7 @@ import me.owdding.skyblockpv.screens.BasePvScreen
 import net.minecraft.client.gui.screens.Screen
 
 /**
- * The ClickGUI's entry for the built-in profile viewer (`me.owdding.skyblockpv`), which keeps its own settings screen
+ * The switch of the built-in profile viewer (`me.owdding.skyblockpv`), in `/sf gui`. The viewer keeps its own settings screen
  * and config files. The commands (`/sf pv`, `/pv`, `/sfpv`, `/sbpv`) work whether this is on or off; the switch is for
  * what the viewer adds elsewhere: chat links, Party Finder messages, and its buttons in menus.
  */
@@ -23,6 +23,8 @@ object ProfileViewer : Module(
     key = null,
     toggled = true,
 ) {
+    override val inClickGui: Boolean get() = false // in the menu of /sf gui
+
     init {
         +ActionSetting("Open Settings", "Opens the Profile Viewer's own settings: pages, currency, chat links and more.", ::openSettings)
         +ActionSetting("View My Profile", "Opens your own profile. Only on SkyBlock.") { SkyBlockPv.open(null) }

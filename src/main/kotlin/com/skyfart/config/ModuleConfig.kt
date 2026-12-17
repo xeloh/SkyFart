@@ -17,6 +17,7 @@ import java.io.File
 import java.nio.file.AtomicMoveNotSupportedException
 import java.nio.file.Files
 import java.nio.file.StandardCopyOption
+import java.util.concurrent.atomic.AtomicReference
 
 /**
  * # ModuleConfig
@@ -31,6 +32,17 @@ class ModuleConfig(file: File) {
     val modules: LinkedHashMap<String, Module> = linkedMapOf()
 
     private val file: File = file
+
+    /**
+     * What the file has for modules and settings this edition does not have, so that another edition finds it again
+     * ([com.skyfart.features.Addon]).
+     */
+    private val unknownModules = LinkedHashMap<String, JsonObject>()
+    private val unknownSettings = HashMap<String, JsonObject>()
+
+    private val writing = Any()
+    /** What is still to be written. */
+    private val pending = AtomicReference<String?>()
 
     fun load() {
         val jsonArray = try {
@@ -47,6 +59,7 @@ class ModuleConfig(file: File) {
         val entries = jsonArray.mapNotNull { runCatching { it.asJsonObject }.getOrNull() }
         val byName = entries.associateBy { it.get("name")?.asString?.lowercase() }
         val migrated = hashSetOf<String>()
+        keepUnknown(entries)
         for (module in this.modules.values) {
             val legacy = module.legacyNames.mapNotNull { byName[it.lowercase()] }
             if (legacy.isEmpty()) continue
@@ -75,7 +88,7 @@ class ModuleConfig(file: File) {
                     is HUDSetting -> switch.value.enabled = wasOn
                 }
             }
-            if (on != module.enabled) module.toggle()
+            if (on != module.switchedOn) module.toggle()
             migrated += module.name.lowercase()
         }
 
@@ -94,10 +107,26 @@ class ModuleConfig(file: File) {
                         }
                     }
                 }
-                if (moduleObj.get("enabled").asBoolean != module.enabled) module.toggle()
+                if (moduleObj.get("enabled").asBoolean != module.switchedOn) module.toggle()
             } catch (e: Exception) {
                 logger.error("Error loading module from config $file", e)
             }
+        }
+    }
+
+    private fun keepUnknown(entries: List<JsonObject>) {
+        val merged = modules.values.flatMapTo(hashSetOf()) { module -> module.legacyNames.map { it.lowercase() } }
+        for (entry in entries) {
+            val name = entry.get("name")?.asString?.lowercase() ?: continue
+            val module = modules[name]
+            if (module == null) {
+                if (name !in merged) unknownModules[name] = entry
+                continue
+            }
+            val settings = entry.get("settings") as? JsonObject ?: continue
+            val unknown = JsonObject()
+            for ((key, value) in settings.entrySet()) if (module.setting(key) == null) unknown.add(key, value)
+            if (unknown.size() > 0) unknownSettings[name] = unknown
         }
     }
 
@@ -110,24 +139,29 @@ class ModuleConfig(file: File) {
                 for ((_, module) in modules) {
                     add(JsonObject().apply {
                         add("name", JsonPrimitive(module.name))
-                        add("enabled", JsonPrimitive(module.enabled))
+                        add("enabled", JsonPrimitive(module.switchedOn))
                         add("settings", JsonObject().apply {
                             for ((name, setting) in module.settings) {
                                 if (setting is Saving) add(name, setting.write(gson))
                             }
+                            unknownSettings[module.name.lowercase()]?.entrySet()?.forEach { (name, value) -> add(name, value) }
                         })
                     })
                 }
+                unknownModules.values.forEach(::add)
             })
         } catch (e: Exception) {
             return logger.error("Error saving module config $file", e)
         }
 
-        scope.launch(ioDispatcher) {
+        pending.set(json)
+        // One write at a time, and always the newest: two at once would fight over the temporary file.
+        scope.launch(ioDispatcher) { synchronized(writing) {
+            val text = pending.getAndSet(null) ?: return@synchronized
             try {
                 file.parentFile?.mkdirs()
                 val temp = File(file.parentFile, "${file.name}.tmp")
-                temp.writeText(json)
+                temp.writeText(text)
                 try {
                     Files.move(temp.toPath(), file.toPath(), StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE)
                 } catch (_: AtomicMoveNotSupportedException) {
@@ -136,7 +170,7 @@ class ModuleConfig(file: File) {
             } catch (e: Exception) {
                 logger.error("Error saving module config $file", e)
             }
-        }
+        } }
     }
 
     /** The setting saved as [key], also under its name from before it was renamed. */

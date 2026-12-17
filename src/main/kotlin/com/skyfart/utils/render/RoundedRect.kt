@@ -21,6 +21,7 @@ data class Corners(
         val NONE = Corners(0f)
 
         fun top(radius: Float) = Corners(radius, radius, 0f, 0f)
+        fun left(radius: Float) = Corners(radius, 0f, 0f, radius)
         fun bottom(radius: Float) = Corners(0f, 0f, radius, radius)
     }
 }

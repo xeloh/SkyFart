@@ -1,5 +1,6 @@
 package com.skyfart.ui.compose
 
+import com.skyfart.utils.render.keepPose
 import androidx.compose.runtime.*
 import androidx.compose.runtime.snapshots.Snapshot
 import kotlinx.coroutines.*
@@ -64,11 +65,11 @@ class UiHost(content: @Composable () -> Unit) {
         root.height = this.height
         root.place(0, 0)
 
-        graphics.pose().pushMatrix()
-        graphics.pose().scale(scale, scale)
-        root.render(graphics, true)
-        Overlay.flush(graphics)
-        graphics.pose().popMatrix()
+        graphics.keepPose {
+            graphics.pose().scale(scale, scale)
+            root.render(graphics, true)
+            Overlay.flush(graphics)
+        }
 
         Motion.settling = false
         settling = false

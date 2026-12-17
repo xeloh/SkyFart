@@ -83,6 +83,18 @@ object PriceService {
         return data.lowestBin[if (data.legacyKeys) item.legacyBinKey else item.lowestBinKey]
     }
 
+    /**
+     * The value of an item by its lowest-BIN key (`HYPERION`, `ENCHANTED_BOOK-SHARPNESS-6`, `ESSENCE_CRIMSON`),
+     * or null if no source knows it. Books are looked up in the Bazaar under its own key.
+     */
+    fun price(key: String, mode: BazaarMode = BazaarMode.INSTANT_SELL): Double? {
+        val data = snapshot
+        val bazaarKey = if (key.startsWith("ENCHANTED_BOOK-")) "ENCHANTMENT_" + key.removePrefix("ENCHANTED_BOOK-").replace('-', '_') else key
+        (if (mode == BazaarMode.INSTANT_SELL) data.bazaarSell else data.bazaarBuy)[bazaarKey]?.let { return it }
+        data.lowestBin[key]?.let { return it }
+        return if (data.legacyKeys) data.lowestBin[key.removePrefix("ENCHANTED_BOOK-").replace('-', ';')] else null
+    }
+
     /** Replaces all prices and stops fetching, for the self-test. */
     internal fun setPrices(bazaar: Map<String, Double>, lowestBin: Map<String, Double>) {
         fixed = true

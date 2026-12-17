@@ -1,5 +1,6 @@
 package com.skyfart.clickgui
 
+import androidx.compose.runtime.staticCompositionLocalOf
 import com.skyfart.features.impl.render.ClickGUIModule
 import com.skyfart.utils.Color
 import com.skyfart.utils.Color.Companion.brighter
@@ -15,6 +16,7 @@ import net.minecraft.util.ARGB
  */
 object GuiTheme {
 
+    /** Width of a ClickGUI row, and of a setting unless [LocalRowWidth] says otherwise. */
     const val ROW_WIDTH = 160
     const val ROW_HEIGHT = 21
     const val RADIUS = 5f
@@ -52,6 +54,9 @@ object GuiTheme {
 
     val shadow: Color = Color(0, 0, 0, 0.4f)
 }
+
+/** Width of the settings inside: [GuiTheme.ROW_WIDTH] in the ClickGUI, wider in the cards of [ModuleMenuScreen]. */
+val LocalRowWidth = staticCompositionLocalOf { GuiTheme.ROW_WIDTH }
 
 fun blend(from: Int, to: Int, progress: Float): Int = ARGB.srgbLerp(progress, from, to)
 fun Color.hoverTint(hover: Float, factor: Float = 1.3f): Int =

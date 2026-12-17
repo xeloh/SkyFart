@@ -7,6 +7,7 @@ import com.skyfart.clickgui.settings.Setting
 import com.skyfart.clickgui.settings.impl.HUDSetting
 import com.skyfart.clickgui.settings.impl.HudElement
 import com.skyfart.config.ModuleConfig
+import com.skyfart.events.core.EventBus
 import com.skyfart.features.impl.render.ClickGUIModule
 import com.skyfart.utils.Color
 import com.skyfart.utils.Colors
@@ -19,7 +20,8 @@ import kotlin.reflect.full.hasAnnotation
 /**
  * Class that represents a module, and handles all of its settings.
  *
- * Ported from Odin (BSD-3-Clause, Copyright (c) 2025, odtheking); Odin's event bus is not used.
+ * Ported from Odin (BSD-3-Clause, Copyright (c) 2025, odtheking). Event handlers made with `on<...> {}` run while
+ * the module is enabled.
  */
 abstract class Module(
     val name: String,
@@ -36,15 +38,18 @@ abstract class Module(
      */
     val settings: LinkedHashMap<String, Setting<*>> = linkedMapOf()
 
-    /** Flag for if the module is enabled/disabled. */
-    var enabled: Boolean = toggled
+    /** What the module's own switch says. This is what is saved. */
+    var switchedOn: Boolean = toggled
         private set
+
+    /** Whether the module runs: switched on, and its menu's Master Switch is not off. */
+    val enabled: Boolean get() = switchedOn && !category.paused
 
     @Transient
     var config: ModuleConfig? = null
 
-    /** False for modules edited in a menu of their own (`/sf sounds`, `/sf crosshair`, ...): no block in the ClickGUI. */
-    open val inClickGui: Boolean get() = true
+    /** False for modules edited in a menu of their own (`/sf sounds`, `/sf dungeon`, ...): no block in the ClickGUI. */
+    open val inClickGui: Boolean get() = category.panel
 
     /** Names of older modules merged into this one; their saved settings are carried over once (`ModuleConfig`). */
     open val legacyNames: List<String> get() = emptyList()
@@ -78,12 +83,26 @@ abstract class Module(
     open fun onKeybind() {
         toggle()
         config?.save()
-        if (ClickGUIModule.enableNotification) modMessage("$name ${if (enabled) "§fenabled" else "§7disabled"}§r.")
+        if (ClickGUIModule.enableNotification) modMessage("$name ${if (switchedOn) "§fenabled" else "§7disabled"}§r.${if (switchedOn && !enabled) " §7The Master Switch of its menu is off, though." else ""}")
     }
 
-    /** Toggles the module and invokes [onEnable]/[onDisable]. */
+    /** Starts [AlwaysActive] modules, which get events even while disabled. Called when the module is registered. */
+    internal fun subscribeIfAlwaysActive() {
+        if (alwaysActive) EventBus.subscribe(this)
+    }
+
+    /** Flips the module's own switch. Nothing else happens while the Master Switch is off. */
     fun toggle() {
-        enabled = !enabled
+        val before = enabled
+        switchedOn = !switchedOn
+        if (enabled != before) enabledChanged()
+    }
+
+    /** (Un)subscribes the module's event handlers and invokes [onEnable]/[onDisable], after [enabled] changed. */
+    internal fun enabledChanged() {
+        if (!alwaysActive) {
+            if (enabled) EventBus.subscribe(this) else EventBus.unsubscribe(this)
+        }
         if (enabled) onEnable()
         else onDisable()
     }

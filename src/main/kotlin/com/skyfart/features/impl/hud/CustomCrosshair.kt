@@ -1,5 +1,6 @@
 package com.skyfart.features.impl.hud
 
+import com.skyfart.utils.render.keepPose
 import com.skyfart.SkyFart
 import com.skyfart.clickgui.settings.RenderableSetting.Companion.withDependency
 import com.skyfart.clickgui.settings.impl.BooleanSetting
@@ -60,11 +61,11 @@ object CustomCrosshair : Module(
         fun snap(gui: Float): Float = (gui * pixels).roundToInt() / pixels
         val x = snap(pose.m00() * centerX + pose.m20())
         val y = snap(pose.m11() * centerY + pose.m21())
-        pose.pushMatrix()
-        pose.identity()
-        pose.translate(x, y)
-        drawAt(graphics, 0, 0)
-        pose.popMatrix()
+        graphics.keepPose {
+            pose.identity()
+            pose.translate(x, y)
+            drawAt(graphics, 0, 0)
+        }
     }
 
     /** Setting names, in the order the `/sf crosshair` menu shows them. */

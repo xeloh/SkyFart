@@ -4,12 +4,26 @@ import com.skyfart.clickgui.ClickGUI
 import com.skyfart.clickgui.ui.Panel
 import com.skyfart.commands.AnimationsCommand
 import com.skyfart.commands.ProtectItemCommand
+import com.skyfart.commands.PersonalBestCommands
 import com.skyfart.commands.StatCommands
 import com.skyfart.commands.SkyFartCommand
+import com.skyfart.dev.DevTools
 import com.skyfart.dev.SelfTest
 import com.skyfart.features.Category
 import com.skyfart.features.ModuleManager
 import com.skyfart.features.impl.inventory.ContainerHooks
+import com.skyfart.events.EventDispatcher
+import com.skyfart.events.core.EventBus
+import com.skyfart.features.impl.dungeon.map.DungeonScan
+import com.skyfart.ui.CustomGUIImpl
+import com.skyfart.utils.handlers.TickTasks
+import com.skyfart.utils.skyblock.KuudraUtils
+import com.skyfart.utils.skyblock.LocationUtils
+import com.skyfart.utils.skyblock.ActionBarListener
+import com.skyfart.utils.skyblock.PersonalBestTracker
+import com.skyfart.utils.skyblock.SplitsManager
+import com.skyfart.utils.skyblock.dungeon.DungeonListener
+import com.skyfart.utils.skyblock.dungeon.terminals.TerminalUtils
 import com.skyfart.utils.ServerStats
 import com.skyfart.utils.UpdateChecker
 import com.skyfart.utils.skyblock.PartyTracker
@@ -60,7 +74,7 @@ object SkyFart : ClientModInitializer {
 
     val clickGUI: ClickGUI by lazy {
         ClickGUIModule.dropOldLayout()
-        ClickGUI(Category.categories.values.mapNotNull { category ->
+        ClickGUI(Category.panels.mapNotNull { category ->
             val modules = ModuleManager.modules.values.filter { it.category == category && it.inClickGui }.ifEmpty { return@mapNotNull null }
             val data = ClickGUIModule.panelSetting.getOrPut(category.name) { ClickGUIModule.PanelData(category.x, category.y) }
             Panel(category, modules, data)
@@ -86,7 +100,12 @@ object SkyFart : ClientModInitializer {
     override fun onInitializeClient() {
         CustomRenderPipelines.init()
         WorldRenderer.init()
+        listOf(
+            EventDispatcher, TickTasks, LocationUtils, KuudraUtils, DungeonListener, DungeonScan,
+            ActionBarListener, SplitsManager, PersonalBestTracker, TerminalUtils, CustomGUIImpl,
+        ).forEach(EventBus::subscribe)
         ModuleManager.init()
+        DevTools.init()
         ContainerHooks.init()
         ServerStats.init()
         SlayerTracker.init()
@@ -99,6 +118,7 @@ object SkyFart : ClientModInitializer {
             SkyFartCommand.register(dispatcher)
             AnimationsCommand.register(dispatcher)
             StatCommands.register(dispatcher)
+            PersonalBestCommands.register(dispatcher)
         }
         ProtectItemCommand.init()
 

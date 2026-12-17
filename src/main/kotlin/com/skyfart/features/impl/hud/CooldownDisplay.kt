@@ -2,11 +2,12 @@ package com.skyfart.features.impl.hud
 
 import com.skyfart.clickgui.settings.impl.BooleanSetting
 import com.skyfart.clickgui.settings.impl.ColorSetting
+import com.skyfart.events.MessageEvent
+import com.skyfart.events.core.on
 import com.skyfart.features.Category
 import com.skyfart.features.Module
 import com.skyfart.utils.Color
 import com.skyfart.utils.skyblock.SkyBlockItem
-import net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents
 import net.fabricmc.fabric.api.event.player.UseBlockCallback
 import net.fabricmc.fabric.api.event.player.UseItemCallback
@@ -52,7 +53,8 @@ object CooldownDisplay : Module(
             if (level.isClientSide) onUse(player.getItemInHand(hand))
             InteractionResult.PASS
         }
-        ClientReceiveMessageEvents.GAME.register { message, overlay -> if (!overlay) onChat(message.string) }
+        // Not Fabric's GAME event: that one leaves out what Chat Bloat hides, which can be exactly this message.
+        on<MessageEvent.Chat> { onChat(message) }
         ClientPlayConnectionEvents.JOIN.register { _, _, _ -> timers.clear() }
     }
 

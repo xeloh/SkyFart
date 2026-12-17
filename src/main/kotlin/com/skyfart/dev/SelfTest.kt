@@ -4,6 +4,8 @@ import com.mojang.blaze3d.platform.InputConstants
 import com.skyfart.SkyFart
 import com.skyfart.SkyFart.mc
 import com.skyfart.clickgui.HudManager
+import com.skyfart.clickgui.settings.impl.BooleanSetting
+import com.skyfart.clickgui.settings.impl.HUDSetting
 import com.skyfart.clickgui.settings.impl.NumberSetting
 import com.skyfart.features.Module
 import com.skyfart.features.ModuleManager
@@ -16,7 +18,7 @@ import com.skyfart.features.impl.hud.PerformanceHud
 import com.skyfart.features.impl.inventory.ContainerHooks
 import com.skyfart.features.impl.inventory.SlotBinding
 import com.skyfart.features.impl.misc.AutoSprint
-import com.skyfart.features.impl.overlay.HideHunger
+import com.skyfart.features.impl.render.HideHunger
 import com.skyfart.features.impl.render.CameraUtils
 import com.skyfart.features.impl.render.Fullbright
 import com.skyfart.features.impl.render.HideWorldEffects
@@ -33,7 +35,7 @@ import com.skyfart.features.impl.inventory.ReplaceRomanNumerals
 import com.skyfart.features.impl.inventory.ScrollableTooltips
 import com.skyfart.features.impl.inventory.StorageCache
 import com.skyfart.features.impl.inventory.StorageOverlay
-import com.skyfart.features.impl.inventory.Tweaker
+import com.skyfart.features.impl.misc.Tweaker
 import com.skyfart.features.impl.inventory.WardrobeKeybinds
 import com.skyfart.mixin.AbstractContainerScreenAccessor
 import com.skyfart.mixin.ChatComponentAccessor
@@ -90,9 +92,13 @@ import kotlin.math.ceil
  *    Menus here are client-only chest screens with SkyBlock titles.
  * 4. Batch 2 live-test fixes: Roman numerals in component trees as Hypixel sends them, the Protect Item tooltip
  *    line and Slot Locking (drop and offhand keys, menu clicks, the Lock Key).
- * 5. Batch 3: kick timer from a chat message, custom FOV past 110, custom crosshair, hidden hunger, fullbright at
+ * 5. Batch 3: kick timer from a chat message, custom crosshair, hidden hunger, fullbright at
  *    night, ability cooldown bar (use, refill, chat sync), TPS and ping, hidden explosion particles and lightning,
  *    nausea, fire and water overlays removed, Auto Sprint, with a screenshot of the HUD, then quits.
+ *
+ * With `SKYFART_SELFTEST=packets` only the mixin audit and [PacketSelfTest] run, with `terminals` only its terminals,
+ * with `menus` only its menus, with `features` the [FeatureSelfTest],
+ * with `simulator` the simulator of `/sf dev`, the Master Switch and the update notice ([SimulatorSelfTest]).
  *
  * Every line is logged with the `[SkyFart SelfTest]` prefix; checks log `PASS` or `FAIL`.
  */
@@ -107,8 +113,11 @@ object SelfTest {
     private var tick = 0
     private var failures = 0
 
+    private val mode = System.getenv("SKYFART_SELFTEST")
+    private val packetsOnly = mode in setOf("packets", "terminals", "menus", "simulator", "features")
+
     val enabled: Boolean
-        get() = FabricLoader.getInstance().isDevelopmentEnvironment && System.getenv("SKYFART_SELFTEST") == "1"
+        get() = FabricLoader.getInstance().isDevelopmentEnvironment && (packetsOnly || mode == "1")
 
     fun init() {
         if (!enabled) return
@@ -136,7 +145,12 @@ object SelfTest {
                 log("world loaded")
                 next(Phase.WORLD)
             }
-            Phase.WORLD -> worldStep()
+            Phase.WORLD -> if (!packetsOnly) worldStep() else if (when (mode) {
+                    "simulator" -> SimulatorSelfTest.step()
+                    "features" -> FeatureSelfTest.step()
+                    else -> PacketSelfTest.step()
+                }
+            ) finish()
             Phase.DONE -> Unit
         }
     }
@@ -147,6 +161,10 @@ object SelfTest {
                 log("title screen reached, auditing mixins")
                 MixinEnvironment.getCurrentEnvironment().audit()
                 log("mixin audit complete")
+                if (packetsOnly) {
+                    CreateWorldScreen.openFresh(mc) {}
+                    return next(Phase.WAIT_CREATE)
+                }
                 for (name in listOf("fps display", "coordinates")) enable(ModuleManager.modules[name])
                 mc.setScreenAndShow(SkyFart.clickGUI)
             }
@@ -352,11 +370,10 @@ object SelfTest {
 
             // --- Batch 3
             270 -> {
-                listOf(PerformanceHud, KickTimer, CooldownDisplay, CustomCrosshair, HideHunger, CameraUtils, CleanView, Fullbright, AutoSprint).forEach(::enable)
+                listOf(PerformanceHud, KickTimer, CooldownDisplay, CustomCrosshair, CameraUtils, CleanView, Fullbright, AutoSprint).forEach(::enable)
+                (CleanView.settings["Hide Hunger"] as BooleanSetting).value = true
+                PerformanceHud.settings.values.forEach { if (it is HUDSetting) it.value.enabled = true }
                 SkyBlockLocation.forced = true
-                (CameraUtils.settings["Custom FOV"] as com.skyfart.clickgui.settings.impl.BooleanSetting).value = true
-                setNumber(CameraUtils, "FOV", 150)
-                mc.options.fovEffectScale().set(0.0)
                 serverCommand("tellraw @a \"§cYou were kicked while joining that server!\"")
                 serverSet(1, wand)
                 serverCommand("time set midnight")
@@ -365,7 +382,6 @@ object SelfTest {
                 check("kick timer started (${KickTimer.format(KickTimer.endsAt - System.currentTimeMillis())})",
                     KickTimer.endsAt - System.currentTimeMillis() in 55_000L..60_000L)
                 check("kick timer format", KickTimer.format(60_000) == "1:00" && KickTimer.format(500) == "0:01" && KickTimer.format(0) == "0:00")
-                check("custom FOV beyond vanilla (${CameraUtils.lastFov})", CameraUtils.lastFov == 150f)
                 check("custom crosshair drawn", CustomCrosshair.drawnFrames > 0)
                 check("hunger bar hidden", HideHunger.hiddenFrames > 0)
                 check("fullbright applied", Fullbright.appliedFrames > 0)
@@ -425,16 +441,13 @@ object SelfTest {
                 mc.options.keyUp.setDown(false)
                 SkyBlockLocation.forced = false
                 serverCommand("time set noon")
-                listOf(PerformanceHud, KickTimer, CooldownDisplay, CustomCrosshair, HideHunger, CameraUtils, CleanView, Fullbright, SlotBinding)
+                listOf(PerformanceHud, KickTimer, CooldownDisplay, CustomCrosshair, CameraUtils, CleanView, Fullbright, SlotBinding)
                     .forEach { if (it.enabled) it.toggle() }
                 ModuleManager.saveAll()
             }
             400 -> {
                 mc.gui.setScreen(null)
-                log(if (failures == 0) "all checks passed" else "$failures check(s) FAILED")
-                log("done, stopping client")
-                next(Phase.DONE)
-                mc.stop()
+                finish()
             }
         }
     }
@@ -536,13 +549,20 @@ object SelfTest {
         check("roman tree: Hypixel item tooltip ($tooltip)", "Sharpness 6, Ultimate Wise 5" in tooltip && "Growth 6, Protection 6" in tooltip)
     }
 
-    private fun serverCommand(command: String) {
+    private fun finish() {
+        log(if (failures == 0) "all checks passed" else "$failures check(s) FAILED")
+        log("done, stopping client")
+        next(Phase.DONE)
+        mc.stop()
+    }
+
+    internal fun serverCommand(command: String) {
         val server = mc.singleplayerServer ?: return
         server.execute { server.commands.performPrefixedCommand(server.createCommandSourceStack().withSuppressedOutput(), command) }
     }
 
     /** A client-only chest screen with 3 or 6 [rows] and the given items, not tied to any server menu. */
-    private fun fakeChest(title: String, rows: Int, items: Map<Int, ItemStack>): ContainerScreen {
+    internal fun fakeChest(title: String, rows: Int, items: Map<Int, ItemStack>): ContainerScreen {
         val player = mc.player!!
         val container = SimpleContainer(rows * 9)
         for ((slot, stack) in items) container.setItem(slot, stack.copy())
@@ -552,7 +572,7 @@ object SelfTest {
 
     private fun pressDrop() = KeyMapping.click(InputConstants.getKey(mc.options.keyDrop.saveString()))
 
-    private fun serverSet(slot: Int, stack: ItemStack) {
+    internal fun serverSet(slot: Int, stack: ItemStack) {
         val server = mc.singleplayerServer ?: return
         val uuid = mc.player!!.uuid
         server.execute { server.playerList.getPlayer(uuid)?.inventory?.setItem(slot, stack.copy()) }
@@ -575,7 +595,7 @@ object SelfTest {
         (module.settings[name] as NumberSetting<T>).value = value
     }
 
-    private fun check(name: String, passed: Boolean) {
+    internal fun check(name: String, passed: Boolean) {
         if (!passed) failures++
         log("${if (passed) "PASS" else "FAIL"}: $name")
     }
@@ -589,10 +609,10 @@ object SelfTest {
         screen.mouseReleased(event)
     }
 
-    private fun screenshot(label: String) {
+    internal fun screenshot(label: String) {
         Screenshot.grab(mc, false)
         log("screenshot taken: $label")
     }
 
-    private fun log(message: String) = SkyFart.logger.info("$PREFIX $message")
+    internal fun log(message: String) = SkyFart.logger.info("$PREFIX $message")
 }

@@ -5,6 +5,7 @@ import com.google.gson.Gson
 import com.google.gson.JsonElement
 import com.google.gson.JsonPrimitive
 import com.skyfart.clickgui.GuiTheme
+import com.skyfart.clickgui.LocalRowWidth
 import com.skyfart.clickgui.settings.RenderableSetting
 import com.skyfart.clickgui.settings.Saving
 import com.skyfart.clickgui.ui.SettingRow
@@ -32,9 +33,11 @@ class StringSetting(
 
     @Composable
     override fun Content() {
+        val rowWidth = LocalRowWidth.current
+        val innerWidth = rowWidth - GuiTheme.PADDING * 2
         Column {
             SettingRow(height = LABEL_HEIGHT)
-            TextBox(watch { value }, { value = it }, placeholder, length).size(GuiTheme.INNER_WIDTH, BOX_HEIGHT).offset({ GuiTheme.PADDING })
+            TextBox(watch { value }, { value = it }, placeholder, length).size(innerWidth, BOX_HEIGHT).offset({ GuiTheme.PADDING })
         }
     }
 

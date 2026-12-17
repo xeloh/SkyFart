@@ -12,15 +12,18 @@ import net.minecraft.core.particles.ParticleTypes
 
 /**
  * A clearer view, in one module with sections: particles and world effects ([HideWorldEffects]), item textures
- * ([SkyBlockTextures]), glint and skulls ([NoGlintSkulls], [SkullPlacement]) and projectiles ([CleanProjectiles]). Each part keeps its own switches; this module turns them
+ * ([SkyBlockTextures]), glint and skulls ([NoGlintSkulls], [SkullPlacement]), projectiles ([CleanProjectiles]) and the
+ * hunger bar ([HideHunger]). Each part keeps its own switches; this module turns them
  * all on or off, except for [SkyBlockTextures], which has only its own switch. Hooks: `ParticleEngineMixin`, `ClientLevelMixin` (and the parts' hooks). Written for SkyFart.
  */
 object CleanView : Module(
     name = "Clean View",
     category = Category.RENDER,
-    description = "Hides particles, world effects, SkyBlock item textures, glint, skulls and stray projectiles; each in its own section.",
+    description = "Hides particles, world effects, SkyBlock item textures, glint, skulls, stray projectiles and the hunger bar; each in its own section.",
 ) {
-    override val legacyNames: List<String> get() = listOf("Hide World Effects", "Disable Glint & Skulls", "Clean Projectiles")
+    override val legacyNames: List<String> get() = listOf("Hide World Effects", "Disable Glint & Skulls", "Clean Projectiles", "Hide Hunger")
+    override val legacySwitches: Map<String, String> get() = mapOf("Hide Hunger" to "Hide Hunger")
+    override val legacySettings: Map<String, String> get() = mapOf("SkyBlock Only" to "Hunger: SkyBlock Only")
 
     init {
         registerSetting(SectionSetting("Particles & Effects"))
@@ -39,6 +42,8 @@ object CleanView : Module(
         SkullPlacement.settings.forEach(::registerSetting)
         registerSetting(SectionSetting("Projectiles"))
         CleanProjectiles.settings.forEach(::registerSetting)
+        registerSetting(SectionSetting("HUD"))
+        HideHunger.settings.forEach(::registerSetting)
     }
 
     @JvmStatic

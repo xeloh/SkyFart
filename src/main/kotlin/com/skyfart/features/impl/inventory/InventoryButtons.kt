@@ -370,7 +370,7 @@ object InventoryButtons : Module(
             if (!isOver(x, y, event.x(), event.y())) return@forEachShown
             pressed = event.button()
             // With an item on the cursor the click does nothing: opening another menu could lose track of it.
-            if (event.button() == InputConstants.MOUSE_BUTTON_LEFT && screen.menu.carried.isEmpty) run(slot)
+            if (event.button() == InputConstants.MOUSE_BUTTON_LEFT && screen.menu.carried.isEmpty) run(slot.config.command)
             return true
         }
         return false
@@ -382,9 +382,9 @@ object InventoryButtons : Module(
         return true
     }
 
-    private fun run(slot: Slot) {
+    internal fun run(command: String) {
         mc.soundManager.play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK, 1f))
-        mc.player?.connection?.sendCommand(slot.config.command)
+        mc.player?.connection?.sendCommand(command)
     }
 
     fun isOver(x: Int, y: Int, mouseX: Double, mouseY: Double): Boolean =

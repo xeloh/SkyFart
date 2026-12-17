@@ -5,6 +5,7 @@ import androidx.compose.runtime.*
 import com.google.gson.Gson
 import com.google.gson.JsonElement
 import com.skyfart.clickgui.GuiTheme
+import com.skyfart.clickgui.LocalRowWidth
 import com.skyfart.clickgui.settings.RenderableSetting
 import com.skyfart.clickgui.settings.Saving
 import com.skyfart.clickgui.ui.AnimatedVisibility
@@ -47,6 +48,9 @@ class ColorSetting(
 
     @Composable
     override fun Content() {
+        val rowWidth = LocalRowWidth.current
+        val pickerWidth = (rowWidth - GuiTheme.PADDING * 2).coerceAtMost(MAX_PICKER_WIDTH)
+        val pickerX = rowWidth - GuiTheme.PADDING - pickerWidth
         var expanded by remember { mutableStateOf(startExpanded) }
         val color = watch { value }
 
@@ -61,14 +65,14 @@ class ColorSetting(
                 Column {
                     Gap(GAP)
                     Row(spacing = GAP) {
-                        SaturationBrightness(color).size(PICKER_WIDTH - (BAR_WIDTH + GAP) * (if (allowAlpha) 2 else 1), PICKER_HEIGHT)
+                        SaturationBrightness(color).size(pickerWidth - (BAR_WIDTH + GAP) * (if (allowAlpha) 2 else 1), PICKER_HEIGHT)
                         val hue = animateFloatAsState(color.hue, MARKER_DURATION)
                         Canvas { graphics ->
                             graphics.roundedTexture(x, y, right, bottom, HUE_GRADIENT, corners = BAR_CORNERS)
                             graphics.drawMarker(this, hue.value)
                         }.size(BAR_WIDTH, PICKER_HEIGHT).draggable { _, y -> value = Color(y, value.saturation, value.brightness, value.alphaFloat) }
                         if (allowAlpha) AlphaBar(color)
-                    }.offset({ GuiTheme.PADDING })
+                    }.offset({ pickerX })
                     Gap(GAP)
                     Box {
                         TextBox(
@@ -84,10 +88,10 @@ class ColorSetting(
                                     ClickGUIModule.favoriteColors[slot]?.let { value = it }
                                 }
                             }
-                        }.offset({ PICKER_WIDTH - FAVORITES_WIDTH })
-                    }.offset({ GuiTheme.PADDING })
+                        }.offset({ pickerWidth - FAVORITES_WIDTH })
+                    }.offset({ pickerX })
                     Gap(2)
-                }.width(GuiTheme.ROW_WIDTH)
+                }.width(rowWidth)
             }
         }
     }
@@ -125,7 +129,7 @@ class ColorSetting(
 
         const val MARKER_DURATION = 100
         const val GAP = 3
-        const val PICKER_WIDTH = GuiTheme.INNER_WIDTH
+        const val MAX_PICKER_WIDTH = 220
         const val PICKER_HEIGHT = 112
         const val BAR_WIDTH = 10
         const val MARKER_RADIUS = 4f

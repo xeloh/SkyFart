@@ -20,15 +20,16 @@ inline fun GuiGraphicsExtractor.scissored(x0: Int, y0: Int, x1: Int, y1: Int, bl
     }
 }
 
-fun GuiGraphicsExtractor.pushPixelSnap(x: Int, y: Int, width: Int, height: Int): Boolean {
+/** Moves and scales the pose so that this rectangle lies on whole screen pixels. Call it inside [keepPose]. */
+fun GuiGraphicsExtractor.snapToPixels(x: Int, y: Int, width: Int, height: Int) {
     val pose = pose()
-    if (pose.m01() != 0f || pose.m10() != 0f || pose.m00() <= 0f || pose.m11() <= 0f) return false
+    if (pose.m01() != 0f || pose.m10() != 0f || pose.m00() <= 0f || pose.m11() <= 0f) return
     val pixels = mc.window.guiScale.toFloat()
     val devL = (pose.m00() * x + pose.m20()) * pixels
     val devT = (pose.m11() * y + pose.m21()) * pixels
     val devW = pose.m00() * width * pixels
     val devH = pose.m11() * height * pixels
-    if (devW < 1e-3f || devH < 1e-3f) return false
+    if (devW < 1e-3f || devH < 1e-3f) return
 
     val left = round(devL)
     val top = round(devT)
@@ -39,13 +40,11 @@ fun GuiGraphicsExtractor.pushPixelSnap(x: Int, y: Int, width: Int, height: Int):
     val scaleY = (bottom - top) / devH
     val shiftX = (left - devL) / (pixels * pose.m00())
     val shiftY = (top - devT) / (pixels * pose.m11())
-    if (abs(shiftX) < 1e-4f && abs(shiftY) < 1e-4f && abs(scaleX - 1f) < 1e-4f && abs(scaleY - 1f) < 1e-4f) return false
+    if (abs(shiftX) < 1e-4f && abs(shiftY) < 1e-4f && abs(scaleX - 1f) < 1e-4f && abs(scaleY - 1f) < 1e-4f) return
 
-    pose.pushMatrix()
     pose.translate(x + shiftX, y + shiftY)
     pose.scale(scaleX, scaleY)
     pose.translate(-x.toFloat(), -y.toFloat())
-    return true
 }
 
 fun ScreenRectangle.transformOutward(pose: Matrix3x2fc): ScreenRectangle {

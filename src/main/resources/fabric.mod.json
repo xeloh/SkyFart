@@ -6,7 +6,7 @@
   "description": "An open-source Hypixel SkyBlock quality-of-life mod with a built-in profile viewer (/pv).\n\nProfile viewer: UI design and textures from NotEnoughUpdates by Moulberry and the NEU contributors (LGPL-3.0), built on the SkyBlockPV codebase by Owdding (Meowdding). Portions of this code are from the SkyBlockPv mod.",
   "authors": ["SkyFart contributors"],
   "contributors": [
-    "odtheking (Odin ClickGUI and HUD editor, BSD-3-Clause)",
+    "odtheking (Odin ClickGUI, HUD editor, Dungeons and Kuudra modules, BSD-3-Clause)",
     "Moulberry and the NotEnoughUpdates contributors (profile viewer design and textures, LGPL-3.0)",
     "Owdding / Meowdding (SkyBlockPV, the profile viewer's base codebase)"
   ],
@@ -20,6 +20,7 @@
         "value": "com.skyfart.SkyFart"
       }
     ],
+    "skyfart:addon": [],
     "catharsis:imc/item_id": ["me.owdding.skyblockpv.utils.CatharsisSupport::id"],
     "catharsis:imc/disabled": ["me.owdding.skyblockpv.utils.CatharsisSupport::disabled"]
   },

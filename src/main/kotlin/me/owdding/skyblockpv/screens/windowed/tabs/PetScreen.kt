@@ -1,5 +1,6 @@
 package me.owdding.skyblockpv.screens.windowed.tabs
 
+import com.skyfart.utils.render.keepPose
 import com.mojang.authlib.GameProfile
 import earth.terrarium.olympus.client.components.base.renderer.WidgetRenderer
 import earth.terrarium.olympus.client.components.buttons.Button
@@ -91,14 +92,14 @@ class PetScreen(gameProfile: GameProfile, profile: SkyBlockProfile? = null) : Ba
         val y = top + 67 + 15 * sin(((System.currentTimeMillis() - startTime) / 800.0) % (2 * PI)).toFloat()
         val half = McFont.width(display) / 2
 
-        graphics.pose().pushMatrix()
-        graphics.pose().translate(x.toFloat(), y)
-        graphics.fill(-half - 1 - 28, -1, half + 1 - 28, 8, 0x64000000)
-        graphics.text(McFont.self, display, -half - 28, 0, -1, true)
-        graphics.pose().translate(-55f, 0f)
-        graphics.pose().scale(3.5f, 3.5f)
-        graphics.item(stack, 0, 0)
-        graphics.pose().popMatrix()
+        graphics.keepPose {
+            graphics.pose().translate(x.toFloat(), y)
+            graphics.fill(-half - 1 - 28, -1, half + 1 - 28, 8, 0x64000000)
+            graphics.text(McFont.self, display, -half - 28, 0, -1, true)
+            graphics.pose().translate(-55f, 0f)
+            graphics.pose().scale(3.5f, 3.5f)
+            graphics.item(stack, 0, 0)
+        }
 
         val levels = pet.cumulativeLevels
         val levelCap = pet.data.levelCap

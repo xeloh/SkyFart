@@ -1,5 +1,6 @@
 package me.owdding.skyblockpv.screens.windowed.neu
 
+import com.skyfart.utils.render.keepPose
 import me.owdding.lib.extensions.ItemUtils.createSkull
 import me.owdding.skyblockpv.SkyBlockPv
 import net.minecraft.client.gui.GuiGraphicsExtractor
@@ -114,19 +115,19 @@ object NeuRender {
     fun centered(graphics: GuiGraphicsExtractor, text: Component, x: Int, y: Int, shadow: Boolean = true, color: Int = -1) {
         val x2 = x - width(text) / 2f
         val y2 = y - FONT_HEIGHT / 2f
-        graphics.pose().pushMatrix()
-        graphics.pose().translate(x2, y2)
-        graphics.text(McFont.self, text, 0, 0, color, shadow)
-        graphics.pose().popMatrix()
+        graphics.keepPose {
+            graphics.pose().translate(x2, y2)
+            graphics.text(McFont.self, text, 0, 0, color, shadow)
+        }
     }
 
     /** `Utils.drawStringScaled`: text at [scale] with its top-left at (x, y). */
     fun scaledText(graphics: GuiGraphicsExtractor, text: Component, x: Float, y: Float, scale: Float) {
-        graphics.pose().pushMatrix()
-        graphics.pose().translate(x, y)
-        graphics.pose().scale(scale, scale)
-        graphics.text(McFont.self, text, 0, 0, -1, true)
-        graphics.pose().popMatrix()
+        graphics.keepPose {
+            graphics.pose().translate(x, y)
+            graphics.pose().scale(scale, scale)
+            graphics.text(McFont.self, text, 0, 0, -1, true)
+        }
     }
 
     /** `Utils.drawStringCenteredScaled`. Like NEU it centres the unscaled size, so larger text leans right and down. */
@@ -147,11 +148,11 @@ object NeuRender {
         val newWidth = min(textWidth, maxWidth)
         val fontHeight = 8 * factor
 
-        graphics.pose().pushMatrix()
-        graphics.pose().translate(x - newWidth / 2, y - fontHeight / 2)
-        graphics.pose().scale(factor, factor)
-        graphics.text(McFont.self, text, 0, 0, color, shadow)
-        graphics.pose().popMatrix()
+        graphics.keepPose {
+            graphics.pose().translate(x - newWidth / 2, y - fontHeight / 2)
+            graphics.pose().scale(factor, factor)
+            graphics.text(McFont.self, text, 0, 0, color, shadow)
+        }
     }
 
     /** NEU's soft black halo: 12 copies of the uncoloured text at half-pixel offsets. */
@@ -160,11 +161,11 @@ object NeuRender {
             for (yOff in -2..2) {
                 if (abs(xOff) == abs(yOff)) continue
                 val alpha = 200 / max(abs(xOff), abs(yOff))
-                graphics.pose().pushMatrix()
-                graphics.pose().translate(x + xOff / 2f * scale, y + yOff / 2f * scale)
-                graphics.pose().scale(scale, scale)
-                graphics.text(McFont.self, plain, 0, 0, ARGB.color(alpha, 0, 0, 0), false)
-                graphics.pose().popMatrix()
+                graphics.keepPose {
+                    graphics.pose().translate(x + xOff / 2f * scale, y + yOff / 2f * scale)
+                    graphics.pose().scale(scale, scale)
+                    graphics.text(McFont.self, plain, 0, 0, ARGB.color(alpha, 0, 0, 0), false)
+                }
             }
         }
     }
@@ -177,11 +178,11 @@ object NeuRender {
         val drawX = x - newWidth / 2
         val drawY = y + 4 - 8 * factor / 2
         halo(graphics, text.string, drawX, drawY, factor)
-        graphics.pose().pushMatrix()
-        graphics.pose().translate(drawX, drawY)
-        graphics.pose().scale(factor, factor)
-        graphics.text(McFont.self, text, 0, 0, ALIGNED_TEXT, false)
-        graphics.pose().popMatrix()
+        graphics.keepPose {
+            graphics.pose().translate(drawX, drawY)
+            graphics.pose().scale(factor, factor)
+            graphics.text(McFont.self, text, 0, 0, ALIGNED_TEXT, false)
+        }
     }
 
     /** `Utils.renderAlignedString`: [first] left-aligned at [x], [second] right-aligned at `x + length`. */
@@ -266,11 +267,11 @@ object NeuRender {
         uMin: Int, uMax: Int, vMin: Int, vMax: Int,
         textureWidth: Int, textureHeight: Int,
     ) {
-        graphics.pose().pushMatrix()
-        graphics.pose().translate((x + width).toFloat(), (y + height).toFloat())
-        graphics.pose().scale(-1f, -1f)
-        texture(graphics, texture, 0, 0, width, height, uMin, uMax, vMin, vMax, textureWidth, textureHeight)
-        graphics.pose().popMatrix()
+        graphics.keepPose {
+            graphics.pose().translate((x + width).toFloat(), (y + height).toFloat())
+            graphics.pose().scale(-1f, -1f)
+            texture(graphics, texture, 0, 0, width, height, uMin, uMax, vMin, vMax, textureWidth, textureHeight)
+        }
     }
 
     /** [texture] multiplied by [color] (NEU's `GlStateManager.color` before a draw). */
@@ -299,11 +300,11 @@ object NeuRender {
 
     /** An item drawn at [scale] with its top-left at (x, y). */
     fun scaledItem(graphics: GuiGraphicsExtractor, stack: ItemStack, x: Float, y: Float, scale: Float) {
-        graphics.pose().pushMatrix()
-        graphics.pose().translate(x, y)
-        graphics.pose().scale(scale, scale)
-        graphics.item(stack, 0, 0)
-        graphics.pose().popMatrix()
+        graphics.keepPose {
+            graphics.pose().translate(x, y)
+            graphics.pose().scale(scale, scale)
+            graphics.item(stack, 0, 0)
+        }
     }
 
     /** A 12x16 page arrow, as NEU draws them for its paged inventories and collections. */

@@ -2,7 +2,7 @@ package com.skyfart.mixin;
 
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
-import com.skyfart.features.impl.render.DrillFix;
+import com.skyfart.features.impl.misc.MiningFixes;
 import com.skyfart.features.impl.render.SkullPlacement;
 import net.minecraft.client.multiplayer.MultiPlayerGameMode;
 import net.minecraft.client.player.LocalPlayer;
@@ -24,7 +24,7 @@ public abstract class MultiPlayerGameModeMixin {
 
     @WrapOperation(method = "sameDestroyTarget", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/item/ItemStack;isSameItemSameComponents(Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/item/ItemStack;)Z"))
     private boolean skyfart$sameTool(ItemStack held, ItemStack started, Operation<Boolean> original) {
-        return original.call(held, started) || DrillFix.keepsProgress(started, held);
+        return original.call(held, started) || MiningFixes.keepsProgress(started, held);
     }
 
     @Inject(method = "useItemOn", at = @At("HEAD"), cancellable = true)

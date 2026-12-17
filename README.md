@@ -8,29 +8,18 @@ An open-source Hypixel SkyBlock quality-of-life mod for Fabric, with the classic
   MPL-2.0, as marked at their top, and the Profile Viewer's code and assets keep the licences of SkyBlockPV
   ([LICENSE_SkyBlockPv.md](LICENSE_SkyBlockPv.md)) and NotEnoughUpdates (LGPL-3.0). Portions of this code are from the SkyBlockPv mod. See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)
 
-## Editions
-
-Every release has two editions for each Minecraft version. Install only one of them.
-
-| Jar | What it is |
-| --- | --- |
-| `SkyFart-<version>+<minecraft>.jar` | Everything, with the Profile Viewer (`/pv`) and the libraries it needs built in |
-| `SkyFart-NoPV-<version>+<minecraft>.jar` | The same quality-of-life mod without the Profile Viewer; much smaller. Built from the [`no-pv`](https://github.com/xeloh/SkyFart/tree/no-pv) branch |
-
-Both use the same mod id and settings, so you can switch by replacing the jar.
-
 ## Usage
 
 | Action | How |
 | --- | --- |
-| Open the ClickGUI | `/sf`, `/skyfart`, or the **Right Shift** keybind (change it under *Misc → Click GUI → Keybind*); only on Hypixel SkyBlock |
+| Open the ClickGUI | `/sf`, `/skyfart`, or the **Right Shift** keybind (change it in `/sf gui`); only on Hypixel SkyBlock |
+| Settings of the menu itself | `/sf gui` or `/sf ui`: accent color, size, keybind, chat notifications, HUD editor and the Profile Viewer's switch |
 | Open your SkyBlock profile, or another player's | `/sf pv [player]` or `/pv [player]` (also `/sfpv pv`, `/sbpv pv`); only on SkyBlock |
-| Profile Viewer settings | `/pv config` or `/sfpv`, or *Inventory → Profile Viewer → Open Settings* |
-| Open the HUD editor | `/sf hud`, or *Misc → Click GUI → Open HUD Editor* |
+| Profile Viewer settings | `/pv config` or `/sfpv`, or `/sf gui` → *Open Settings* |
+| Open the HUD editor | `/sf hud`, or `/sf gui` → *Open HUD Editor* |
 | Reset HUD positions | `/sf resethud` |
 | Reset panel positions | `/sf resetgui` |
 | List / add / remove command aliases | `/sf alias list`, `/sf alias <name> <command>` (or `/sf alias add ...`; a leading `/` on the name is fine: `/sf alias /b /hub`), `/sf alias remove <name>` |
-| List / set / clear chat macros | `/sf macro list`, `/sf macro set <slot> <text>`, `/sf macro clear <slot>` |
 | Protect / unprotect the held item | `/sf protectitem` or `/protectitem` (or the *Protect Key* over an item in a menu); `/sf protectitem list` |
 | Chat Bloat menu | `/sf bloat` (or *Chat → Chat Bloat → Open Bloat Menu*, or its *Menu Key*) |
 | Custom chat filters | `/sf filter "text"` (or `/sf filter add "text"`; toggles the filter if it exists, or the preset the text names or matches), `/sf filter remove "text"`, `/sf filter list`, `/sf filter clear` |
@@ -38,21 +27,32 @@ Both use the same mod id and settings, so you can switch by replacing the jar.
 | Animations & Size menu | `/sf animations` or `/animations` (or its *Menu Key*, set in the menu) |
 | Sound Mixer | `/sf sounds` (or its *Mixer Key*, set in the menu) |
 | Custom Crosshair menu | `/sf crosshair` |
+| Dungeons menu | `/sf dungeon` (or `/sf dungeons`) |
+| Kuudra menu | `/sf kuudra` (or `/sf kuudras`) |
+| Terminal Simulator | `/sf terminals` (or `/sf simulator`, or the Terminal Solver card in `/sf dungeon`) |
 | Inventory Buttons edit mode | `/sf buttons` (or *Inventory → Inventory Buttons → Edit Buttons*) |
 | Item customizer (held item) | `/sf customize`; `/sf customize reset` (held item), `/sf customize clear all` (every item) |
 | Nicknames | `/sf nick list`, `/sf nick self <nickname>`, `/sf nick <username> <nickname>`, `/sf nick remove <username\|self>` |
 | Chat trigger whitelist | `/sf cmdwhitelist list`, `/sf cmdwhitelist add <player>`, `/sf cmdwhitelist remove <player>` |
 | Your ping, the server's TPS, your FPS | `/ping`, `/tps`, `/fps`, or `/sf ping`, `/sf tps`, `/sf fps`; always available |
+| Your personal bests | `/pb` (where to find them), `/pbdungeons [floor]` (splits of F1 to F7 and M1 to M7, terminals, puzzles, crystal, relics, dragons), `/pbkuudra [tier]` (phases of T1 to T5, fastest supply, profit); also after `/sf`, always available |
 | Item animation presets | `/animations presets`, `/animations preset <name>`, `/animations save <name>`, `/animations delete <name>` |
 | Share item animations | `/animations export` (copies a string), `/animations import` (applies a copied string, DulkirMod strings too), `/animations reset` |
+| Changelog of the newest release | `/sf changelog` |
+| Developer tools | `/sf dev`; see [Developer tools](#developer-tools) |
 
 Every `/sf <subcommand>` runs on its own, without arguments. Missing arguments, missing quotes or an unknown
 subcommand print the valid format.
 
 ClickGUI panels: *Chat*, *Combat*, *Inventory*, *Render*, *HUD* and *Misc*. Modules with a menu of
-their own (Animations & Size, Custom Crosshair, Sound Mixer) are not in the panels: their menu has the module's
-on/off switch and every setting. Command aliases are edited with `/sf alias` only. Small related modules are grouped into one module with titled sections in
-its dropdown (*Chat Tweaks*, *Storage Overlay*, *Clean View*, *Clean Mobs*); each section keeps its own switches.
+their own (Click GUI and Profile Viewer in `/sf gui`, Animations & Size, Custom Crosshair, Sound Mixer) are not in the panels: their menu has the module's
+on/off switch and every setting. The Dungeons and Kuudra modules are in `/sf dungeon` and `/sf kuudra`: tabs on the
+left, and on the right one wide card per module, grouped under section titles. A click on a card shows its settings, its
+switch turns the module on and shows them too. The magnifying glass at the top searches all tabs. The *Master Switch* at the bottom left
+pauses everything in that menu: each module keeps its own switch (after a restart too), and turning it on again brings back
+exactly the modules that were on.
+Command aliases are edited with `/sf alias` only. Small related modules are grouped into one module with titled sections in
+its dropdown (*Chat Tweaks*, *Storage Overlay*, *Clean View*, *Clean Mobs*, *Mining Fixes*); each section keeps its own switches.
 Settings of merged and renamed modules carry over. The search bar also finds settings: `copy` finds *Chat Tweaks*.
 
 ClickGUI: left-click a module to toggle it, right-click to expand its settings, drag a panel header to
@@ -65,7 +65,7 @@ HUD editor: drag elements to move them (they snap to screen edges, centres and o
 
 Settings are saved to `config/skyfart/skyfart-config.json`. Other data in `config/skyfart/`:
 `aliases.json` (command aliases; it starts with `/dt` → `/warp dungeon_hub`), `protected_items.json`
-(Protect Item), `animation_presets.json` (saved Item Animations presets), `chat_bloat.json` (Chat Bloat presets and custom filters), `sound_mixer.json` (Sound Mixer volumes and mutes), `slot_binds.json` (Slot Binding binds and locked slots), `custom_items.json` (item customizer), `inventory_buttons.json` (Inventory Buttons), `nicknames.json` (nicknames), `chat_commands.json` (Chat Commands settings, trigger whitelist and, if you enter one, your Hypixel API key: do not share this file), `social_lists.json` (friends and guild members seen in chat, for the nickname filters) and `storage/<account uuid>.nbt` (Storage Overlay cache).
+(Protect Item), `animation_presets.json` (saved Item Animations presets), `chat_bloat.json` (Chat Bloat presets and custom filters), `sound_mixer.json` (Sound Mixer volumes and mutes), `slot_binds.json` (Slot Binding binds and locked slots), `custom_items.json` (item customizer), `inventory_buttons.json` (Inventory Buttons), `nicknames.json` (nicknames), `dungeon-waypoints/` (your dungeon waypoint packs), `dev_tools.json` (`/sf dev`), `chat_commands.json` (Chat Commands settings, trigger whitelist and, if you enter one, your Hypixel API key: do not share this file), `social_lists.json` (friends and guild members seen in chat, for the nickname filters) and `storage/<account uuid>.nbt` (Storage Overlay cache).
 The Profile Viewer keeps the files of the separate mod it was: `config/skyblockpv/` (settings) and `config/sfpv/` (cache and
 reminders), so nothing has to be set up again.
 
@@ -76,7 +76,8 @@ Updates: once per game session SkyFart asks GitHub for the latest release of the
 in `gradle.properties` ([xeloh/SkyFart](https://github.com/xeloh/SkyFart); a plain public request with no player
 data). On your first Hypixel join it prints one line with the version, a reminder that `/sf help` lists every
 command and menu, and a clickable link to the GitHub page for updates and bug reports. When there is a newer
-release, a highlighted line with its version and a clickable download link comes first. The message comes 10 seconds (200 ticks) after joining, after Hypixel's own join messages.
+release, three lines come instead: its version, a *CLICK HERE* that opens the download page and a *CLICK HERE* that
+shows its changes in the game (the same as `/sf changelog`). The message comes 10 seconds (200 ticks) after joining, after Hypixel's own join messages.
 
 ## Features
 
@@ -88,8 +89,6 @@ release, a highlighted line with its version and a clickable download link comes
     Only* (only stack onto the newest message) and *Time Window* (seconds).
   - *Copy Chat*: right-click a chat line (or Ctrl + left click, or either) to copy its text without colour codes,
     as the whole message or just the clicked line. Prints a short chat notice when copied (optional).
-- **Chat Macros**: up to 10 slots, each a keybind plus a chat message or `/command`. Edit them in the GUI or
-  with `/sf macro`.
 - **Command Aliases** (`/sf alias`, no ClickGUI block): short commands that expand to longer ones, keeping any extra
   arguments (`/dt` → `/warp dungeon_hub`). Always active; remove an alias to stop it.
 - **Chat Bloat**: hides chat spam. Presets in four groups, each on its own switch: *Item Ability Casts &
@@ -154,7 +153,6 @@ release, a highlighted line with its version and a clickable download link comes
 - **Inventory Scale**: scales inventories and containers (0.5x to 2x) without changing the HUD or menu scale.
 - **No Cursor Reset**: keeps the cursor in place when a menu opens straight after another, including
   Hypixel's `/storage` pages, which close the menu for a tick or two first (*Grace Window*, default 250 ms).
-- **Tweaker**: hides the recipe book button and/or the held item name above the hotbar.
 - **Storage Overlay**: inside `/storage` and its pages, shows every Ender Chest page and Backpack you have
   opened in one scrollable dark grid, plus your inventory. Clicking a slot of the open page or your
   inventory is a normal click on it; clicking another page opens that page. Pages are cached as you view
@@ -177,8 +175,8 @@ release, a highlighted line with its version and a clickable download link comes
 - **Replace Roman Numerals**: shows I-XX as 1-20 in tooltips (enchantments, potion levels), item names
   (tooltips and the held item name) and the potion effects beside the inventory, each switchable. Works on
   Hypixel's lore as sent, including numerals split across text pieces or broken up by `§` colour codes.
-- **Container Value**: a panel beside chests, Ender Chest pages and backpacks with the total Bazaar /
-  lowest BIN value of their items and the most valuable ones. Prices are fetched in the background every
+- **Container Value**: a panel beside chests, Ender Chest pages, backpacks and sacks with the total Bazaar /
+  lowest BIN value of their items and the most valuable ones. In a sack the stored amounts count, gemstones by quality; *Sacks* switches that off. Prices are fetched in the background every
   10 minutes from the public Hypixel Bazaar API and lowest-BIN data (`lb.tricked.dev`, with
   `moulberry.codes` as fallback); no player data is sent.
 - **Wardrobe Keybinds**: keys for Wardrobe slots 1-18, Equipment Loadout slots 1-12, page arrows and
@@ -192,7 +190,7 @@ release, a highlighted line with its version and a clickable download link comes
   - Elsewhere: click a player's name in chat to open their profile, a chat line to open whoever joins your Party Finder
     group, a button in Hypixel's own profile menu, and *Open Pv* instead of *Statistics* on the pause screen.
     Each has its switch in `/pv config`; turning the module off removes all of them. The commands always work.
-  - The ClickGUI block has *Open Settings* and *View My Profile*, and a key for each (*Settings Key*, *My Profile Key*; none set).
+  - `/sf gui` has its switch, *Open Settings* and *View My Profile*, and a key for each (*Settings Key*, *My Profile Key*; none set).
   - Items look as they do on SkyBlock: `/sf customize` looks and *No SkyBlock Textures* are left out here.
     *Replace Roman Numerals* also covers the tiers on the collections page.
   - With *Streamer Mode* on, names are masked, the SkyBlock level is the made-up one, emblems are left out, every
@@ -214,7 +212,11 @@ release, a highlighted line with its version and a clickable download link comes
 - **Cooldown Display**: when you right-click an item whose lore has a right-click ability and a
   `Cooldown: Ns` line, its cooldown shows as a durability bar on the item that fills back up, in the *Color* you pick. Hypixel's
   "on cooldown" and "not enough mana" messages correct the timer.
-- **Hide Hunger**: hides the hunger bar, on SkyBlock only or everywhere.
+- **Mask Timers**: when Spirit Mask, Bonzo's Mask and Phoenix Pet can save you again, and how long they still protect you. A
+  timer starts with Hypixel's chat message; Bonzo's Mask takes its cooldown from the lore of the mask you wear. Each has a
+  switch, *Show* can leave out the ones that are ready, and *Alert When Used* is a title and a sound for you only.
+- **Quiver Display**: the arrows left in your quiver and which kind you are shooting, red when there are few (*Low Arrows*).
+  Hypixel shows them while you hold a bow, so the number is from the last time you did.
 - **Custom Crosshair** (`/sf crosshair`): replaces the vanilla crosshair (size, thickness, gap, center dot,
   outline; white, grey or a custom colour), with a live preview in its menu, pixel for pixel as large as in game at your GUI scale. Vanilla still decides
   when the crosshair shows and draws the attack indicator.
@@ -222,26 +224,26 @@ release, a highlighted line with its version and a clickable download link comes
 **Render**
 
 - **Fullbright**: lights up dark places through the lightmap (adjustable floor), without a night vision effect.
-- **Camera Utils** (was *Custom FOV* and *Overlay Tweaks*; settings carry over):
+- **Camera Utils** (was *Overlay Tweaks*; settings carry over):
   - *Disable Front Camera*: the perspective key (`F5`) only switches between first person and third person from behind.
-  - *Custom FOV*: field of view from 30 to 170, past vanilla's 110. Sprint and speed FOV changes follow vanilla's
-    *FOV Effects* video setting.
   - *Remove Fire Overlay*, *Remove Water Overlay*, *Remove Portal Overlay*: hide the flames, the underwater texture and
     the Nether portal texture over the screen.
   - *Remove Nausea Effect*: no screen warping or texture from nausea.
-  - *Remove Blindness*: no black fog, hidden sky or darkening from the Blindness and Darkness effects.
+  - *Remove Lava Overlay*: no dense orange fog while you are in lava.
+  - *Remove Loading Screen* (off by default): the world instead of "Loading terrain..." when you change islands. You still cannot
+    move until it is loaded, and the server hears that you are ready at the same moment.
 - **Block Outline**: the outline of the block you look at in your own color (with alpha) and thickness, with an
   optional translucent fill.
 - **Lava Overlay** (was *Lava to Water*; settings carry over): draws lava with the water texture, optionally tinted
   with your own color, with a *Lava Opacity* from 100% (like water) to 0% (fully clear). Clear lava still burns.
 - **Etherwarp Display**: while you hold an Etherwarp item (Aspect of the Void/End with Etherwarp Merger, or the
   Etherwarp Conduit) and your Etherwarp key, shows where you will land: green if the Etherwarp works, red if not
-  (outline, fill or both; optionally through walls). The *Etherwarp Key* is your Sneak key by default (it follows
+  (outline, fill or both). The *Etherwarp Key* is your Sneak key by default (it follows
   your Sneak binding and toggle sneak); turn off *Use Sneak Key* to pick another key. *Etherwarp Sound* plays
   the Etherwarp sound the moment you click a valid spot instead of when the server answers. Display only.
 - **Hide Players**: hides other players (never NPCs): all of them, those within a distance of you, near the
   world spawn or near your fishing bobber, or everyone while you are in a dungeon or Kuudra.
-- **Clean View**: one module, five sections:
+- **Clean View**: one module, with sections:
   - *Particles & Effects*: hides block-breaking particles, potion swirls (your own, or everyone's), large
     explosion particles and lightning bolts.
   - *Item Textures*: *No SkyBlock Textures* (off by default) disables the item textures of Hypixel's resource pack,
@@ -255,6 +257,7 @@ release, a highlighted line with its version and a clickable download link comes
     hand. *Protected Skulls Only* limits it to items protected with Protect Item.
   - *Projectiles*: hides your own projectiles for a moment after you shoot, arrows lying in blocks, and
     arrows stuck in players.
+  - *Hunger*: *Hide Hunger* (off by default) hides the hunger bar, on SkyBlock only or everywhere.
 - **Clean Mobs**: one module, two sections:
   - *Name Tags*: hides mob health and level tags (and optionally custom mob names); player and NPC names stay.
   - *Death Animation*: dying mobs vanish instead of tipping over in red; hides their tags and tags showing 0❤.
@@ -269,6 +272,55 @@ release, a highlighted line with its version and a clickable download link comes
   - *Player Size*: client-side size of player models, one uniform scale or width/height/depth (negative height
     turns the model upside down), for yourself only or all players, optionally also in the inventory preview.
     The name tag moves with the model's height, so it stays right above a shrunk or grown player.
+
+**Dungeons** (`/sf dungeon`)
+
+Everything in *Dungeons* and *Kuudra* only reads what the server sends and draws it for you. Nothing is clicked, typed
+or sent on its own, no message goes to party chat, and hitboxes, reach and positions stay as they are. (The *Leap
+Menu* passes your click on to the menu under it, once per click.) Boxes, waypoints and labels show only what is in your line of
+sight: walls cover them.
+
+- **Dungeon Map**: the map with rooms, doors and teammates.
+- **Score Calculator**: live score with secrets, crypts, deaths, Mimic and Prince, with alerts at 270 and 300.
+- **Dungeon Splits**: time of each part of the run, with your best times per floor (`/pbdungeons`). *Show Empty Splits* also lists the
+  phases that have not started yet.
+- **Room Clear**, **Secret Clicked**: a notice when a room is cleared or a secret is taken.
+- **Secret Waypoints**: boxes every secret of the room you are in, in the shape of the block's real hitbox, until it is found.
+- **Dungeon Waypoints**: your own waypoints and routes per room, in packs. *Import* and *Export* use the clipboard and
+  read SkyFart's and Odin's format.
+- **Starred Mobs & Teammates**, **Door & Key ESP**.
+- **Blood Camp**, **Mimic** (Mimic, Prince and trapped chests, shown only to you), **Mage Beam**, **Ragnarock Alerts**.
+- **Puzzle Solvers** (Water Board, Teleport Maze, Ice Fill, Blaze, Creeper Beams, Three Weirdos, Quiz, Boulder) and **Puzzle HUD**.
+- **Leap Menu**: four large teammate buttons over the Spirit Leap menu, with a *Background Color* of your choice.
+- Bosses: **Thorn & Spirit ESP** and **Spirit Bear** (F4/M4), **Livid Solver** (F5/M5), **Terracotta Timer** (F6/M6).
+- F7/M7: **Maxor Crystals**, **Withers ESP**, **Tick Timers**, **Terminal ESP**, **Terminal Solver** (colors the slots
+  in the normal menu; *Prevent Misclick* ignores wrong clicks in all six terminals, so nothing is sent for
+  them, while right clicks can be made in a row without waiting for the server; in Rubix a left click on a negative pane is allowed too, but it turns
+  the pane the long way, so -1 takes four left clicks or one right click; a terminal that looks different than SkyFart knows it is left alone completely), **Terminal Simulator**
+  (`/sf terminals`, or *Open Terminal Simulator* in the Terminal Solver card: practice all six terminals in their current layouts with random
+  boards, your best times and a pretended ping, anywhere but in a dungeon run; nothing is sent), **Terminal Times**, **Terminal Titles**, **Terminals Status**, **Melody Progress Alert**,
+  **Simon Says**, **Arrow Align**, **Arrows Device**, **Relic Timer**, **Wither Dragons** (timers, boxes, health, and
+  *Dragon Priority*: *Standard* (Purple, Blue, Red, Green, Orange for Archer and Tank, Orange, Green, Red, Blue, Purple for
+  Berserk, Healer and Mage), the first dragon to spawn, or *My Order*, a list you drag into place).
+
+**Kuudra** (`/sf kuudra`)
+
+- **Kuudra Splits**: time of each phase, with your best times per tier (T1 to T5, `/pbkuudra`), and *Show Empty Splits*.
+- **Kuudra Hitbox, Hits & HP**, **Direction Alert** (T5: title, beam and arrow to the side Kuudra comes up from),
+  **Hide Mob Nametags**.
+- **Supply Helper**, **Supply Progress** (a bar while you pull a crate), **Pearl Waypoints**, **Skip & DPS Waypoints**,
+  **Pre-Spot Alert** with *Crate Priority*: the standard calls, or your own order of crates for each pre spot.
+- **Build Helper** (with *Stunner Mode*: "Go To Stun!" at the build % you choose), **Fresh Tools Alert**, **Stun Timer & Pods**.
+- **Kuudra Alerts**: dropships, tentacles, and reminders for the Ragnarock Axe and to deal damage. *Mana Drain* is
+  deprecated and off by default: the End Stone Sword was nerfed and works only in The End now.
+- **Remove Perks**: dims or hides the perks you never buy, for *Stunner* or *DPS*, plus your own
+  list (*Custom Perks*). *Prevent Misclick* ignores clicks on them.
+- **Vesuvius Profit** and **Kuudra Profit Tracker**: what your chests are worth, with Bazaar and lowest BIN prices
+  fetched in the background. *Use Salvaged* counts the Crimson Essence you get for salvaging, for Kuudra armor (Crimson,
+  Terror, Aurora, Fervor), the Aurora Staff, the Hollow Wand and Molten Equipment only. *Kuudra Pet Level* (0 to 100) and *Kuudra Pet Rarity* give
+  the pet's Crimson Essence bonus; *Pet from Profile* (off by default) reads both from your SkyBlock profile and uses what you set when that fails.
+- **60-Chest Cap Alert** (10, 5 and 1 run before the cap, and on the last run) and **Remaining Kuudra Keys** (inventory
+  and sack; open the sack once so it can be counted).
 
 **Misc**
 
@@ -288,10 +340,14 @@ release, a highlighted line with its version and a clickable download link comes
   - Only drawing changes, so commands and copied chat use real names, and the chat history shows them again as soon as
     you turn Streamer Mode off. It does not hide what you type in the chat box, or player heads used as items. A username that is also a common word (`Diamond`) is only replaced after a rank, level or channel or
     before a colon, so that other text stays intact.
-- **Drill Fix**: fuel and stat updates on drills and other tools no longer reset the hand animation while mining.
+- **Tweaker**: *Hide Recipe Book* (the button), *Hide Held Item Name* (above the hotbar), and *Reconnect* (on by default):
+  pressing *Disconnect* on the pause screen of a server asks (in Minecraft's own style) whether to *Leave Server*
+  (back to the server list) or *Reconnect* (leave and join again); Escape goes back. The disconnect screen after a kick
+  or timeout gets a *Reconnect* button next to *Back to Server List*. Singleplayer and Realms are not affected.
+- **Mining Fixes** (was *Drill Fix*; settings carry over): *Drill Fix*: fuel and stat updates on drills and other tools no longer reset the hand animation while mining.
   *All Items* covers everything with a SkyBlock UUID. *Keep Break Progress* (off by default) also stops such an
   update from aborting and restarting the block you are breaking; it changes which break packets are sent.
-- **Click GUI**: the accent color, size and keybind of this menu, and the HUD editor.
+  *Gemstone Desync Fix* (on by default): glass panes next to a gemstone you mined take the shape they have for the server at once.
 - **Auto Sprint**: sprints whenever you move forward, as if the sprint key were held. Toggle it in the
   ClickGUI or with its *Keybind* setting.
 - **Farm Keys Toggler**: puts Attack/Destroy (*Attack / Destroy Key*) and Jump (*Jump Key*) on other keys for farming.
@@ -299,9 +355,6 @@ release, a highlighted line with its version and a clickable download link comes
   for you. Whatever Minecraft normally does with such a key is off meanwhile: with attack on Space, Space does not
   jump. *Only In Garden* (on by default) limits this to the SkyBlock Garden, and it never applies while a menu or the
   chat is open. Minecraft's key bind settings are not changed, so everywhere else the keys do what they always did.
-- **Reconnect** (on by default): pressing *Disconnect* on the pause screen of a server asks (in Minecraft's own style) whether to *Disconnect*
-  (back to the server list) or *Reconnect* (leave and join again); Escape goes back. The disconnect screen after a kick
-  or timeout gets a *Reconnect* button next to *Back to Server List*. Singleplayer and Realms are not affected.
 - **Mute Game Audio on Alt Tab**: mutes the game while its window is in the background; set *Background
   Volume* above 0% to keep some sound instead.
 - **Borderless Fullscreen**: fullscreen as a borderless window covering the monitor, so Alt-Tab does not
@@ -367,9 +420,56 @@ variable `SKYFART_SELFTEST=1` the dev client runs a self-test instead: it audits
 the ClickGUI and HUD editor, creates a singleplayer world, checks the chat and inventory features (Batch 2
 included: Roman numerals, Protect Item blocking, Container Value and Storage Overlay with client-only test
 menus; the Batch 2 fixes: Roman numerals in component trees, the Protect Item tooltip line, Slot Locking;
-Batch 3: kick timer, custom FOV, crosshair, hidden hunger, fullbright, cooldown bar, TPS and ping, hidden
+Batch 3: kick timer, crosshair, hidden hunger, fullbright, cooldown bar, TPS and ping, hidden
 explosions, lightning, nausea, fire and water overlays, Auto Sprint; logged as `[SkyFart SelfTest] PASS/FAIL`),
 screenshots them and quits.
+
+`SKYFART_SELFTEST=packets` runs the packet audit instead. It opens `/sf dungeon`, `/sf kuudra` and `/sf dev`, turns on every
+Dungeons and Kuudra module with every option, goes through all pretended locations with the messages and mobs these modules
+react to, and fails if SkyFart sends a single packet. It then clicks the Perk Menu and Spirit Leap menu, as test menus and
+opened by the singleplayer server, makes every wrong click in every terminal and on every removed perk (*Prevent
+Misclick*), clicks several right slots at once before the server answers, plays through the Terminal
+Simulator, makes sure terminals with an unknown layout are left alone, and checks *Mask Outbound Actions*.
+`SKYFART_SELFTEST=features` (2 minutes) checks `/sf gui`, settings carried over from merged modules, sacks, mask timers, quiver, lava, the gemstone
+fix and the loading screen. The self-test is silent and leaves your mouse cursor alone, so you can use the computer meanwhile.
+`SKYFART_SELFTEST=terminals` runs only the part with the menus. `SKYFART_SELFTEST=simulator` (about 10 minutes) checks the
+*Master Switch*, the update notice and changelog, and plays every run, alert and item of the simulator below. Each `PACKETS:` line in the log is a packet, how
+often it was sent and by whom.
+
+### Editions
+
+`.\gradlew.bat build` makes the public edition: everything in this file. The build also knows `-Pedition=client` (or
+`edition=client` in `gradle.properties`), which adds the folder `src/private`, if there is one, and names the jars
+`SkyFart-Client-...`. Nothing in `src/main` refers to that folder: it plugs in through the `Addon` interface
+(`features/Addon.kt`) and its own mixins. Settings of one edition survive a start with the other.
+
+### Developer tools
+
+`/sf dev` is for trying features without Hypixel and for seeing what SkyFart sends. Everything in it is off by default.
+
+- **Location** (`/sf dev location f7`, `t5`, `garden`, `none`, ...): SkyFart acts as if you were on that floor, Kuudra tier or in
+  the Garden. Only in singleplayer worlds; on a server your real location always counts.
+- **Test Menus** (`/sf dev menu panes`, `perks`, `leap`, ...): terminals, the Perk Menu, the Spirit Leap menu and a Paid Chest as they
+  look on Hypixel. They are only on your screen: a click prints what it would have sent. Singleplayer only.
+- **Terminal Simulator** (`/sf dev menu simulator`): the start menu of the practice terminals, the same as from `/sf dungeon`.
+- **Simulator** (`/sf dev sim f7`, `f4`, `f6`, `m4`, `m6`, `m7`, `t5`): plays a whole run in your singleplayer Overworld, phase
+  by phase: chat lines, sidebar, tab list, teammates, bosses, mobs, terminals, supplies and dragons, at the coordinates they
+  have on Hypixel. `/sf dev sim next` skips to the next phase. It places blocks and moves you, so the first start in a
+  world only warns you. `/sf dev sim stop` (or leaving the world) puts the blocks, your position and your game mode back. Nothing of it
+  counts for your best times, chest count or profit.
+- **Map files**: without one, a run takes place on flat test floors. Put your own `.litematic` or `.schematic` into
+  `config/skyfart/dev_schematics` (*Map Folder*) with the run in its name (`m7.litematic`, `kuudra t5.schematic`; F and M
+  floors share one) and it is pasted instead. To place it exactly, add the world coordinates of its lowest corner:
+  `m7@-8,0,-8.litematic`. SkyFart comes with no maps.
+- **Simulate Alert** (`/sf dev alert dropship`, `prespot`, `fresh`, `manadrain`, `tentacle`, `chestcap`, `mimic`, `crystals`, `melody`,
+  `dragons`, `ragnarock`): sets off one alert the way Hypixel would, and says so if its module is off. Singleplayer only.
+- **Test Items** (`/sf dev item ragnarock`, `endstone`, `leap`, `hyperion`, `aotv`, `terminator`, `icespray`, `pearls`, `crystal`,
+  `relic`): items with the SkyBlock ids the features look for. A right-click on the Ragnarock Axe, End Stone Sword and Infinileap
+  does what Hypixel answers. Singleplayer only.
+- **Log SkyFart's Packets** (`/sf dev log`): prints every packet a feature of SkyFart sends, and which feature it was. *List The
+  Game's Packets Too* adds Minecraft's own to the list in the menu, without movement.
+- **Mask Outbound Actions** (`/sf dev mask`): a dry run. Commands, messages, menu clicks and key presses made by SkyFart are
+  stopped and printed as `[SkyFart Dev] Masked action: ...`. What you click and type yourself still works.
 
 ### Releasing
 

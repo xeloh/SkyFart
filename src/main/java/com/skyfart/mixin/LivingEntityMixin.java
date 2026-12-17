@@ -12,7 +12,7 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 
 /**
- * Camera Utils: the strength the client draws nausea (screen warp and texture) and Darkness (darkening pulse) with.
+ * Camera Utils: the strength the client draws nausea (screen warp and texture) with.
  * Item Animations: the local player's swing duration (renamed in 26.3); the item's own duration is passed for Ignore Haste.
  */
 @Mixin(LivingEntity.class)

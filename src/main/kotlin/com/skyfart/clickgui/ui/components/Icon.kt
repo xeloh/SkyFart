@@ -1,5 +1,6 @@
 package com.skyfart.clickgui.ui.components
 
+import com.skyfart.utils.render.keepPose
 import androidx.compose.runtime.Composable
 import com.skyfart.clickgui.ui.hoverable
 import com.skyfart.clickgui.ui.rememberHover
@@ -20,12 +21,12 @@ fun Icon(
 ): UiNode {
     val hover = rememberHover(hovered = hovered)
     return Canvas { graphics ->
-        graphics.pose().pushMatrix()
-        graphics.pose().translate(x + size / 2f, y + size / 2f)
-        graphics.pose().scale(1f + 0.15f * hover.value)
-        graphics.pose().rotate(rotation())
-        graphics.pose().translate(-size / 2f, -size / 2f)
-        graphics.roundedTexture(0, 0, size, size, texture)
-        graphics.pose().popMatrix()
+        graphics.keepPose {
+            graphics.pose().translate(x + size / 2f, y + size / 2f)
+            graphics.pose().scale(1f + 0.15f * hover.value)
+            graphics.pose().rotate(rotation())
+            graphics.pose().translate(-size / 2f, -size / 2f)
+            graphics.roundedTexture(0, 0, size, size, texture)
+        }
     }.clickable(onClick = onClick).size(size).hoverable(hover)
 }

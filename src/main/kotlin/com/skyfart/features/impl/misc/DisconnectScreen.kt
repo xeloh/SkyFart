@@ -6,14 +6,14 @@ import net.minecraft.client.input.KeyEvent
 import net.minecraft.network.chat.Component
 
 /**
- * Asks before leaving a server from the pause screen ([Reconnect]): *Disconnect* on the left, *Reconnect* on the right,
+ * Asks before leaving a server from the pause screen ([Reconnect]): *Leave Server* on the left, *Reconnect* on the right,
  * Escape to go back to [pause]. This is Minecraft's own confirmation screen, so resource packs style it like any other.
  */
-class DisconnectScreen(private val pause: Screen, server: String, disconnect: () -> Unit, reconnect: () -> Unit) : ConfirmScreen(
+class DisconnectScreen(private val pause: Screen, disconnect: () -> Unit, reconnect: () -> Unit) : ConfirmScreen(
     { leave -> if (leave) disconnect() else reconnect() },
     Component.literal("Disconnect"),
-    Component.literal("Leave $server, or leave and join again?"),
-    Component.literal("Disconnect"),
+    Component.literal("Would you like to Leave Server or Reconnect?"),
+    Component.literal("Leave Server"),
     Component.literal("Reconnect"),
 ) {
     /** Vanilla counts Escape as the right button, which would reconnect here. */

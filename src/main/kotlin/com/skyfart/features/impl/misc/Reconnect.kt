@@ -1,7 +1,7 @@
 package com.skyfart.features.impl.misc
 
-import com.skyfart.features.Category
-import com.skyfart.features.Module
+import com.skyfart.SkyFart.mc
+import com.skyfart.clickgui.settings.impl.BooleanSetting
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents
 import net.minecraft.client.gui.components.Button
 import net.minecraft.client.gui.components.Tooltip
@@ -17,17 +17,16 @@ import net.minecraft.client.multiplayer.resolver.ServerAddress
 import net.minecraft.network.chat.Component
 
 /**
- * A Reconnect button next to *Back to Server List* on the disconnect screen, and a question with the same choice when you
+ * Part of [Tweaker]: a Reconnect button next to *Back to Server List* on the disconnect screen, and a question with the same choice when you
  * press *Disconnect* on the pause screen ([DisconnectScreen]). Hooks: `ConnectScreenMixin` (the server last connected
  * to), `DisconnectedScreenMixin` (the button) and `PauseScreenMixin` (the question). The idea is Patcher's, the code is
  * SkyFart's own.
  */
-object Reconnect : Module(
-    name = "Reconnect",
-    category = Category.MISC,
-    description = "Adds a Reconnect button to the disconnect screen, and asks Disconnect or Reconnect when you leave a server.",
-    toggled = true,
-) {
+object Reconnect {
+    /** Registered on [Tweaker], which saves it. */
+    internal val setting = BooleanSetting("Reconnect", true, desc = "Adds a Reconnect button to the disconnect screen, and asks Disconnect or Reconnect when you leave a server.")
+    private val enabled get() = Tweaker.enabled && setting.value
+
     private const val BUTTON_WIDTH = 150
     private const val GAP = 4
 
@@ -53,7 +52,7 @@ object Reconnect : Module(
     fun confirm(pause: Screen, disconnect: Runnable): Boolean {
         val server = mc.currentServer ?: last
         if (!enabled || server == null || server.isRealm || mc.isLocalServer) return false
-        mc.gui.setScreen(DisconnectScreen(pause, server.name, disconnect::run) { rejoin(pause, server) })
+        mc.gui.setScreen(DisconnectScreen(pause, disconnect::run) { rejoin(pause, server) })
         return true
     }
 

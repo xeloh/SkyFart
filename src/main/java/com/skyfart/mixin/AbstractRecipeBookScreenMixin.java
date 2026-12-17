@@ -1,6 +1,6 @@
 package com.skyfart.mixin;
 
-import com.skyfart.features.impl.inventory.Tweaker;
+import com.skyfart.features.impl.misc.Tweaker;
 import net.minecraft.client.gui.screens.inventory.AbstractRecipeBookScreen;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;

@@ -1,5 +1,6 @@
 package me.owdding.skyblockpv.screens.windowed.tabs
 
+import com.skyfart.utils.render.keepPose
 import com.skyfart.features.impl.misc.StreamerProfiles
 import com.mojang.authlib.GameProfile
 import com.mojang.blaze3d.platform.InputConstants
@@ -194,11 +195,11 @@ class MainScreen(gameProfile: GameProfile, profile: SkyBlockProfile? = null) : B
         if (pet == null || pet.isEmpty) return
         val time = (System.currentTimeMillis() - starttime) / 800.0
         val y = top + 82 + 15 * sin(time % (2 * PI)).toFloat()
-        graphics.pose().pushMatrix()
-        graphics.pose().translate((left + 20).toFloat(), y)
-        graphics.pose().scale(1.5f, 1.5f)
-        graphics.item(pet, 0, 0)
-        graphics.pose().popMatrix()
+        graphics.keepPose {
+            graphics.pose().translate((left + 20).toFloat(), y)
+            graphics.pose().scale(1.5f, 1.5f)
+            graphics.item(pet, 0, 0)
+        }
     }
 
     /** NEU's `drawEntityOnScreen(guiLeft + 63, guiTop + 135, 36, ...)` inside the 81x108 frame at (23, 44). */

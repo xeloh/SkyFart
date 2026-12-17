@@ -2,6 +2,7 @@ package com.skyfart.features.impl.inventory
 
 import com.skyfart.clickgui.settings.impl.BooleanSetting
 import com.skyfart.clickgui.settings.impl.NumberSetting
+import com.skyfart.dev.SelfTest
 import com.skyfart.features.Category
 import com.skyfart.features.Module
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents
@@ -63,6 +64,7 @@ object NoCursorReset : Module(
     @JvmStatic
     fun warpOsCursor(x: Double, y: Double) {
         lastWarp = x to y
+        if (SelfTest.enabled) return
         val handle = mc.window.handle()
         //? if >=26.3 {
         SDLMouse.SDL_WarpMouseInWindow(handle, x.toFloat(), y.toFloat())

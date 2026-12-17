@@ -66,6 +66,7 @@ SkyFart is not affiliated with or endorsed by the SkyBlockPV or NotEnoughUpdates
   - `features/impl/render/NoDeathAnimation.kt` — from Odin's RenderOptimizer: dying mobs are not drawn, and
     neither is the tag of a dying mob (the armor stand with the next entity id). The 0❤ tag check is SkyFart's.
     It is now the *Death Animation* section of the Clean Mobs module.
+  - `features/impl/hud/MaskTimers.kt` (Odin's Invincibility Timer, without its party messages) and `QuiverDisplay.kt`.
   - `features/impl/render/PlayerSize.kt` — Odin's player size scale, by way of LayBalt-QOL (see below).
   - `features/impl/inventory/NoCursorReset.kt` and the No Cursor Reset hooks in
     `mixin/MouseHandlerMixin.java` (`src/main/java/com/skyfart`) — Odin's No Cursor Reset module and mouse mixin
@@ -79,6 +80,17 @@ SkyFart is not affiliated with or endorsed by the SkyBlockPV or NotEnoughUpdates
   - `utils/skyblock/PartyTracker.kt` — the party messages followed by Odin's PartyUtils.
   - `utils/skyblock/DungeonStats.kt` — the Hypixel profile fields and the Catacombs level table from Odin's
     HypixelData and utilities. SkyFart asks the official Hypixel API directly and not Odin's server.
+  - Dungeons and Kuudra (shown to you only: party messages, websockets and automatic clicks are left out):
+    - `features/impl/dungeon` except the files named under LayBalt-QOL below: the map and room scanning, Score
+      Calculator, splits, Room Clear, Secret Clicked, Dungeon Waypoints, starred mobs and teammates, doors and keys,
+      Blood Camp, Mimic, Mage Beam, Ragnarock Alerts, Puzzle HUD and solvers, Leap Menu, and in `boss` the Livid Solver,
+      Spirit Bear, Terracotta Timer, Tick Timers, relics, Simon Says, Arrow Align, Arrows Device, terminal modules,
+      the Terminal Simulator (boards, start menu, pretended ping), Melody progress and Wither Dragons.
+    - `features/impl/kuudra`: splits, Kuudra info, Supply Helper, Pearl Waypoints, Pre-Spot Alert, Build Helper, Fresh
+      Tools, Remove Perks, Vesuvius and the profit tracker.
+    - `events`, `mixin/events`, `utils/handlers`, `utils/skyblock` (dungeon, Kuudra, location and split tracking),
+      `utils/render/WorldDraw.kt` and other helpers in `utils`, as marked at the top of each file.
+    - Data: `assets/skyfart/rooms.json`, `assets/skyfart/puzzles` and `assets/skyfart/map`.
   - Assets: `assets/skyfart/textures/chevron.png`, `huegradient.png`, `movementicon.png`, and the
     `round_rect` shaders under `src/versioned/26.3/assets/skyfart/shaders` (the 26.2 copies are
     rewritten for 26.2's shader dialect).
@@ -164,6 +176,14 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
     that of LayBalt-QOL's Farm Keys, which comes from [OdinClient](https://github.com/skies-starred/OdinClient)
     (BSD-3-Clause). No code of either is used: they rebind Minecraft's keys, SkyFart leaves the key binds alone and
     holds back a key's normal action while its own is active (`mixin/KeyMappingMixin.java`).
+  - Dungeons, rewritten in SkyFart's own code (`features/impl/dungeon`):
+    - `SecretHitboxes.kt` and `assets/skyfart/secrets.json`: the secret positions per room, from its `rooms-modern.json`.
+    - `InvisibleMobs.kt` (client edition only), `boss/ThornFight.kt`, `boss/MaxorCrystals.kt`, `boss/TerminalEsp.kt`, `boss/WithersEsp.kt` and the
+      relic spawn timer in `boss/KingRelics.kt`: how the mobs, items and phases are recognized.
+    - `boss/TerminalSimulator.kt` and `dev/MockMenus.kt`: the Melody timing in the simulator (the pause after a wrong
+      click and in a new row).
+    - Blood Camp and Leap Menu details. Much of this came to LayBalt-QOL from
+      [NoammAddons](https://github.com/Noamm9/NoammAddons) (CC0-1.0).
   - No LayBalt-QOL UI, theme or rendering code is used: the Storage Overlay, Container Value panel and slot
     lock icon, crosshair and HUD elements are drawn by SkyFart. The Unlicense does not require
     attribution; it is given here as thanks.
@@ -193,6 +213,87 @@ ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR
 OTHER DEALINGS IN THE SOFTWARE.
 
 For more information, please refer to <http://unlicense.org/>
+```
+
+## IQAddons
+
+- Project: [pehenrii/IQ](https://github.com/pehenrii/IQ)
+- Licence: Apache License 2.0, full text in [LICENSE_Apache-2.0.txt](LICENSE_Apache-2.0.txt) (shipped in the jar). It has no NOTICE file.
+- Use: parts of these Kuudra modules (`src/main/kotlin/com/skyfart/features/impl/kuudra`), changed: rewritten in Kotlin,
+  and shown to you only instead of in party chat.
+  - `KuudraWaypoints.kt`: the skip and DPS spots. `StunTimer.kt`: the pod and stomach positions.
+  - `KuudraDirection.kt`: which position is which side. `KuudraNametags.kt`: which name tags to hide.
+  - `SupplyProgress.kt`: reading the progress from the title. `ChestCap.kt`: counting chests and reading Vesuvius.
+  - `KuudraAlerts.kt`: the Mana Drain message and the blocks that announce a tentacle.
+
+## VolcAddons
+
+- Project: [zhenga8533/VolcAddons](https://github.com/zhenga8533/VolcAddons)
+- Licence: MIT, full text below
+- Use: in `src/main/kotlin/com/skyfart/features/impl/kuudra`, the dropship check in `KuudraAlerts.kt` and the idea of the
+  missing key warning in `KuudraKeys.kt`.
+
+```
+MIT License
+
+Copyright (c) 2023 Allen Zheng
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+```
+
+## dtMap
+
+- Project: [ricedotwho/dtMap](https://github.com/ricedotwho/dtMap)
+- Licence: BSD-3-Clause, Copyright (c) 2026, rice.who (full text below)
+- Use: only in the client edition (see *Editions* in `README.md`), the Dungeon Map's prediction of unopened 1x1 rooms
+  (`SpecialColumn.kt`). SkyFart's copy is ported from Odin's file of the same name;
+  LayBalt-QOL's version of it credits dtMap, so it is credited here too.
+
+```
+BSD 3-Clause License
+
+Copyright (c) 2026, rice.who
+
+Redistribution and use in source and binary forms, with or without
+modification, are permitted provided that the following conditions are met:
+
+1. Redistributions of source code must retain the above copyright notice, this
+   list of conditions and the following disclaimer.
+
+2. Redistributions in binary form must reproduce the above copyright notice,
+   this list of conditions and the following disclaimer in the documentation
+   and/or other materials provided with the distribution.
+
+3. Neither the name of the copyright holder nor the names of its
+   contributors may be used to endorse or promote products derived from
+   this software without specific prior written permission.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS"
+AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE
+IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
+DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE
+FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL
+DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR
+SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER
+CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY,
+OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
+OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 ```
 
 ## coleweight
@@ -270,7 +371,7 @@ For more information, please refer to <http://unlicense.org/>
 - Project: [bowser0000/SkyblockMod](https://github.com/bowser0000/SkyblockMod)
 - Licence: GNU GPL-3.0
 - Use: read only for the idea of Drill Fix (a drill's fuel updates interrupt mining). That mod cancels inventory
-  packets; SkyFart's Drill Fix (`features/impl/render/DrillFix.kt`, `mixin/HeldItemTickMixin.java`,
+  packets; SkyFart's Drill Fix (`features/impl/misc/MiningFixes.kt`, `mixin/HeldItemTickMixin.java`,
   `mixin/MultiPlayerGameModeMixin.java`) compares the tool's SkyBlock UUID instead and is its own code.
 
 ## NotEnoughUpdates (Inventory Buttons)
