@@ -32,7 +32,7 @@ object SimonSays : Module(
     private val style by SelectorSetting("Style", BoxStyle.FILLED_OUTLINE, desc = "The style of the box rendering.")
 
     private val startButton = BlockPos(110, 121, 91)
-    private val clickInOrder = ArrayList<BlockPos>()
+    internal val clickInOrder = ArrayList<BlockPos>()
     private var lastLanternTick = 0L
     private var clickNeeded = 0
     private var firstPhase = true

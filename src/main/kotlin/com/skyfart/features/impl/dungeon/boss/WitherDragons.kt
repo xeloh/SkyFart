@@ -50,14 +50,15 @@ object WitherDragons : Module(
     val sendSpawned by BooleanSetting("Send Dragon Spawned", true, desc = "Sends a message when a dragon has spawned.").withDependency { dragonAlerts }
     val sendSpray by BooleanSetting("Send Ice Sprayed", true, desc = "Sends a message when a dragon has been ice sprayed.").withDependency { dragonAlerts }
 
-    private val priorityDropDown by DropdownSetting("Dragon Priority", desc = "Shows settings for which dragon the timer HUD, tracer and title point at when several are spawning.")
-    val priorityMode by SelectorSetting("Priority Mode", DragonPriority.Mode.STANDARD, desc = "Standard: by class. Archer and Tank: Purple, Blue, Red, Green, Orange. Berserk, Healer and Mage: Orange, Green, Red, Blue, Purple. First Spawned: the one that started spawning first. My Order: the highest one in your list.").withDependency { priorityDropDown }
+    private val priorityDropDown by DropdownSetting(PRIORITY, desc = "DEPRECATED: dragons no longer spawn in pairs on Hypixel, so there is nothing left to choose between. Still works if several spawn. Shows settings for which dragon the timer HUD, tracer and title point at when several are spawning.")
+    val priorityMode by SelectorSetting("Priority Mode", DragonPriority.Mode.STANDARD, desc = "DEPRECATED, see above. Standard: by class. Archer and Tank: Purple, Blue, Red, Green, Orange. Berserk, Healer and Mage: Orange, Green, Red, Blue, Purple. First Spawned: the one that started spawning first. My Order: the highest one in your list.").withDependency { priorityDropDown }
     val priorityOrder by OrderSetting("Priority Order", DragonPriority.DEFAULT_ORDER, desc = "Which dragon to take first.", label = ::coloredName).withDependency { priorityDropDown && priorityMode == DragonPriority.Mode.MY_ORDER }
     val normalPower by NumberSetting("Normal Power", 0, 0..32, desc = "Power needed to split. With less, everyone takes Red, Orange, Blue, Purple, Green.").withDependency { standardShown }
     val easyPower by NumberSetting("Easy Power", 0, 0..32, desc = "Power needed to split when one of the dragons is Purple.").withDependency { standardShown }
     val soloDebuff by SelectorSetting("Purple Solo Debuff", DragonPriority.SoloDebuff.TANK, desc = "The class that debuffs Purple alone together with Archer; the other one helps Berserk and Mage. Healer swaps the two.").withDependency { standardShown }
     val soloDebuffOnAll by BooleanSetting("Solo Debuff on All Splits", false, desc = "Same as Purple Solo Debuff, but for every pair of dragons.").withDependency { standardShown }
     val paulBuff by BooleanSetting("Paul Buff", false, desc = "Counts your power blessings 1.25 times.").withDependency { standardShown }
+    internal const val PRIORITY = "Dragon Priority (DEPRECATED)"
     private val standardShown get() = priorityDropDown && priorityMode == DragonPriority.Mode.STANDARD
 
     private val dragonHealth by BooleanSetting("Dragon Health", true, desc = "Displays the health of M7 dragons.")

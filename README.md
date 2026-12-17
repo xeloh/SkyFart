@@ -212,11 +212,8 @@ shows its changes in the game (the same as `/sf changelog`). The message comes 1
 - **Cooldown Display**: when you right-click an item whose lore has a right-click ability and a
   `Cooldown: Ns` line, its cooldown shows as a durability bar on the item that fills back up, in the *Color* you pick. Hypixel's
   "on cooldown" and "not enough mana" messages correct the timer.
-- **Mask Timers**: when Spirit Mask, Bonzo's Mask and Phoenix Pet can save you again, and how long they still protect you. A
-  timer starts with Hypixel's chat message; Bonzo's Mask takes its cooldown from the lore of the mask you wear. Each has a
-  switch, *Show* can leave out the ones that are ready, and *Alert When Used* is a title and a sound for you only.
 - **Quiver Display**: the arrows left in your quiver and which kind you are shooting, red when there are few (*Low Arrows*).
-  Hypixel shows them while you hold a bow, so the number is from the last time you did.
+  Shown while you hold a bow. With *Always Show* it stays, with the number from the last time you held one.
 - **Custom Crosshair** (`/sf crosshair`): replaces the vanilla crosshair (size, thickness, gap, center dot,
   outline; white, grey or a custom colour), with a live preview in its menu, pixel for pixel as large as in game at your GUI scale. Vanilla still decides
   when the crosshair shows and draws the attack indicator.
@@ -291,16 +288,19 @@ sight: walls cover them.
 - **Starred Mobs & Teammates**, **Door & Key ESP**.
 - **Blood Camp**, **Mimic** (Mimic, Prince and trapped chests, shown only to you), **Mage Beam**, **Ragnarock Alerts**.
 - **Puzzle Solvers** (Water Board, Teleport Maze, Ice Fill, Blaze, Creeper Beams, Three Weirdos, Quiz, Boulder) and **Puzzle HUD**.
+- **Mask Timers**: when Spirit Mask, Bonzo's Mask and Phoenix Pet can save you again, and how long they still protect you. A
+  timer starts with Hypixel's chat message; Bonzo's Mask takes its cooldown from the lore of the mask you wear. Each has a
+  switch, *Show* can leave out the ones that are ready, and *Alert When Used* is a title and a sound for you only.
 - **Leap Menu**: four large teammate buttons over the Spirit Leap menu, with a *Background Color* of your choice.
 - Bosses: **Thorn & Spirit ESP** and **Spirit Bear** (F4/M4), **Livid Solver** (F5/M5), **Terracotta Timer** (F6/M6).
-- F7/M7: **Maxor Crystals**, **Withers ESP**, **Tick Timers**, **Terminal ESP**, **Terminal Solver** (colors the slots
+- F7/M7: **Maxor Crystals**, **Withers ESP**, **Tick Timers**, **Terminal Solver** (colors the slots
   in the normal menu; *Prevent Misclick* ignores wrong clicks in all six terminals, so nothing is sent for
   them, while right clicks can be made in a row without waiting for the server; in Rubix a left click on a negative pane is allowed too, but it turns
   the pane the long way, so -1 takes four left clicks or one right click; a terminal that looks different than SkyFart knows it is left alone completely), **Terminal Simulator**
   (`/sf terminals`, or *Open Terminal Simulator* in the Terminal Solver card: practice all six terminals in their current layouts with random
-  boards, your best times and a pretended ping, anywhere but in a dungeon run; nothing is sent), **Terminal Times**, **Terminal Titles**, **Terminals Status**, **Melody Progress Alert**,
+  boards, your best times and a pretended ping, anywhere but in a dungeon run; nothing is sent), **Terminal Times**, **Terminal Titles**, **Terminals Status** (a list, and boxes with your choice of *Box Style* and *Distance* around what is still inactive; was Terminal ESP), **Melody Progress Alert**,
   **Simon Says**, **Arrow Align**, **Arrows Device**, **Relic Timer**, **Wither Dragons** (timers, boxes, health, and
-  *Dragon Priority*: *Standard* (Purple, Blue, Red, Green, Orange for Archer and Tank, Orange, Green, Red, Blue, Purple for
+  *Dragon Priority*, **deprecated**: dragons no longer spawn in pairs on Hypixel, it still works if they do: *Standard* (Purple, Blue, Red, Green, Orange for Archer and Tank, Orange, Green, Red, Blue, Purple for
   Berserk, Healer and Mage), the first dragon to spawn, or *My Order*, a list you drag into place).
 
 **Kuudra** (`/sf kuudra`)
@@ -433,7 +433,7 @@ Simulator, makes sure terminals with an unknown layout are left alone, and check
 `SKYFART_SELFTEST=features` (2 minutes) checks `/sf gui`, settings carried over from merged modules, sacks, mask timers, quiver, lava, the gemstone
 fix and the loading screen. The self-test is silent and leaves your mouse cursor alone, so you can use the computer meanwhile.
 `SKYFART_SELFTEST=terminals` runs only the part with the menus. `SKYFART_SELFTEST=simulator` (about 10 minutes) checks the
-*Master Switch*, the update notice and changelog, and plays every run, alert and item of the simulator below. Each `PACKETS:` line in the log is a packet, how
+*Master Switch*, the update notice and changelog, and plays every run, alert and item of the simulator below; `SKYFART_SELFTEST=devices` plays only the practice devices. Each `PACKETS:` line in the log is a packet, how
 often it was sent and by whom.
 
 ### Editions
@@ -457,6 +457,9 @@ often it was sent and by whom.
   have on Hypixel. `/sf dev sim next` skips to the next phase. It places blocks and moves you, so the first start in a
   world only warns you. `/sf dev sim stop` (or leaving the world) puts the blocks, your position and your game mode back. Nothing of it
   counts for your best times, chest count or profit.
+- **Practice devices** (`/sf dev sim devices`): Simon Says, Arrow Align and Sharp Shooter of F7, where they are on Hypixel, so the
+  solvers work on them. Each one tells you your time and starts over with a new pattern; *Next Phase* goes to the next one.
+  The lamps and levers of the fourth device are not included.
 - **Map files**: without one, a run takes place on flat test floors. Put your own `.litematic` or `.schematic` into
   `config/skyfart/dev_schematics` (*Map Folder*) with the run in its name (`m7.litematic`, `kuudra t5.schematic`; F and M
   floors share one) and it is pasted instead. To place it exactly, add the world coordinates of its lowest corner:

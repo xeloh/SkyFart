@@ -15,6 +15,9 @@ import com.skyfart.features.Module
 import com.skyfart.features.ModuleManager
 import com.skyfart.features.impl.dungeon.DungeonScreen
 import com.skyfart.features.impl.dungeon.LeapMenu
+import com.skyfart.features.impl.dungeon.boss.ArrowAlign
+import com.skyfart.features.impl.dungeon.boss.ArrowsDevice
+import com.skyfart.features.impl.dungeon.boss.SimonSays
 import com.skyfart.features.impl.kuudra.ChestCap
 import com.skyfart.features.impl.kuudra.KuudraAlerts
 import com.skyfart.features.impl.kuudra.KuudraScreen
@@ -35,6 +38,7 @@ import com.skyfart.utils.skyblock.dungeon.DungeonListener
 import com.skyfart.utils.skyblock.dungeon.DungeonUtils
 import net.minecraft.client.gui.screens.PauseScreen
 import net.minecraft.core.BlockPos
+import net.minecraft.core.Direction
 import net.minecraft.nbt.ByteArrayTag
 import net.minecraft.nbt.CompoundTag
 import net.minecraft.nbt.ListTag
@@ -43,10 +47,12 @@ import net.minecraft.nbt.NbtIo
 import net.minecraft.network.chat.ClickEvent
 import net.minecraft.network.chat.Component
 import net.minecraft.world.InteractionHand
+import net.minecraft.world.item.ItemStack
 import net.minecraft.world.level.GameType
 import net.minecraft.world.level.block.Blocks
 import net.minecraft.world.level.block.state.BlockState
 import net.minecraft.world.level.block.state.properties.BlockStateProperties
+import net.minecraft.world.phys.BlockHitResult
 import net.minecraft.world.phys.Vec3
 import java.io.File
 
@@ -113,6 +119,16 @@ internal object SimulatorSelfTest {
             mc.options.pauseOnLostFocus = false
             DevTools.picked = DevTools.Location.REAL
             PacketMonitor.restore(log = false, logVanilla = false, mask = false)
+        }
+        if (System.getenv("SKYFART_SELFTEST") == "devices") {
+            after(5) {
+                for (module in listOf(SimonSays, ArrowAlign, ArrowsDevice)) if (!module.enabled) module.toggle()
+                home = mc.player!!.position()
+            }
+            devices()
+            after(5) { Simulator.stop() }
+            cleanedUp()
+            return after(20) { mc.options.pauseOnLostFocus = pauses }
         }
         masterSwitch()
         updates()
@@ -321,13 +337,66 @@ internal object SimulatorSelfTest {
             Simulator.start(Simulator.Run.F7)
             check("the first start only warns", !Simulator.active && chat().any { "places blocks" in it })
         }
-        for (run in Simulator.Run.entries) run(run)
+        for (run in Simulator.Run.entries - Simulator.Run.DEVICES) run(run)
+        devices()
         after(5) {
             check("pretended runs changed no personal best", records() == bests)
             check("pretended runs left your chest count alone ($chestCount)", ChestCap.settings["Unopened Chests"]?.value == chestCount)
             Simulator.stop()
         }
         cleanedUp()
+    }
+
+    // --- practice devices
+
+    private fun press(pos: BlockPos) {
+        val player = Simulator.player
+        player.gameMode.useItemOn(player, player.level(), ItemStack.EMPTY, InteractionHand.MAIN_HAND, BlockHitResult(Vec3.atCenterOf(pos), Direction.WEST, pos, false))
+    }
+
+    /** Solves each device through the same clicks and arrows a player uses, and compares it with what its solver shows. */
+    private fun devices() {
+        fun doneIn(name: String) = whenever("devices: $name is done", ready = { chat().any { it.startsWith("[SkyFart] $name done in") } }) {
+            check("devices: $name is done", true)
+            forget()
+            Simulator.next()
+        }
+        val simon = SimulatorDevices.SimonSays
+        after(5) {
+            forget()
+            Simulator.start(Simulator.Run.DEVICES, sure = true)
+        }
+        whenever("devices: Simon Says is there", ready = { Simulator.run == Simulator.Run.DEVICES && Simulator.phaseName == "Simon Says" && mc.level!!.getBlockState(BlockPos(110, 121, 91)).block == Blocks.STONE_BUTTON })
+        after(10) { Simulator.onServer { press(BlockPos(110, 121, 91)) } }
+        for (round in 1..5) {
+            whenever("devices: Simon Says round $round", ready = { simon.accepting && simon.round == round })
+            after(14) {
+                val expected = simon.sequence.map { it.east() }
+                check("devices: Simon Says round $round is what the solver shows (${expected.size})", expected.size == round && SimonSays.clickInOrder.toList() == expected)
+                if (round == 3) screenshot("devices: Simon Says")
+                Simulator.onServer { simon.sequence.forEachIndexed { index, pos -> Simulator.later(1 + index * 3) { press(pos) } } }
+            }
+        }
+        doneIn("Simon Says")
+        whenever("devices: Arrow Align is there", ready = { Simulator.phaseName == "Arrow Align" && SimulatorDevices.Align.needed.isNotEmpty() })
+        after(40) {
+            // The solver follows server ticks, which only Hypixel and the simulator's pings count.
+            check("devices: Arrow Align needs what the solver shows (${SimulatorDevices.Align.needed})", ArrowAlign.clicksRemaining.toMap() == SimulatorDevices.Align.needed)
+            screenshot("devices: Arrow Align")
+            Simulator.onServer { for (tick in 1..7) Simulator.later(tick * 2) { SimulatorDevices.Align.click() } }
+        }
+        doneIn("Arrow Align")
+        val shot = LinkedHashSet<BlockPos>()
+        for (block in 1..9) {
+            whenever("devices: Sharp Shooter block $block", ready = { Simulator.phaseName == "Sharp Shooter" && SimulatorDevices.Shooter.lit.let { it != null && it !in shot && ArrowsDevice.targetPosition == it } }) {
+                val target = SimulatorDevices.Shooter.lit!!
+                shot += target
+                if (block == 5) screenshot("devices: Sharp Shooter")
+                Simulator.onServer { Simulator.summon("arrow", Vec3(target.x + 0.5, target.y + 0.5, 46.0), "Motion:[0.0,0.0,2.0],NoGravity:1b") }
+            }
+        }
+        doneIn("Sharp Shooter")
+        after(5) { check("devices: the solver marked nine different blocks", shot.size == 9) }
     }
 
     private fun cleanedUp() {

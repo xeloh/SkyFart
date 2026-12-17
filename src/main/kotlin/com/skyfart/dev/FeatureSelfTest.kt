@@ -138,7 +138,7 @@ internal object FeatureSelfTest {
         check("merged modules are gone: $gone", gone.isEmpty())
         val mode = WitherDragons.settings.getValue("Priority Mode") as SelectorSetting<*>
         val order = WitherDragons.settings.getValue("Priority Order") as RenderableSetting<*>
-        val open = WitherDragons.settings.getValue("Dragon Priority") as com.skyfart.clickgui.settings.impl.DropdownSetting
+        val open = WitherDragons.settings.getValue(WitherDragons.PRIORITY) as com.skyfart.clickgui.settings.impl.DropdownSetting
         open.value = true
         mode.reset()
         val shown = (0..2).associate { mode.value.name to order.isVisible.also { mode.cycle() } }
@@ -215,6 +215,7 @@ internal object FeatureSelfTest {
             serverCommand("tellraw @a \"§aSecond Wind Activated! §r§aYour Spirit Mask saved your life!\"")
             serverCommand("tellraw @a \"§aYour §r§9⚚ Bonzo's Mask §r§asaved your life!\"")
             // Without a picked location, a singleplayer world counts as a dungeon, where the quiver is below the map's slot.
+            SelfTest.serverSet(mc.player!!.inventory.selectedSlot, item(Items.BOW, "§aBow"))
             SelfTest.serverSet(9, item(Items.ARROW, "§fFlint Arrow", "§7Active Arrow: §fFlint Arrow", "§7Arrows Remaining: §a1,337"))
         }
         after(20) {
@@ -224,12 +225,15 @@ internal object FeatureSelfTest {
             check("mask timers: Spirit ${spirit.cooldown}, Bonzo ${bonzo.cooldown}, Phoenix ${phoenix.cooldown}", spirit.cooldown == 570 && bonzo.cooldown == 3570 && phoenix.cooldown == 0)
             check("mask timers: active first (${spirit.active})", spirit.active == 30)
             check("quiver: ${QuiverDisplay.quiver?.count} ${QuiverDisplay.quiver?.name}", QuiverDisplay.quiver?.count == 1337)
+            check("quiver: shown with a bow in hand", QuiverDisplay.shown)
             screenshot("mask timers and quiver")
+            SelfTest.serverSet(mc.player!!.inventory.selectedSlot, ItemStack.EMPTY)
             DevTools.picked = DevTools.Location.GARDEN
             SelfTest.serverSet(8, item(Items.FEATHER, "§fArrow", "§7Arrows Remaining: §a12"))
         }
         after(20) {
             check("quiver outside dungeons: ${QuiverDisplay.quiver?.count}", QuiverDisplay.quiver?.count == 12)
+            check("quiver: hidden without a bow", !QuiverDisplay.shown)
             check("mask timers start over in another lobby", MaskTimers.Saver.entries.all { it.cooldown == 0 })
             screenshot("low on arrows")
             DevTools.picked = DevTools.Location.REAL

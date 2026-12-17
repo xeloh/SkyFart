@@ -101,7 +101,7 @@ object ModuleManager {
             ScrollableTooltips, InventoryButtons, InventoryScale, NoCursorReset, StorageOverlay, ProtectItem, SlotBinding,
             ReplaceRomanNumerals, ContainerValue, WardrobeKeybinds, ProfileViewer,
             // HUD (Custom Crosshair has its own menu: /sf crosshair)
-            PerformanceHud, CoordinatesHud, KickTimer, CooldownDisplay, MaskTimers, QuiverDisplay, CustomCrosshair,
+            PerformanceHud, CoordinatesHud, KickTimer, CooldownDisplay, QuiverDisplay, CustomCrosshair,
             // Render (Animations & Size has its own menu: /sf animations)
             Fullbright, CameraUtils, BlockOutline, LavaOverlay, HidePlayers, CleanView, CleanMobs, EtherwarpDisplay, ItemAnimations,
             // Combat
@@ -109,7 +109,7 @@ object ModuleManager {
             // Dungeons
             DungeonMap, MapInfo, DungeonSplits, RoomClear, SecretClicked, DungeonWaypoints, SecretHitboxes, Highlight, DoorHighlight, BloodCamp, Mimic,
             MageBeam, RagnarockAlerts, PuzzleHud, PuzzleSolvers, LeapMenu, LividSolver, ThornFight, SpiritBear, TerracottaTimer, MaxorCrystals, WithersEsp,
-            TickTimers, KingRelics, SimonSays, ArrowAlign, ArrowsDevice, TerminalSolver, TerminalTimes, TerminalEsp, MelodyProgress, TerminalTitles, TerminalsStatus, WitherDragons,
+            MaskTimers, TickTimers, KingRelics, SimonSays, ArrowAlign, ArrowsDevice, TerminalSolver, TerminalTimes, MelodyProgress, TerminalTitles, TerminalsStatus, WitherDragons,
             // Kuudra
             KuudraSplits, KuudraInfo, KuudraDirection, KuudraAlerts, KuudraNametags, SupplyHelper, SupplyProgress, PearlWaypoints, KuudraWaypoints, NoPre, BuildHelper,
             FreshTools, StunTimer, RemovePerks, Vesuvius, KuudraTracker, ChestCap, KuudraKeys,

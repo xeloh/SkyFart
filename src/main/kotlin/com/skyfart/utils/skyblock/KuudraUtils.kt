@@ -15,6 +15,7 @@ import net.minecraft.world.entity.ai.attributes.Attributes
 import net.minecraft.world.entity.decoration.ArmorStand
 import net.minecraft.world.entity.monster.Giant
 import net.minecraft.world.entity.monster.cubemob.MagmaCube
+import net.minecraft.world.phys.Vec3
 import kotlin.jvm.optionals.getOrNull
 
 object KuudraUtils {
@@ -50,6 +51,31 @@ object KuudraUtils {
     private val partyFreshRegex = Regex("^Party > (\\[[^]]*?])? ?(\\w{1,16}): FRESH$")
     private val tierRegex = Regex("Kuudra's Hollow \\(T(\\d)\\)$")
     private val progressRegex = Regex("PROGRESS: (\\d+)%")
+
+    /** The pre spot you stand at when Elle leaves for the platform. */
+    fun preSpot(): Supply {
+        val position = mc.player?.blockPosition() ?: return Supply.None
+        return when {
+            Supply.Triangle.pickUpSpot.closerThan(position, 15.0) -> Supply.Triangle
+            Supply.X.pickUpSpot.closerThan(position, 30.0) -> Supply.X
+            Supply.Equals.pickUpSpot.closerThan(position, 15.0) -> Supply.Equals
+            Supply.Slash.pickUpSpot.closerThan(position, 15.0) -> Supply.Slash
+            else -> Supply.None
+        }
+    }
+
+    /** Which crate of [preSpot]'s player did not spawn, its own one or the second, when the giants are there. */
+    fun missingCrate(preSpot: Supply): Supply? {
+        fun spawned(supply: Supply, distance: Double) = giantZombies.any { supply.pickUpSpot.closerToCenterThan(Vec3(it.x, 76.0, it.z), distance) }
+        if (preSpot == Supply.None) return null
+        if (!spawned(preSpot, 18.0)) return preSpot
+        return when (preSpot) {
+            Supply.Triangle -> Supply.Shop.takeUnless { spawned(it, 18.0) }
+            Supply.X -> Supply.xCannon.takeUnless { spawned(it, 16.0) }
+            Supply.Slash -> Supply.Square.takeUnless { spawned(it, 20.0) }
+            else -> null
+        }
+    }
 
     init {
         TickTask(10) {

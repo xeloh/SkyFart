@@ -65,6 +65,8 @@ class ModuleConfig(file: File) {
             if (legacy.isEmpty()) continue
             val group = listOfNotNull(byName[module.name.lowercase()]) + legacy
             val on = group.any { it.get("enabled")?.asBoolean == true }
+            // Switches two of the entries have in common: one that was on decides.
+            val decided = hashSetOf<String>()
             for (entry in group) {
                 val settingObj = entry.get("settings")?.takeIf { it.isJsonObject }?.asJsonObject?.entrySet() ?: emptySet()
                 val wasOn = entry.get("enabled")?.asBoolean == true
@@ -77,8 +79,10 @@ class ModuleConfig(file: File) {
                         val setting = module.setting(key) ?: continue
                         // Old modules each had a Keybind; one without a key does not clear the key of another.
                         if (setting is KeybindSetting && value.asString == InputConstants.UNKNOWN.name) continue
-                        if (wasOn || !on || switch != null) (setting as? Saving)?.read(value, gson)
-                        else if (on && setting is BooleanSetting) setting.value = false
+                        if (wasOn || !on || switch != null) {
+                            (setting as? Saving)?.read(value, gson)
+                            decided += setting.name
+                        } else if (setting is BooleanSetting && setting.name !in decided) setting.value = false
                     } catch (e: Exception) {
                         logger.error("Error migrating setting $key into ${module.name} from config $file", e)
                     }

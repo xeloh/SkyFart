@@ -38,6 +38,7 @@ internal object SimulatorRuns {
         Simulator.Run.F6, Simulator.Run.M6 -> sadan(run)
         Simulator.Run.F7, Simulator.Run.M7 -> necron(run)
         Simulator.Run.T5 -> kuudra()
+        Simulator.Run.DEVICES -> SimulatorDevices.script
     }
 
     private fun MutableList<Phase>.phase(name: String, seconds: Int, at: Vec3? = null, yaw: Float = 0f, cleared: Int = 100, begin: () -> Unit) {
@@ -84,8 +85,8 @@ internal object SimulatorRuns {
         phase("Portal", 4) { say("[BOSS] The Watcher: You have proven yourself. You may pass.") }
     }
 
-    /** A second after the last words, so that the last split has a time. */
-    private fun defeated(boss: String) = later(20) { say("                          ☠ Defeated $boss in 02m 10s") }
+    /** A second after the last words, so that the last split has a time. What features that wait for the end of a run look for. */
+    private fun defeated(boss: String) = later(20) { say("                          ☠ Defeated $boss in 02m 10s", "                             > EXTRA STATS <") }
 
     private fun thorn(run: Simulator.Run) = Script(listOf("f4", "m4", "thorn"), BlockPos(5, 80, 5), { level ->
         clearFloor(level)

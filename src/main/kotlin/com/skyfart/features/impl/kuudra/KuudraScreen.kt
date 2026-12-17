@@ -1,6 +1,8 @@
 package com.skyfart.features.impl.kuudra
 
 import com.skyfart.clickgui.ModuleMenuScreen
+import com.skyfart.features.Addon
+import com.skyfart.features.Category
 
 /** The Kuudra menu (`/sf kuudra`). */
 object KuudraScreen : ModuleMenuScreen(
@@ -18,7 +20,7 @@ object KuudraScreen : ModuleMenuScreen(
         ),
         Tab(
             "Supply & Build",
-            Section("Supplies", SupplyHelper, SupplyProgress, NoPre),
+            Section("Supplies", SupplyHelper, SupplyProgress, NoPre, *Addon.modules(Category.KUUDRA)),
             Section("Build", BuildHelper, FreshTools),
         ),
         Tab("Stun & Alerts", Section("Stun & Alerts", StunTimer, KuudraAlerts)),

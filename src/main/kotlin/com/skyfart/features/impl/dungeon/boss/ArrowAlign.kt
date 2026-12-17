@@ -23,7 +23,7 @@ object ArrowAlign : Module(
     description = "Shows how many more clicks each arrow of the Arrow Align device needs."
 ) {
     private val recentClickTimestamps = mutableMapOf<Int, Long>()
-    private val clicksRemaining = mutableMapOf<Int, Int>()
+    internal val clicksRemaining = mutableMapOf<Int, Int>()
     private var currentFrameRotations: List<Int>? = null
     private var targetSolution: List<Int>? = null
     private val frameGridCorner = BlockPos(-2, 120, 75)
@@ -108,7 +108,7 @@ object ArrowAlign : Module(
     private fun calculateClicksNeeded(currentRotation: Int, targetRotation: Int): Int =
         (8 - currentRotation + targetRotation) % 8
 
-    private val possibleSolutions = listOf(
+    internal val possibleSolutions = listOf(
         listOf(7, 7, -1, -1, -1, 1, -1, -1, -1, -1, 1, 3, 3, 3, 3, -1, -1, -1, -1, 1, -1, -1, -1, 7, 1),
         listOf(-1, -1, 7, 7, 5, -1, 7, 1, -1, 5, -1, -1, -1, -1, -1, -1, 7, 5, -1, 1, -1, -1, 7, 7, 1),
         listOf(7, 7, -1, -1, -1, 1, -1, -1, -1, -1, 1, 3, -1, 7, 5, -1, -1, -1, -1, 5, -1, -1, -1, 3, 3),

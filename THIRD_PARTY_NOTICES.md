@@ -178,7 +178,7 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
     holds back a key's normal action while its own is active (`mixin/KeyMappingMixin.java`).
   - Dungeons, rewritten in SkyFart's own code (`features/impl/dungeon`):
     - `SecretHitboxes.kt` and `assets/skyfart/secrets.json`: the secret positions per room, from its `rooms-modern.json`.
-    - `InvisibleMobs.kt` (client edition only), `boss/ThornFight.kt`, `boss/MaxorCrystals.kt`, `boss/TerminalEsp.kt`, `boss/WithersEsp.kt` and the
+    - `InvisibleMobs.kt` (client edition only), `boss/ThornFight.kt`, `boss/MaxorCrystals.kt`, the boxes of `boss/TerminalsStatus.kt`, `boss/WithersEsp.kt` and the
       relic spawn timer in `boss/KingRelics.kt`: how the mobs, items and phases are recognized.
     - `boss/TerminalSimulator.kt` and `dev/MockMenus.kt`: the Melody timing in the simulator (the pause after a wrong
       click and in a new row).

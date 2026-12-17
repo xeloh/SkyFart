@@ -16,7 +16,6 @@ import com.skyfart.utils.alert
 import com.skyfart.utils.modMessage
 import com.skyfart.utils.skyblock.KuudraUtils
 import com.skyfart.utils.skyblock.Supply
-import net.minecraft.world.phys.Vec3
 
 object NoPre : Module(
     name = "Pre-Spot Alert",
@@ -45,47 +44,16 @@ object NoPre : Module(
 
             when {
                 preRegex.matches(message) -> {
-                    val playerLocation = mc.player?.blockPosition() ?: return@on
-                    preSpot = when {
-                        Supply.Triangle.pickUpSpot.closerThan(playerLocation, 15.0) -> Supply.Triangle
-                        Supply.X.pickUpSpot.closerThan(playerLocation, 30.0) -> Supply.X
-                        Supply.Equals.pickUpSpot.closerThan(playerLocation, 15.0) -> Supply.Equals
-                        Supply.Slash.pickUpSpot.closerThan(playerLocation, 15.0) -> Supply.Slash
-                        else -> Supply.None
-                    }
+                    preSpot = KuudraUtils.preSpot()
                     modMessage(if (preSpot == Supply.None) "§cDidn't register your pre-spot because you didn't get there in time." else "Pre-spot: ${preSpot.name}")
                 }
 
                 startRegex.matches(message) -> {
-                    if (preSpot == Supply.None) return@on
-                    var second = false
-                    var pre = false
-                    var msg = ""
-                    KuudraUtils.giantZombies.forEach { supply ->
-                        val supplyLoc = Vec3(supply.x, 76.0, supply.z)
-                        when {
-                            preSpot.pickUpSpot.closerToCenterThan(supplyLoc, 18.0) -> pre = true
-                            preSpot == Supply.Triangle && Supply.Shop.pickUpSpot.closerToCenterThan(supplyLoc, 18.0) -> second = true
-                            preSpot == Supply.X && Supply.xCannon.pickUpSpot.closerToCenterThan(supplyLoc, 16.0) -> second = true
-                            preSpot == Supply.Slash && Supply.Square.pickUpSpot.closerToCenterThan(supplyLoc, 20.0) -> second = true
-                        }
-                    }
-                    if (second && pre) return@on
-                    if (!pre && preSpot != Supply.None) msg = "No ${preSpot.name}!"
-                    else if (!second) {
-                        msg = when (preSpot) {
-                            Supply.Triangle -> "No Shop!"
-                            Supply.X -> "No xCannon!"
-                            Supply.Slash -> "No Square!"
-                            else -> return@on
-                        }
-                    }
-                    if (msg.isNotEmpty()) {
-                        missing = supplyFrom(msg) ?: missing
-                        alert("§c$msg")
-                        modMessage("§c$msg §7Tell your party!")
-                        if (showCratePriority) cratePriority(missing).takeIf { it.isNotEmpty() }?.let { modMessage("Crate Priority: §e$it") }
-                    }
+                    missing = KuudraUtils.missingCrate(preSpot) ?: return@on
+                    val msg = "No ${missing.name}!"
+                    alert("§c$msg")
+                    modMessage("§c$msg §7Tell your party!")
+                    if (showCratePriority) cratePriority(missing).takeIf { it.isNotEmpty() }?.let { modMessage("Crate Priority: §e$it") }
                 }
 
                 partyRegex.matches(message) -> {
@@ -117,8 +85,6 @@ object NoPre : Module(
         // Square has no pile of its own: it fills the one whose crate is missing.
         return if (crate == Supply.Square) "Go Square, place on ${crateName(missing)}" else "Go ${crateName(crate)}"
     }
-
-    private fun supplyFrom(message: String): Supply? = Supply.entries.find { message == "No ${it.name}!" }
 
     private enum class CrateOrder { STANDARD, MY_ORDER }
 

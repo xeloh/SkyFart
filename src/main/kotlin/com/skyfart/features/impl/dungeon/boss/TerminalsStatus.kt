@@ -3,8 +3,10 @@
  */
 package com.skyfart.features.impl.dungeon.boss
 
+import com.skyfart.clickgui.settings.RenderableSetting.Companion.withDependency
 import com.skyfart.clickgui.settings.impl.BooleanSetting
 import com.skyfart.clickgui.settings.impl.ColorSetting
+import com.skyfart.clickgui.settings.impl.NumberSetting
 import com.skyfart.clickgui.settings.impl.SelectorSetting
 import com.skyfart.events.EntityEvent
 import com.skyfart.events.LevelEvent
@@ -26,11 +28,14 @@ import net.minecraft.world.entity.decoration.ArmorStand
 import net.minecraft.world.phys.AABB
 import net.minecraft.world.phys.Vec3
 
+/** The box fill and the distance limit come from LayBalt-QOL's Terminal ESP (The Unlicense), which was a module of its own. */
 object TerminalsStatus : Module(
     name = "Terminals Status",
     category = Category.DUNGEONS,
-    description = "Shows inactive terminals, devices and levers."
+    description = "Marks the terminals, devices and levers that are still inactive, and shows how many are done."
 ) {
+    override val legacyNames get() = listOf("Terminal ESP")
+
     private val hud by HUD("Term Info", "Shows information about the terminals, levers and devices in the dungeon.", example = {
         drawTermInfo()
         getStringWidth("§Levers §a0§8/§a5") to 36
@@ -46,6 +51,8 @@ object TerminalsStatus : Module(
     }
     private val show by SelectorSetting("Show", Show.All, desc = "Which inactive waypoints to show.")
     private val style by SelectorSetting("Style", Style.Full, desc = "How the inactive waypoints are rendered.")
+    private val boxStyle by SelectorSetting("Box Style", BoxStyle.OUTLINE, desc = "How the boxes are drawn: filled, an outline, or both.").withDependency { style.box }
+    private val distance by NumberSetting("Distance", 0, 0..150, 5, desc = "Only marks what is this close; about 60 is one section. 0: everything.", unit = " blocks")
     private val color by ColorSetting("Waypoint color", Colors.MINECRAFT_YELLOW, true, desc = "The color of the waypoints.")
     private val throughWalls get() = optional("Through Walls")
     private val hideDefault by BooleanSetting("Hide Default", true, desc = "Hides Hypixel's floating names above inactive waypoints.")
@@ -82,7 +89,7 @@ object TerminalsStatus : Module(
         companion object {
             fun of(name: String): Kind? = when (name) {
                 "Inactive Terminal" -> Terminal
-                "Inactive" -> Device
+                "Inactive", "Inactive Device" -> Device
                 "Not Activated" -> Lever
                 else -> if (name.containsOneOf("Inactive", "Not Activated", "CLICK HERE", ignoreCase = true)) Other else null
             }
@@ -169,9 +176,11 @@ object TerminalsStatus : Module(
 
         on<RenderExtractEvent> {
             if (inactive.isEmpty() || DungeonUtils.getF7Phase() != M7Phases.P3) return@on
+            val eyes = mc.player?.eyePosition ?: return@on
             inactive.values.forEach { waypoint ->
                 if (!waypoint.kind.shown) return@forEach
-                if (style.box) drawWireFrameBox(waypoint.box, color, depth = !throughWalls)
+                if (distance > 0 && !waypoint.box.center.closerThan(eyes, distance.toDouble())) return@forEach
+                if (style.box) drawStyledBox(waypoint.box, color, boxStyle, !throughWalls)
                 if (style.text) drawText(waypoint.label, waypoint.textPos, 1.5f, true)
                 if (style.beacon) drawBeaconBeam(waypoint.beaconPos, color)
             }

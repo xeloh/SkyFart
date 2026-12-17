@@ -124,7 +124,8 @@ object DungeonStats {
         60000000, 75000000, 93000000, 116250000,
     )
 
-    private fun level(xp: Double): Double {
+    /** The Catacombs or class level for [xp], past 50 as Hypixel counts it on. */
+    fun level(xp: Double): Double {
         var left = xp.coerceAtLeast(0.0)
         LEVELS.forEachIndexed { level, needed ->
             if (left < needed) return level + left / needed

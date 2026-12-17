@@ -10,6 +10,7 @@ import kotlinx.coroutines.launch
 import net.fabricmc.fabric.api.entity.FakePlayer
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents
+import net.minecraft.ChatFormatting
 import net.minecraft.client.player.RemotePlayer
 import net.minecraft.core.BlockPos
 import net.minecraft.network.chat.Component
@@ -35,7 +36,8 @@ import net.minecraft.world.scores.criteria.ObjectiveCriteria
 import java.util.UUID
 
 /**
- * Pretended runs of F4/M4, F6/M6, F7/M7 and Kuudra T5 for a singleplayer world (`/sf dev sim`). The world's own server
+ * Pretended runs of F4/M4, F6/M6, F7/M7 and Kuudra T5, and three F7 devices to practice ([SimulatorDevices]), for a
+ * singleplayer world (`/sf dev sim`). The world's own server
  * plays Hypixel: it sends the sidebar, the tab list, the chat lines, the mobs and the blocks of every phase, so the
  * features read them the same way as in a real run. The phases are in [SimulatorRuns].
  *
@@ -48,9 +50,10 @@ object Simulator {
 
     enum class Run(val id: String, val location: DevTools.Location) {
         F4("f4", DevTools.Location.F4), F6("f6", DevTools.Location.F6), F7("f7", DevTools.Location.F7), T5("t5", DevTools.Location.T5),
-        M4("m4", DevTools.Location.M4), M6("m6", DevTools.Location.M6), M7("m7", DevTools.Location.M7);
+        M4("m4", DevTools.Location.M4), M6("m6", DevTools.Location.M6), M7("m7", DevTools.Location.M7),
+        DEVICES("devices", DevTools.Location.F7);
 
-        val label get() = location.label
+        val label get() = if (this == DEVICES) "Devices" else location.label
     }
 
     /** One part of a run. It begins with you at [at] (null: where you are), and the next one follows after [seconds]. */
@@ -61,7 +64,7 @@ object Simulator {
 
     private class Later(var ticks: Int, val run: () -> Unit)
 
-    private const val TAG = "skyfart_sim"
+    internal const val TAG = "skyfart_sim"
     private const val SIDEBAR = "SBScoreboard"
     private const val SETTLE_TICKS = 15
     private const val PREFIX = "§f[SkyFart Sim] §7"
@@ -111,6 +114,7 @@ object Simulator {
             agreed = null
         }
         TestItems.init()
+        SimulatorDevices.init()
     }
 
     // --- from the menu and the commands, on the client
@@ -212,6 +216,16 @@ object Simulator {
         }
     }
 
+    /** A line of `/party list`, colored: the SkyBlock API reads the color of each dot (green: online) and fails without one. */
+    private fun partyLine(title: String, names: List<String>) {
+        val line = Component.literal(title).withStyle(ChatFormatting.YELLOW)
+        for (name in names) {
+            line.append(Component.literal("[MVP+] $name").withStyle(ChatFormatting.AQUA))
+            line.append(Component.literal(" ● ").withStyle(ChatFormatting.GREEN))
+        }
+        player.sendSystemMessage(line)
+    }
+
     /** The first phase begins when the arena is there. */
     private fun ready(script: SimulatorRuns.Script) {
         phases = script.phases
@@ -219,6 +233,11 @@ object Simulator {
             if (Arena.busy) return later(1, ::check)
             preparing = false
             started = ticks
+            // You lead a party with the players of the tab list.
+            if (run != Run.DEVICES) {
+                partyLine("Party Leader: ", listOf(selfName))
+                partyLine("Party Members: ", party.map { it.first })
+            }
             advance()
         }
         later(1, ::check)
@@ -264,7 +283,10 @@ object Simulator {
     private fun clean(server: MinecraftServer, now: Boolean) {
         val session = session ?: return
         val player = server.playerList.getPlayer(session.player)
-        if (player != null) reset(player)
+        if (player != null) {
+            reset(player)
+            if (run != null && run != Run.DEVICES) say("You left the party.")
+        }
         this.session = null
         run = null
         phases = emptyList()
@@ -398,7 +420,7 @@ object Simulator {
         val kuudra = run == Run.T5
         lines.clear()
         lines += "§701/01/26 §8m1SIM"
-        lines += if (kuudra) " §7⏣ §cKuudra's Hollow §8(T5)" else " §7⏣ §cThe Catacombs §7(${run.label})"
+        lines += if (kuudra) " §7⏣ §cKuudra's Hollow §8(T5)" else " §7⏣ §cThe Catacombs §7(${run.location.label})"
         if (!kuudra) lines += "§fCleared: §a$cleared% §8(180)"
         lines += "§fTime Elapsed: §a${time()}"
 

@@ -114,7 +114,7 @@ object DevScreen : SkyFartScreen(Component.literal("Developer Tools")) {
     private fun Runs() {
         Gap()
         ButtonRow(listOf(Simulator.Run.F4, Simulator.Run.F6, Simulator.Run.F7, Simulator.Run.T5), { it.label }, { Simulator.run == it }, MIDDLE) { begin(it) }
-        ButtonRow(listOf(Simulator.Run.M4, Simulator.Run.M6, Simulator.Run.M7), { it.label }, { Simulator.run == it }, MIDDLE) { begin(it) }
+        ButtonRow(listOf(Simulator.Run.M4, Simulator.Run.M6, Simulator.Run.M7, Simulator.Run.DEVICES), { it.label }, { Simulator.run == it }, MIDDLE) { begin(it) }
         ButtonRow(listOf("Next Phase", "Stop", "Map Folder"), { it }, { false }, MIDDLE) {
             when (it) {
                 "Next Phase" -> Simulator.next()

@@ -98,7 +98,8 @@ import kotlin.math.ceil
  *
  * With `SKYFART_SELFTEST=packets` only the mixin audit and [PacketSelfTest] run, with `terminals` only its terminals,
  * with `menus` only its menus, with `features` the [FeatureSelfTest],
- * with `simulator` the simulator of `/sf dev`, the Master Switch and the update notice ([SimulatorSelfTest]).
+ * with `simulator` the simulator of `/sf dev`, the Master Switch and the update notice ([SimulatorSelfTest]),
+ * with `devices` only its practice devices.
  *
  * Every line is logged with the `[SkyFart SelfTest]` prefix; checks log `PASS` or `FAIL`.
  */
@@ -114,7 +115,7 @@ object SelfTest {
     private var failures = 0
 
     private val mode = System.getenv("SKYFART_SELFTEST")
-    private val packetsOnly = mode in setOf("packets", "terminals", "menus", "simulator", "features")
+    private val packetsOnly = mode in setOf("packets", "terminals", "menus", "simulator", "devices", "features")
 
     val enabled: Boolean
         get() = FabricLoader.getInstance().isDevelopmentEnvironment && (packetsOnly || mode == "1")
@@ -146,7 +147,7 @@ object SelfTest {
                 next(Phase.WORLD)
             }
             Phase.WORLD -> if (!packetsOnly) worldStep() else if (when (mode) {
-                    "simulator" -> SimulatorSelfTest.step()
+                    "simulator", "devices" -> SimulatorSelfTest.step()
                     "features" -> FeatureSelfTest.step()
                     else -> PacketSelfTest.step()
                 }

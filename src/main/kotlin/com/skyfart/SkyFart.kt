@@ -102,7 +102,7 @@ object SkyFart : ClientModInitializer {
         WorldRenderer.init()
         listOf(
             EventDispatcher, TickTasks, LocationUtils, KuudraUtils, DungeonListener, DungeonScan,
-            ActionBarListener, SplitsManager, PersonalBestTracker, TerminalUtils, CustomGUIImpl,
+            ActionBarListener, SplitsManager, PersonalBestTracker, TerminalUtils, PartyTracker, CustomGUIImpl,
         ).forEach(EventBus::subscribe)
         ModuleManager.init()
         DevTools.init()

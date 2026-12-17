@@ -14,6 +14,7 @@ import com.skyfart.dev.SelfTest.log
 import com.skyfart.dev.SelfTest.screenshot
 import com.skyfart.dev.SelfTest.serverCommand
 import com.skyfart.events.ScreenEvent
+import com.skyfart.features.Addon
 import com.skyfart.features.Category
 import com.skyfart.features.Module
 import com.skyfart.features.ModuleManager
@@ -93,7 +94,7 @@ internal object PacketSelfTest {
     private val previous = HashMap<Module, Boolean>()
 
     private val phase1: List<Module>
-        get() = ModuleManager.modules.values.filter { it.category == Category.DUNGEONS || it.category == Category.KUUDRA }
+        get() = ModuleManager.modules.values.filter { it.category == Category.DUNGEONS || it.category == Category.KUUDRA } - Addon.all.flatMap { it.modules }.toSet()
 
     private var baseline: Map<Pair<String, String?>, Int> = emptyMap()
 
@@ -171,7 +172,7 @@ internal object PacketSelfTest {
             check("animation presets: an empty file holds none", listOf("", "  ", "null", "{}").all { text -> ItemAnimations.readPresets(text).let { it.first.isEmpty() && it.second.isEmpty() } })
             check("animation presets: deleted ones may be null", ItemAnimations.readPresets("""{"_deletedDefaults":null}""").second.isEmpty())
         }
-        val dropdown = WitherDragons.settings.getValue("Dragon Priority") as DropdownSetting
+        val dropdown = WitherDragons.settings.getValue(WitherDragons.PRIORITY) as DropdownSetting
         val mode = WitherDragons.settings.getValue("Priority Mode") as SelectorSetting<*>
         val crates = NoPre.settings.getValue("Crate Priority") as SelectorSetting<*>
         fun order(module: Module, name: String) = module.settings.getValue(name) as OrderSetting<*>

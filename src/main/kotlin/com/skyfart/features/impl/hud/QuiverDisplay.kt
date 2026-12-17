@@ -19,6 +19,7 @@ import com.skyfart.utils.render.text
 import com.skyfart.utils.skyblock.SkyBlockLocation
 import com.skyfart.utils.skyblock.dungeon.DungeonUtils
 import net.minecraft.client.gui.GuiGraphicsExtractor
+import net.minecraft.world.item.BowItem
 import net.minecraft.world.item.ItemStack
 import net.minecraft.world.item.Items
 
@@ -29,17 +30,21 @@ import net.minecraft.world.item.Items
 object QuiverDisplay : Module(
     name = "Quiver Display",
     category = Category.HUD,
-    description = "Shows the arrows left in your quiver, and which kind you are shooting.",
+    description = "While you hold a bow: the arrows left in your quiver, and which kind you are shooting.",
 ) {
     private val showName by BooleanSetting("Show Name", true, desc = "Shows the arrow's name.")
     private val countColor by ColorSetting("Count Color", Colors.MINECRAFT_GREEN, true, desc = "Color of the number of arrows.")
     private val lowAt: Int by NumberSetting("Low Arrows", 200, 0..1000, 10, desc = "The number turns red when there are this many arrows or fewer.")
 
+    private val alwaysShow by BooleanSetting("Always Show", false, desc = "Also shows the last known number while you are not holding a bow.")
+
     private val hud by HUD("Quiver HUD", "Arrows left in your quiver.", toggleable = false, example = {
         drawQuiver(Quiver(ItemStack(Items.ARROW), "§fFlint Arrow", 1234))
     }) {
-        if (SkyBlockLocation.inSkyBlock) quiver?.let { drawQuiver(it) }
+        if (shown) quiver?.let { drawQuiver(it) }
     }
+
+    internal val shown: Boolean get() = SkyBlockLocation.inSkyBlock && (alwaysShow || mc.player?.mainHandItem?.item is BowItem)
 
     class Quiver(val icon: ItemStack, val name: String, val count: Int)
 

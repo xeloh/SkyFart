@@ -48,7 +48,8 @@ object ArrowsDevice : Module(
     private val deviceCompleteRegex = Regex("^(.{1,16}) completed a device! \\((\\d)/(\\d)\\)$")
     private val roomBoundingBox = AABB(20.0, 100.0, 30.0, 89.0, 151.0, 51.0)
     private val markedPositions = mutableSetOf<BlockPos>()
-    private var targetPosition: BlockPos? = null
+    internal var targetPosition: BlockPos? = null
+        private set
     private var isDeviceComplete = false
 
     private data class AimPosition(val position: Vec3, val coveredBlocks: Set<BlockPos>, val distance: Double)
@@ -115,6 +116,12 @@ object ArrowsDevice : Module(
         }
     }
 
+    /** For the practice device of `/sf dev`, which can be done more than once in a world. */
+    internal fun restart() {
+        reset()
+        isDeviceComplete = false
+    }
+
     private fun onComplete(method: String) {
         isDeviceComplete = true
 
@@ -172,7 +179,7 @@ object ArrowsDevice : Module(
     private fun BlockPos.midpoint(other: BlockPos): Vec3 =
         Vec3((x + other.x) / 2.0 + 0.5, y.toDouble() + 0.5, z.toDouble() + 0.5)
 
-    private val devicePositions = listOf(
+    internal val devicePositions = listOf(
         BlockPos(68, 130, 50), BlockPos(66, 130, 50), BlockPos(64, 130, 50),
         BlockPos(68, 128, 50), BlockPos(66, 128, 50), BlockPos(64, 128, 50),
         BlockPos(68, 126, 50), BlockPos(66, 126, 50), BlockPos(64, 126, 50)

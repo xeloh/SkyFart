@@ -7,6 +7,7 @@ import com.skyfart.features.impl.dungeon.boss.*
 import com.skyfart.features.impl.dungeon.dungeonwaypoints.DungeonWaypoints
 import com.skyfart.features.impl.dungeon.map.DungeonMap
 import com.skyfart.features.impl.dungeon.puzzlesolvers.PuzzleSolvers
+import com.skyfart.features.impl.hud.MaskTimers
 
 /** The Dungeons menu (`/sf dungeon`). */
 object DungeonScreen : ModuleMenuScreen(
@@ -15,7 +16,7 @@ object DungeonScreen : ModuleMenuScreen(
         Tab(
             "Map & Score",
             Section("Map & Score", DungeonMap, MapInfo),
-            Section("Run", DungeonSplits, Mimic, RagnarockAlerts),
+            Section("Run", DungeonSplits, MaskTimers, Mimic, RagnarockAlerts),
         ),
         Tab(
             "Rooms & Secrets",
@@ -30,7 +31,7 @@ object DungeonScreen : ModuleMenuScreen(
         ),
         Tab(
             "F7 / M7 Solvers",
-            Section("Terminals", TerminalSolver, TerminalEsp, TerminalsStatus, TerminalTimes, TerminalTitles, MelodyProgress),
+            Section("Terminals", TerminalSolver, TerminalsStatus, TerminalTimes, TerminalTitles, MelodyProgress),
             Section("Devices", SimonSays, ArrowAlign, ArrowsDevice),
             Section("Bosses", MaxorCrystals, WithersEsp, TickTimers),
         ),

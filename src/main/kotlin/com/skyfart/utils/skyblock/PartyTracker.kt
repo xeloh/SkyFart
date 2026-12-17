@@ -1,11 +1,11 @@
 package com.skyfart.utils.skyblock
 
 import com.skyfart.SkyFart.mc
+import com.skyfart.events.MessageEvent
+import com.skyfart.events.core.on
 import com.skyfart.utils.PlayerNames.NAME
 import com.skyfart.utils.PlayerNames.RANK
-import net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents
-import net.minecraft.ChatFormatting
 
 /**
  * Who is in your party and who leads it, followed through Hypixel's party messages.
@@ -18,6 +18,7 @@ object PartyTracker {
     private val joinedSelf = Regex("^You have joined $RANK$NAME'?s? party!$")
     private val joined = Regex("^$RANK$NAME joined the party\\.$")
     private val finderJoined = Regex("^Party Finder > $RANK$NAME joined the (?:dungeon )?group! .*$")
+    private val finderQueued = Regex("^Party Finder > Your (?:party|group) has been queued in the .*finder!$")
     private val left = listOf(
         Regex("^$RANK$NAME has left the party\\.$"),
         Regex("^$RANK$NAME has been removed from the party\\.$"),
@@ -48,13 +49,20 @@ object PartyTracker {
 
     private val self: String get() = mc.user.name
 
+    /** You lead it for sure, as far as Hypixel's messages say. */
+    val leads: Boolean get() = leader?.equals(self, ignoreCase = true) == true
+
+    /** Nothing says that you are in a party. Also the case when you joined one before starting the game. */
+    val isEmpty: Boolean get() = members.none { !it.equals(self, true) }
+
+    operator fun contains(name: String): Boolean = members.any { it.equals(name, true) }
+
     /** False only when somebody else is known to lead the party. */
     val mayLead: Boolean get() = leader?.equals(self, ignoreCase = true) != false
 
     fun init() {
-        ClientReceiveMessageEvents.GAME.register { message, overlay ->
-            if (!overlay) ChatFormatting.stripFormatting(message.string)?.lines()?.forEach { onLine(it.trim()) }
-        }
+        // Also sent for messages that Chat Bloat hides.
+        on<MessageEvent.Chat> { message.lines().forEach { onLine(it.trim()) } }
         ClientPlayConnectionEvents.DISCONNECT.register { _, _ -> mc.execute(::clear) }
     }
 
@@ -76,7 +84,19 @@ object PartyTracker {
             members += self
             return
         }
-        (joined.find(line) ?: finderJoined.find(line))?.let { members += it.groupValues[1]; return }
+        finderJoined.find(line)?.let {
+            // You joined somebody else's group.
+            if (it.groupValues[1].equals(self, true)) clear()
+            members += it.groupValues[1]
+            return
+        }
+        // Only the leader can do that.
+        if (finderQueued.matches(line)) {
+            leader = self
+            members += self
+            return
+        }
+        joined.find(line)?.let { members += it.groupValues[1]; return }
         left.firstNotNullOfOrNull { it.find(line) }?.let { members -= it.groupValues[1]; return }
         transferLeave.find(line)?.let {
             leader = it.groupValues[1]

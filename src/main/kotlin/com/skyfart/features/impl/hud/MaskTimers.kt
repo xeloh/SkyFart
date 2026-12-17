@@ -32,7 +32,7 @@ import net.minecraft.world.entity.EquipmentSlot
  */
 object MaskTimers : Module(
     name = "Mask Timers",
-    category = Category.HUD,
+    category = Category.DUNGEONS,
     description = "Shows when Spirit Mask, Bonzo's Mask and Phoenix Pet are ready again, and how long they still protect you.",
 ) {
     private val spirit by BooleanSetting("Spirit Mask", true, desc = "Shows the Spirit Mask.")
