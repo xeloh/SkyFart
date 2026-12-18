@@ -59,9 +59,10 @@ class ModuleConfig(file: File) {
         val entries = jsonArray.mapNotNull { runCatching { it.asJsonObject }.getOrNull() }
         val byName = entries.associateBy { it.get("name")?.asString?.lowercase() }
         val migrated = hashSetOf<String>()
+        val moved = modules.values.associateWith { takeMoved(it, byName) }
         keepUnknown(entries)
         for (module in this.modules.values) {
-            val legacy = module.legacyNames.mapNotNull { byName[it.lowercase()] }
+            val legacy = module.legacyNames.mapNotNull { byName[it.lowercase()] } + moved.getValue(module)
             if (legacy.isEmpty()) continue
             val group = listOfNotNull(byName[module.name.lowercase()]) + legacy
             val on = group.any { it.get("enabled")?.asBoolean == true }
@@ -117,6 +118,22 @@ class ModuleConfig(file: File) {
             }
         }
     }
+
+    /**
+     * Takes [Module.movedSettings] out of the entries of the modules they were in. Each becomes an entry of its own for
+     * the merge in [load], which is on if the setting did something: so it keeps working, and turns nothing on that was off.
+     */
+    private fun takeMoved(module: Module, byName: Map<String?, JsonObject>): List<JsonObject> =
+        module.movedSettings.mapNotNull { (setting, from) ->
+            val entry = byName[from.lowercase()] ?: return@mapNotNull null
+            val value = (entry.get("settings") as? JsonObject)?.remove(setting) ?: return@mapNotNull null
+            val on = entry.get("enabled")?.asBoolean == true && value == JsonPrimitive(true)
+            JsonObject().apply {
+                addProperty("name", from)
+                addProperty("enabled", on)
+                add("settings", JsonObject().apply { add(setting, value) })
+            }
+        }
 
     private fun keepUnknown(entries: List<JsonObject>) {
         val merged = modules.values.flatMapTo(hashSetOf()) { module -> module.legacyNames.map { it.lowercase() } }

@@ -213,7 +213,8 @@ shows its changes in the game (the same as `/sf changelog`). The message comes 1
   `Cooldown: Ns` line, its cooldown shows as a durability bar on the item that fills back up, in the *Color* you pick. Hypixel's
   "on cooldown" and "not enough mana" messages correct the timer.
 - **Quiver Display**: the arrows left in your quiver and which kind you are shooting, red when there are few (*Low Arrows*).
-  Shown while you hold a bow. With *Always Show* it stays, with the number from the last time you held one.
+  Shown while you hold a bow. With *Always Show* it stays, with the last known number.
+  Opening the **Quiver** menu counts the arrows in it, and keeps counting as you add, remove or swap them.
 - **Custom Crosshair** (`/sf crosshair`): replaces the vanilla crosshair (size, thickness, gap, center dot,
   outline; white, grey or a custom colour), with a live preview in its menu, pixel for pixel as large as in game at your GUI scale. Vanilla still decides
   when the crosshair shows and draws the attack indicator.
@@ -227,8 +228,6 @@ shows its changes in the game (the same as `/sf changelog`). The message comes 1
     the Nether portal texture over the screen.
   - *Remove Nausea Effect*: no screen warping or texture from nausea.
   - *Remove Lava Overlay*: no dense orange fog while you are in lava.
-  - *Remove Loading Screen* (off by default): the world instead of "Loading terrain..." when you change islands. You still cannot
-    move until it is loaded, and the server hears that you are ready at the same moment.
 - **Block Outline**: the outline of the block you look at in your own color (with alpha) and thickness, with an
   optional translucent fill.
 - **Lava Overlay** (was *Lava to Water*; settings carry over): draws lava with the water texture, optionally tinted
@@ -340,10 +339,19 @@ sight: walls cover them.
   - Only drawing changes, so commands and copied chat use real names, and the chat history shows them again as soon as
     you turn Streamer Mode off. It does not hide what you type in the chat box, or player heads used as items. A username that is also a common word (`Diamond`) is only replaced after a rank, level or channel or
     before a colon, so that other text stays intact.
-- **Tweaker**: *Hide Recipe Book* (the button), *Hide Held Item Name* (above the hotbar), and *Reconnect* (on by default):
-  pressing *Disconnect* on the pause screen of a server asks (in Minecraft's own style) whether to *Leave Server*
-  (back to the server list) or *Reconnect* (leave and join again); Escape goes back. The disconnect screen after a kick
-  or timeout gets a *Reconnect* button next to *Back to Server List*. Singleplayer and Realms are not affected.
+- **Tweaks** (was *Tweaker*; settings carry over):
+  - *Remove Loading Screen* (off by default): the world instead of "Loading terrain..." when you change islands. You still cannot
+    move until it is loaded, and the server hears that you are ready at the same moment.
+  - *Borderless Fullscreen* (off by default): fullscreen as a borderless window covering the monitor, so Alt-Tab does not
+    minimize the game (on 26.3 it keeps the game's own borderless mode on). Works best with *Video Settings →
+    Exclusive Fullscreen: Off*.
+  - *Mute Game Audio on Alt Tab* (off by default): mutes the game while its window is in the background; set *Background
+    Volume* above 0% to keep some sound instead.
+  - *Reconnect* (on by default): pressing *Disconnect* on the pause screen of a server asks (in Minecraft's own style)
+    whether to *Leave Server* (back to the server list) or *Reconnect* (leave and join again); Escape goes back. The
+    disconnect screen after a kick or timeout gets a *Reconnect* button next to *Back to Server List*. Singleplayer and
+    Realms are not affected.
+  - *Hide Recipe Book* (the button) and *Hide Held Item Name* (above the hotbar), both off by default.
 - **Mining Fixes** (was *Drill Fix*; settings carry over): *Drill Fix*: fuel and stat updates on drills and other tools no longer reset the hand animation while mining.
   *All Items* covers everything with a SkyBlock UUID. *Keep Break Progress* (off by default) also stops such an
   update from aborting and restarting the block you are breaking; it changes which break packets are sent.
@@ -355,11 +363,6 @@ sight: walls cover them.
   for you. Whatever Minecraft normally does with such a key is off meanwhile: with attack on Space, Space does not
   jump. *Only In Garden* (on by default) limits this to the SkyBlock Garden, and it never applies while a menu or the
   chat is open. Minecraft's key bind settings are not changed, so everywhere else the keys do what they always did.
-- **Mute Game Audio on Alt Tab**: mutes the game while its window is in the background; set *Background
-  Volume* above 0% to keep some sound instead.
-- **Borderless Fullscreen**: fullscreen as a borderless window covering the monitor, so Alt-Tab does not
-  minimize the game (on 26.3 it keeps the game's own borderless mode on). Works best with *Video Settings →
-  Exclusive Fullscreen: Off*.
 - **Sound Mixer** (`/sf sounds`): a volume (0-100 %) and an on/off switch for every sound, in a searchable menu
   that lists recently heard and changed sounds (as of opening the menu or pressing *Refresh*, so rows never
   jump while you browse); sounds show readable names (`Ender Dragon Hurt`) with the raw id beside them, and the

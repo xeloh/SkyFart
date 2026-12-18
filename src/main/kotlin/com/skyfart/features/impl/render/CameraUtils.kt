@@ -15,7 +15,6 @@ import net.minecraft.world.entity.LivingEntity
  * - Front camera: `MinecraftMixin` (the perspective key)
  * - Fire and water overlays: `ScreenEffectRendererMixin`; portal overlay: `HudMixin`
  * - Lava fog: `FogRendererMixin`
- * - Loading terrain screen: `ClientPacketListenerMixin`
  * - Nausea: `LivingEntityMixin` (the strength the screen warp and the nausea texture are drawn with)
  */
 object CameraUtils : Module(
@@ -37,12 +36,8 @@ object CameraUtils : Module(
     private val noNausea by BooleanSetting("Remove Nausea Effect", true, desc = "Removes the screen warping and texture of nausea.")
     private val noPortal by BooleanSetting("Remove Portal Overlay", false, desc = "Hides the swirling Nether portal texture over the screen.")
 
-    private val noLoading by BooleanSetting("Remove Loading Screen", false, desc = "Shows the world right away instead of \"Loading terrain...\" when you change islands. You still cannot move until it is loaded.")
-
     /** Overlays skipped, for the self-test. */
     var hiddenLava = 0
-        private set
-    var skippedLoading = 0
         private set
     var hiddenFire = 0
         private set
@@ -62,10 +57,6 @@ object CameraUtils : Module(
 
     @JvmStatic
     fun hideLava(): Boolean = (enabled && noLava).also { if (it) hiddenLava++ }
-
-    /** Only the screen: the client tells the server that it is ready at the same time as with it. */
-    @JvmStatic
-    fun hideLoading(): Boolean = (enabled && noLoading).also { if (it) skippedLoading++ }
 
     @JvmStatic
     fun hidePortal(): Boolean = enabled && noPortal

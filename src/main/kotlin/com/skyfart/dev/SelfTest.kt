@@ -35,7 +35,7 @@ import com.skyfart.features.impl.inventory.ReplaceRomanNumerals
 import com.skyfart.features.impl.inventory.ScrollableTooltips
 import com.skyfart.features.impl.inventory.StorageCache
 import com.skyfart.features.impl.inventory.StorageOverlay
-import com.skyfart.features.impl.misc.Tweaker
+import com.skyfart.features.impl.misc.Tweaks
 import com.skyfart.features.impl.inventory.WardrobeKeybinds
 import com.skyfart.mixin.AbstractContainerScreenAccessor
 import com.skyfart.mixin.ChatComponentAccessor
@@ -84,7 +84,7 @@ import kotlin.math.ceil
  * 1. Title screen: audits every mixin (forces all targets to load, so a broken injector fails here),
  *    screenshots the ClickGUI and the HUD editor.
  * 2. Creates a fresh singleplayer world and checks the Batch 1 features there (Compact Chat, Copy Chat,
- *    Transparent Chat, Command Aliases, Inventory Scale, Container Background, Tweaker, Scrollable Tooltips),
+ *    Transparent Chat, Command Aliases, Inventory Scale, Container Background, Tweaks, Scrollable Tooltips),
  *    with screenshots of the chat and the inventory.
  * 3. Batch 2 in the same world: Roman numeral conversion (text, styled components, item tooltips), SkyBlock item
  *    data and price keys, Protect Item (drop key, throw in the inventory, trade/salvage/sell menus), Container
@@ -187,7 +187,7 @@ object SelfTest {
         mc.gui.toastManager().clear()
         when (tick++) {
             40 -> {
-                listOf(ChatTweaks, CommandAliases, StorageOverlay, InventoryScale, ScrollableTooltips, Tweaker).forEach(::enable)
+                listOf(ChatTweaks, CommandAliases, StorageOverlay, InventoryScale, ScrollableTooltips, Tweaks).forEach(::enable)
                 setNumber(InventoryScale, "Scale", 0.75f)
                 setNumber(StorageOverlay, "Opacity", 0)
 

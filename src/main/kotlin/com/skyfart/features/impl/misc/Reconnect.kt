@@ -17,15 +17,15 @@ import net.minecraft.client.multiplayer.resolver.ServerAddress
 import net.minecraft.network.chat.Component
 
 /**
- * Part of [Tweaker]: a Reconnect button next to *Back to Server List* on the disconnect screen, and a question with the same choice when you
+ * Part of [Tweaks]: a Reconnect button next to *Back to Server List* on the disconnect screen, and a question with the same choice when you
  * press *Disconnect* on the pause screen ([DisconnectScreen]). Hooks: `ConnectScreenMixin` (the server last connected
  * to), `DisconnectedScreenMixin` (the button) and `PauseScreenMixin` (the question). The idea is Patcher's, the code is
  * SkyFart's own.
  */
 object Reconnect {
-    /** Registered on [Tweaker], which saves it. */
+    /** Registered on [Tweaks], which saves it. */
     internal val setting = BooleanSetting("Reconnect", true, desc = "Adds a Reconnect button to the disconnect screen, and asks Disconnect or Reconnect when you leave a server.")
-    private val enabled get() = Tweaker.enabled && setting.value
+    private val enabled get() = Tweaks.enabled && setting.value
 
     private const val BUTTON_WIDTH = 150
     private const val GAP = 4

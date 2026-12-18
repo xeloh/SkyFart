@@ -21,12 +21,10 @@ import com.skyfart.features.impl.hud.CustomCrosshair
 import com.skyfart.features.impl.hud.KickTimer
 import com.skyfart.features.impl.hud.PerformanceHud
 import com.skyfart.features.impl.misc.AutoSprint
-import com.skyfart.features.impl.misc.BorderlessFullscreen
 import com.skyfart.features.impl.misc.FarmKeys
 import com.skyfart.features.impl.misc.MiningFixes
-import com.skyfart.features.impl.misc.Tweaker
+import com.skyfart.features.impl.misc.Tweaks
 import com.skyfart.features.impl.misc.SoundMixer
-import com.skyfart.features.impl.misc.MuteOnAltTab
 import com.skyfart.features.impl.hud.MaskTimers
 import com.skyfart.features.impl.hud.QuiverDisplay
 import com.skyfart.features.impl.render.CameraUtils
@@ -114,7 +112,7 @@ object ModuleManager {
             KuudraSplits, KuudraInfo, KuudraDirection, KuudraAlerts, KuudraNametags, SupplyHelper, SupplyProgress, PearlWaypoints, KuudraWaypoints, NoPre, BuildHelper,
             FreshTools, StunTimer, RemovePerks, Vesuvius, KuudraTracker, ChestCap, KuudraKeys,
             // Misc (Click GUI and Sound Mixer have their own menus: /sf gui, /sf sounds)
-            ClickGUIModule, Nicknaming, MiningFixes, Tweaker, AutoSprint, FarmKeys, MuteOnAltTab, BorderlessFullscreen, SoundMixer,
+            ClickGUIModule, Nicknaming, MiningFixes, Tweaks, AutoSprint, FarmKeys, SoundMixer,
             *Addon.all.flatMap { it.modules }.toTypedArray(),
         )
 

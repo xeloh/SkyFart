@@ -11,7 +11,7 @@ import net.minecraft.network.protocol.game.ClientboundSoundPacket;
 import net.minecraft.network.protocol.ping.ClientboundPongResponsePacket;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
-import com.skyfart.features.impl.render.CameraUtils;
+import com.skyfart.features.impl.misc.Tweaks;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
 import org.spongepowered.asm.mixin.Mixin;
@@ -60,7 +60,7 @@ public abstract class ClientPacketListenerMixin {
      */
     @WrapOperation(method = "startWaitingForNewLevel", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/Minecraft;setScreenAndShow(Lnet/minecraft/client/gui/screens/Screen;)V"))
     private void skyfart$skipLoadingScreen(Minecraft minecraft, Screen screen, Operation<Void> original) {
-        if (CameraUtils.hideLoading()) minecraft.gui.setScreen(null);
+        if (Tweaks.hideLoading()) minecraft.gui.setScreen(null);
         else original.call(minecraft, screen);
     }
 }

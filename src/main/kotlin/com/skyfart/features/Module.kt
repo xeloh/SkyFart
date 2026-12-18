@@ -60,6 +60,9 @@ abstract class Module(
      */
     open val legacySwitches: Map<String, String> get() = emptyMap()
 
+    /** Settings that moved here from a module that still exists, with that module's name; the saved value is carried over once. */
+    open val movedSettings: Map<String, String> get() = emptyMap()
+
     /** Renamed settings, old name to new name, so their saved values are kept. */
     open val legacySettings: Map<String, String> get() = emptyMap()
 

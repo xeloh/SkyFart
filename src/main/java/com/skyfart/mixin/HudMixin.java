@@ -6,7 +6,7 @@ import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.mojang.renderpearl.api.pipeline.RenderPipeline;
 import com.skyfart.features.impl.hud.CustomCrosshair;
 import com.skyfart.features.impl.inventory.ReplaceRomanNumerals;
-import com.skyfart.features.impl.misc.Tweaker;
+import com.skyfart.features.impl.misc.Tweaks;
 import com.skyfart.features.impl.render.HideHunger;
 import com.skyfart.features.impl.render.CameraUtils;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -26,10 +26,10 @@ public abstract class HudMixin {
 
     @Shadow @Final private static Identifier CROSSHAIR_SPRITE;
 
-    /** Tweaker: hides the held item name shown above the hotbar. */
+    /** Tweaks: hides the held item name shown above the hotbar. */
     @Inject(method = "extractSelectedItemName", at = @At("HEAD"), cancellable = true)
     private void skyfart$hideHeldItemName(GuiGraphicsExtractor graphics, CallbackInfo ci) {
-        if (Tweaker.shouldHideHeldItemName()) ci.cancel();
+        if (Tweaks.shouldHideHeldItemName()) ci.cancel();
     }
 
     /** Replace Roman Numerals: the held item name shown above the hotbar. */

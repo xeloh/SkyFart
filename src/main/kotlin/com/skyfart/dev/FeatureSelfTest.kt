@@ -20,7 +20,7 @@ import com.skyfart.features.impl.inventory.ContainerValue
 import com.skyfart.features.impl.inventory.ProfileViewer
 import com.skyfart.features.impl.kuudra.Vesuvius
 import com.skyfart.features.impl.misc.MiningFixes
-import com.skyfart.features.impl.misc.Tweaker
+import com.skyfart.features.impl.misc.Tweaks
 import com.skyfart.features.impl.render.CameraUtils
 import com.skyfart.features.impl.render.CleanView
 import com.skyfart.features.impl.render.ClickGUIModule
@@ -134,7 +134,7 @@ internal object FeatureSelfTest {
 
     private fun menus() {
         check("Click GUI and Profile Viewer have no block", !ClickGUIModule.inClickGui && !ProfileViewer.inClickGui)
-        val gone = listOf("Reconnect", "Hide Hunger", "Drill Fix").filter { it.lowercase() in ModuleManager.modules }
+        val gone = listOf("Tweaker", "Reconnect", "Borderless Fullscreen", "Mute Game Audio on Alt Tab", "Hide Hunger", "Drill Fix").filter { it.lowercase() in ModuleManager.modules }
         check("merged modules are gone: $gone", gone.isEmpty())
         val mode = WitherDragons.settings.getValue("Priority Mode") as SelectorSetting<*>
         val order = WitherDragons.settings.getValue("Priority Order") as RenderableSetting<*>
@@ -162,14 +162,14 @@ internal object FeatureSelfTest {
         val file = File(mc.gameDirectory, "config/skyfart/selftest-config.json")
         after(5) {
             file.writeText(
-                """[{"name":"Tweaker","enabled":false,"settings":{"Hide Recipe Book":true,"From Elsewhere":7}},{"name":"Reconnect","enabled":true,"settings":{}},
+                """[{"name":"Tweaks","enabled":false,"settings":{"Hide Recipe Book":true,"From Elsewhere":7}},{"name":"Reconnect","enabled":true,"settings":{}},
                 {"name":"Clean View","enabled":false,"settings":{"Hide Lightning":true}},{"name":"Hide Hunger","enabled":true,"settings":{"SkyBlock Only":false}},
                 {"name":"Drill Fix","enabled":true,"settings":{"All Items":true}},{"name":"Only in Another Edition","enabled":true,"settings":{"x":1}}]"""
             )
             val config = ModuleConfig(file)
-            for (module in listOf(Tweaker, CleanView, MiningFixes)) config.modules[module.name.lowercase()] = module
+            for (module in listOf(Tweaks, CleanView, MiningFixes)) config.modules[module.name.lowercase()] = module
             config.load()
-            check("Reconnect moved into Tweaker, with nothing else turned on", Tweaker.switchedOn && Tweaker.switch("Reconnect").value && !Tweaker.switch("Hide Recipe Book").value)
+            check("Reconnect moved into Tweaks, with nothing else turned on", Tweaks.switchedOn && Tweaks.switch("Reconnect").value && !Tweaks.switch("Hide Recipe Book").value)
             check("Hide Hunger moved into Clean View, with nothing else turned on",
                 CleanView.switchedOn && CleanView.switch("Hide Hunger").value && !CleanView.switch("Hunger: SkyBlock Only").value && !CleanView.switch("Hide Lightning").value)
             check("Drill Fix moved into Mining Fixes", MiningFixes.switchedOn && MiningFixes.switch("Drill Fix").value && MiningFixes.switch("All Items").value)
@@ -178,8 +178,27 @@ internal object FeatureSelfTest {
         after(20) {
             val text = file.readText()
             check("what another edition saved is kept", "Only in Another Edition" in text && "From Elsewhere" in text && "\"Reconnect\",\n    \"enabled\"" !in text)
+            for (module in listOf(Tweaks, CleanView, MiningFixes)) module.settings.values.forEach { it.reset() }
+
+            file.writeText(
+                """[{"name":"Camera Utils","enabled":true,"settings":{"Remove Fire Overlay":false,"Remove Loading Screen":true}},
+                {"name":"Tweaker","enabled":true,"settings":{"Reconnect":false,"Hide Held Item Name":true}},
+                {"name":"Mute Game Audio on Alt Tab","enabled":true,"settings":{"Background Volume":20}},{"name":"Borderless Fullscreen","enabled":false,"settings":{}}]"""
+            )
+            val config = ModuleConfig(file)
+            for (module in listOf(CameraUtils, Tweaks)) config.modules[module.name.lowercase()] = module
+            config.load()
+            val on = Tweaks.settings.values.filterIsInstance<BooleanSetting>().filter { it.value }.map { it.name }
+            check("Tweaks keeps what was on: $on", Tweaks.switchedOn && on.toSet() == setOf("Remove Loading Screen", "Mute Game Audio on Alt Tab", "Hide Held Item Name"))
+            check("Tweaks keeps the background volume, Camera Utils its own settings",
+                (Tweaks.settings.getValue("Background Volume") as com.skyfart.clickgui.settings.impl.NumberSetting<*>).value == 20 && !CameraUtils.switch("Remove Fire Overlay").value)
+            config.save()
+        }
+        after(20) {
+            val text = file.readText()
+            check("the old entries are gone after saving", text.split("Remove Loading Screen").size == 2 && "Tweaker" !in text)
             file.delete()
-            for (module in listOf(CleanView, MiningFixes)) module.settings.values.forEach { it.reset() }
+            for (module in listOf(Tweaks, CameraUtils)) module.settings.values.forEach { it.reset() }
         }
     }
 
@@ -236,6 +255,15 @@ internal object FeatureSelfTest {
             check("quiver: hidden without a bow", !QuiverDisplay.shown)
             check("mask timers start over in another lobby", MaskTimers.Saver.entries.all { it.cooldown == 0 })
             screenshot("low on arrows")
+            val flint = item(Items.ARROW, "§fFlint Arrow", "§f§lCOMMON ARROW").copyWithCount(64)
+            val menu = fakeChest("Quiver", 3, mapOf(0 to flint, 1 to flint, 2 to item(Items.ARROW, "§aArrow", "§a§lUNCOMMON ARROW").copyWithCount(30), 22 to item(Items.BARRIER, "§cClose")))
+            QuiverDisplay.readMenu(menu)
+            check("quiver menu: the type in use is counted (${QuiverDisplay.quiver?.name} ${QuiverDisplay.quiver?.count})", QuiverDisplay.quiver?.count == 30)
+            com.skyfart.events.MessageEvent.Chat("You set your selected arrow type to Flint Arrow!", Component.literal("You set your selected arrow type to Flint Arrow!")).postAndCatch()
+            check("quiver menu: another type picked (${QuiverDisplay.quiver?.name} ${QuiverDisplay.quiver?.count})", QuiverDisplay.quiver?.count == 128)
+            menu.menu.slots[1].set(ItemStack.EMPTY)
+            QuiverDisplay.readMenu(menu)
+            check("quiver menu: a stack taken out", QuiverDisplay.quiver?.count == 64)
             DevTools.picked = DevTools.Location.REAL
             MaskTimers.on(false)
             QuiverDisplay.on(false)
@@ -282,7 +310,8 @@ internal object FeatureSelfTest {
         val loaded = ArrayList<Int>()
         for ((skip, world) in listOf(false to "the_nether", true to "overworld")) {
             after(10) {
-                CameraUtils.switch("Remove Loading Screen").value = skip
+                Tweaks.on()
+                Tweaks.switch("Remove Loading Screen").value = skip
                 loadingScreens = 0
                 PacketMonitor.startRecording()
                 serverCommand("execute in minecraft:$world run tp @p 0 120 0")
@@ -295,7 +324,7 @@ internal object FeatureSelfTest {
         }
         after(1) {
             check("the server is told once that the player is loaded, with and without the screen: $loaded", loaded == listOf(1, 1))
-            CameraUtils.switch("Remove Loading Screen").reset()
+            Tweaks.switch("Remove Loading Screen").reset()
         }
     }
 }

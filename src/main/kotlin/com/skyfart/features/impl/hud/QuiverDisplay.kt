@@ -6,6 +6,7 @@ package com.skyfart.features.impl.hud
 import com.skyfart.clickgui.settings.impl.BooleanSetting
 import com.skyfart.clickgui.settings.impl.ColorSetting
 import com.skyfart.clickgui.settings.impl.NumberSetting
+import com.skyfart.events.MessageEvent
 import com.skyfart.events.TickEvent
 import com.skyfart.events.core.on
 import com.skyfart.features.Category
@@ -19,6 +20,7 @@ import com.skyfart.utils.render.text
 import com.skyfart.utils.skyblock.SkyBlockLocation
 import com.skyfart.utils.skyblock.dungeon.DungeonUtils
 import net.minecraft.client.gui.GuiGraphicsExtractor
+import net.minecraft.client.gui.screens.inventory.ContainerScreen
 import net.minecraft.world.item.BowItem
 import net.minecraft.world.item.ItemStack
 import net.minecraft.world.item.Items
@@ -26,6 +28,9 @@ import net.minecraft.world.item.Items
 /**
  * How many arrows are left and which kind is used. Hypixel puts a quiver item into the last hotbar slot while you hold a
  * bow (in a dungeon run, where the map is there, into the first slot of the inventory), and its lore has the number.
+ *
+ * While the Quiver menu is open, the arrows in it are counted instead, every tick. (The menu's title, the "ARROW" in an
+ * arrow's lore and the chat message for a new arrow type are as SkyHanni's QuiverApi knows them; no code is from there.)
  */
 object QuiverDisplay : Module(
     name = "Quiver Display",
@@ -46,7 +51,9 @@ object QuiverDisplay : Module(
 
     internal val shown: Boolean get() = SkyBlockLocation.inSkyBlock && (alwaysShow || mc.player?.mainHandItem?.item is BowItem)
 
-    class Quiver(val icon: ItemStack, val name: String, val count: Int)
+    class Quiver(val icon: ItemStack, val name: String, val count: Int) {
+        internal val key = name.noControlCodes.trim()
+    }
 
     var quiver: Quiver? = null
         private set
@@ -57,16 +64,63 @@ object QuiverDisplay : Module(
     private const val DUNGEON_SLOT = 9
     private val remaining = Regex("^Arrows Remaining: ([\\d,]+)$")
 
+    /** `Active Arrow: Flint Arrow (2,880)`, with or without the number. */
+    private val active = Regex("^Active Arrow: (.+?)(?: \\([\\d,]+\\))?$")
+    private val arrowRarity = Regex("\\b(?:COMMON|UNCOMMON|RARE|EPIC|LEGENDARY|MYTHIC|DIVINE|SPECIAL) ARROW\\b")
+    private val selected = Regex("^You set your selected arrow type to (.+)!$")
+
+    /** The name of the arrow you are shooting. */
+    private var type: String? = null
+
+    /** What the Quiver menu had when it was last open, by arrow name. */
+    private var stored: Map<String, Quiver> = emptyMap()
+
     init {
         // The slot itself and not slot updates: those are missing when the server sends the whole inventory at once.
         on<TickEvent.End> {
-            val stack = mc.player?.inventory?.getItem(if (DungeonUtils.inClear) DUNGEON_SLOT else HOTBAR_SLOT) ?: return@on
-            if (stack === lastStack) return@on
-            lastStack = stack
-            if (stack.item != Items.FEATHER && stack.item != Items.ARROW) return@on
-            val count = stack.loreString.firstNotNullOfOrNull { remaining.find(it.noControlCodes.trim()) }?.groupValues?.get(1)?.replace(",", "")?.toIntOrNull() ?: return@on
-            quiver = Quiver(ItemStack(Items.ARROW), stack.hoverName.string, count)
+            readSlot()
+            (mc.gui.screen() as? ContainerScreen)?.let(::readMenu)
         }
+
+        // Another arrow picked: the quiver item follows once you hold a bow again.
+        on<MessageEvent.Chat> {
+            type = selected.find(message.noControlCodes.trim())?.groupValues?.get(1) ?: return@on
+            stored[type]?.let { quiver = it }
+        }
+    }
+
+    private fun readSlot() {
+        val stack = mc.player?.inventory?.getItem(if (DungeonUtils.inClear) DUNGEON_SLOT else HOTBAR_SLOT) ?: return
+        if (stack === lastStack) return
+        lastStack = stack
+        if (stack.item != Items.FEATHER && stack.item != Items.ARROW) return
+        val count = stack.loreString.firstNotNullOfOrNull { remaining.find(it.noControlCodes.trim()) }?.groupValues?.get(1)?.replace(",", "")?.toIntOrNull() ?: return
+        val read = Quiver(ItemStack(Items.ARROW), stack.hoverName.string, count)
+        quiver = read
+        type = read.key
+        if (stored.isNotEmpty()) stored = stored + (read.key to read)
+    }
+
+    /** Counts the arrows in the Quiver menu. The type in use is not marked there, so it stays the one last known. */
+    internal fun readMenu(screen: ContainerScreen) {
+        if (!SkyBlockLocation.inSkyBlock || screen.title.string.noControlCodes.trim() != "Quiver") return
+        val stacks = screen.menu.slots.filter { it.container !== mc.player?.inventory }.map { it.item }.filter { !it.isEmpty }
+        // The items arrive after the menu itself.
+        if (stacks.isEmpty()) return
+        val arrows = LinkedHashMap<String, Quiver>()
+        var marked: String? = null
+        for (stack in stacks) {
+            val lore = stack.loreString.map { it.noControlCodes.trim() }
+            lore.firstNotNullOfOrNull { active.find(it) }?.let { marked = it.groupValues[1] }
+            if (lore.none(arrowRarity::containsMatchIn)) continue
+            val arrow = Quiver(ItemStack(Items.ARROW), stack.hoverName.string, stack.count)
+            arrows[arrow.key] = arrows[arrow.key]?.let { Quiver(it.icon, it.name, it.count + arrow.count) } ?: arrow
+        }
+        stored = arrows
+        // Without a known type there is only something to show if the quiver has a single one.
+        val used = marked ?: type ?: arrows.keys.singleOrNull() ?: return
+        type = used
+        quiver = arrows[used] ?: Quiver(ItemStack(Items.ARROW), quiver?.takeIf { it.key == used }?.name ?: "§f$used", 0)
     }
 
     private fun GuiGraphicsExtractor.drawQuiver(quiver: Quiver): Pair<Int, Int> {
