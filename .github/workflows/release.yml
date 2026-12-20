@@ -48,7 +48,7 @@ jobs:
           for minecraft in 26.2 26.3; do
             jar="build/libs/SkyFart-$VERSION+$minecraft.jar"
             unzip -p "$jar" fabric.mod.json | jq -e --arg version "$VERSION+$minecraft" '.version == $version'
-            if unzip -Z1 "$jar" | grep -E 'com/skyfart/(edition|mixin/dev)/|com/skyfart/dev/|skyfart-(dev|private)\.' | grep -v 'com/skyfart/dev/Mock'; then
+            if unzip -Z1 "$jar" | grep -E 'com/skyfart/(edition|mixin/dev)/|com/skyfart/dev/.|skyfart-(dev|private)\.' | grep -v 'com/skyfart/dev/Mock'; then
               echo "::error::$jar contains developer tools or private code"
               exit 1
             fi
