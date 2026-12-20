@@ -31,14 +31,16 @@ object DungeonScreen : ModuleMenuScreen(
         ),
         Tab(
             "F7 / M7 Solvers",
-            Section("Terminals", TerminalSolver, TerminalsStatus, TerminalTimes, TerminalTitles, MelodyProgress),
-            Section("Devices", SimonSays, ArrowAlign, ArrowsDevice, I4Helper),
+            Section("Terminals", TerminalSolver, TerminalsStatus, TerminalTimes, TerminalTitles, MelodyProgress, *addons("Terminals")),
+            Section("Devices", SimonSays, ArrowAlign, ArrowsDevice, I4Helper, *addons("Devices")),
             Section("Bosses", MaxorCrystals, WithersEsp, TickTimers, IHateDiorite),
         ),
         Tab(
             "Dragons & Leap",
-            Section("Dragons", WitherDragons, KingRelics, RelicHelper),
+            Section("Dragons", WitherDragons, KingRelics, RelicHelper, *addons("Dragons")),
             Section("Leap", LeapMenu),
         ),
     ),
 )
+
+private fun addons(section: String) = Addon.modules(Category.DUNGEONS, section)

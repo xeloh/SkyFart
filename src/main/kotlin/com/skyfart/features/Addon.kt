@@ -11,6 +11,9 @@ interface Addon {
     /** Shown in the menus like SkyFart's own modules, under their category. */
     val modules: List<Module>
 
+    /** The section of the menu a module is listed in, by its title, or null for the usual one of its category. */
+    fun sectionOf(module: Module): String? = null
+
     /** Called before any module is registered, so settings added to SkyFart's modules here are loaded and saved with them. */
     fun init()
 
@@ -20,7 +23,8 @@ interface Addon {
     companion object {
         val all: List<Addon> by lazy { FabricLoader.getInstance().getEntrypoints("skyfart:addon", Addon::class.java) }
 
-        fun modules(category: Category): Array<Module> = all.flatMap { it.modules }.filter { it.category == category }.toTypedArray()
+        fun modules(category: Category, section: String? = null): Array<Module> =
+            all.flatMap { addon -> addon.modules.filter { it.category == category && addon.sectionOf(it) == section } }.toTypedArray()
     }
 }
 
