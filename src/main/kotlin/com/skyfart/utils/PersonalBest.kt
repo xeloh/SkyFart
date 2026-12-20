@@ -4,7 +4,6 @@
 package com.skyfart.utils
 
 import com.skyfart.clickgui.settings.impl.MapSetting
-import com.skyfart.dev.DevTools
 import com.skyfart.features.Module
 
 /** [practice]: the times are from a simulator, so they are kept even while `/sf dev` pretends a place. */
@@ -22,7 +21,7 @@ class PersonalBest(private val module: Module, name: String, private val practic
     fun time(name: String, time: Float, unit: String = "s§7!", message: String, sendMessage: Boolean = true) {
         val oldPB = mapSetting.value[name] ?: 9999f
 
-        val msg = if (!practice && DevTools.location != DevTools.Location.REAL) "§8(test run, not saved)"
+        val msg = if (!practice && Dev.place != null) "§8(test run, not saved)"
         else if (oldPB > time) {
             set(name, time)
             "§7(§d§lNew PB§r§7)" + if (oldPB < 9999f) " Old PB was §8$oldPB" else ""

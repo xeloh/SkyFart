@@ -28,7 +28,7 @@ val clientEdition = when (val edition = property("edition")) {
     else -> throw GradleException("edition must be public or client, not $edition")
 }
 
-base { archivesName.set(if (clientEdition) "$modName-Client" else modName) }
+base { archivesName.set(if (clientEdition) "$modName-Client" else if (findProperty("dev_tools") == "true") "$modName-Dev" else modName) }
 
 // Files that cannot be shared between Minecraft versions (shaders, access widener).
 val versionedResources = rootProject.file("src/versioned/$minecraftVersion")
@@ -37,13 +37,21 @@ sourceSets.main {
     resources.srcDir(versionedResources)
 }
 
-// Its own source set, compiled against main: main can never use anything in it.
-val privateSources: SourceSet? = if (!clientEdition) null else sourceSets.create("private") {
+/** The developer tools in src/dev (`/sf dev`, the self-test). Never in the public jars; -Pdev_tools=true adds them to a dev client. */
+val devTools = clientEdition || findProperty("dev_tools") == "true"
+val devSources: SourceSet? = if (!devTools) null else sourceSets.create("dev") {
     compileClasspath += sourceSets.main.get().output + sourceSets.main.get().compileClasspath
     sourceSets.main.get().runtimeClasspath += output
 }
+
+// Its own source set, compiled against main: main can never use anything in it.
+val privateSources: SourceSet? = if (!clientEdition) null else sourceSets.create("private") {
+    compileClasspath += sourceSets.main.get().output + sourceSets.main.get().compileClasspath
+    devSources?.let { compileClasspath += it.output }
+    sourceSets.main.get().runtimeClasspath += output
+}
 // The Profile Viewer's code generators are for main only; here they would write an empty second module list.
-if (privateSources != null) tasks.configureEach { if (name == "kspPrivateKotlin") enabled = false }
+if (devTools) tasks.configureEach { if (name == "kspPrivateKotlin" || name == "kspDevKotlin") enabled = false }
 
 repositories {
     mavenCentral()
@@ -124,9 +132,10 @@ configurations.named("include") {
 loom {
     accessWidenerPath.set(versionedResources.resolve("$modId.accesswidener"))
 
-    if (privateSources != null) mods.register(modId) {
+    if (devTools) mods.register(modId) {
         sourceSet(sourceSets.main.get())
-        sourceSet(privateSources)
+        devSources?.let { sourceSet(it) }
+        privateSources?.let { sourceSet(it) }
     }
 
     runConfigs.named("client") {
@@ -150,8 +159,9 @@ tasks.withType<JavaCompile>().configureEach {
     options.release.set(25)
 }
 
-// Lets src/private use what is `internal` in main. (associateWith does it with the jar, which contains src/private.)
-if (privateSources != null) tasks.named<KotlinCompile>("compilePrivateKotlin") { friendPaths.from(sourceSets.main.get().output) }
+// Lets src/dev and src/private use what is `internal` in main. (associateWith does it with the jar, which contains them.)
+if (devSources != null) tasks.named<KotlinCompile>("compileDevKotlin") { friendPaths.from(sourceSets.main.get().output) }
+if (privateSources != null) tasks.named<KotlinCompile>("compilePrivateKotlin") { friendPaths.from(sourceSets.main.get().output, devSources!!.output) }
 
 tasks.withType<KotlinCompile>().configureEach {
     compilerOptions {
@@ -191,15 +201,22 @@ tasks.processResources {
     inputs.properties(replacements)
     filesMatching("fabric.mod.json") { expand(replacements) }
     inputs.property("edition", clientEdition)
-    // The client edition's entrypoint and mixins.
-    if (clientEdition) doLast {
+    inputs.property("devTools", devTools)
+    // The entrypoints and mixins of the developer tools and of the client edition.
+    if (devTools) doLast {
         val file = destinationDir.resolve("fabric.mod.json")
         @Suppress("UNCHECKED_CAST")
         val json = groovy.json.JsonSlurper().parse(file) as MutableMap<String, Any>
         @Suppress("UNCHECKED_CAST")
-        (json["entrypoints"] as MutableMap<String, Any>)["skyfart:addon"] = listOf(mapOf("adapter" to "kotlin", "value" to "com.skyfart.edition.Extras"))
+        val entrypoints = json["entrypoints"] as MutableMap<String, Any>
         @Suppress("UNCHECKED_CAST")
-        (json["mixins"] as MutableList<Any>).add("skyfart-private.mixins.json")
+        val mixins = json["mixins"] as MutableList<Any>
+        fun add(entrypoint: String, value: String, mixin: String) {
+            entrypoints[entrypoint] = listOf(mapOf("adapter" to "kotlin", "value" to value))
+            mixins.add(mixin)
+        }
+        add("skyfart:dev", "com.skyfart.dev.DevEntrypoint", "skyfart-dev.mixins.json")
+        if (clientEdition) add("skyfart:addon", "com.skyfart.edition.Extras", "skyfart-private.mixins.json")
         file.writeText(groovy.json.JsonOutput.prettyPrint(groovy.json.JsonOutput.toJson(json)))
     }
     from(rootProject.file("src/lang")) {
@@ -210,6 +227,7 @@ tasks.processResources {
 
 tasks.jar {
     // Only its own files: the plugins for the Profile Viewer put their data into every source set.
+    if (clientEdition) devSources?.let { from(it.output) { include("com/skyfart/dev/**", "com/skyfart/mixin/dev/**", "skyfart-dev.mixins.json") } }
     privateSources?.let { from(it.output) { include("com/skyfart/edition/**", "skyfart-private.mixins.json") } }
     from(rootProject.file("LICENSE")) { rename { "LICENSE_$modName" } }
     from(rootProject.file("COPYING")) { rename { "COPYING_$modName" } }

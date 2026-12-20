@@ -18,13 +18,6 @@ import com.skyfart.features.impl.misc.Nicknames
 import com.skyfart.features.impl.customize.CustomItems
 import com.skyfart.features.impl.customize.CustomizeScreen
 import com.skyfart.features.impl.hud.CrosshairScreen
-import com.skyfart.dev.DevScreen
-import com.skyfart.dev.DevTools
-import com.skyfart.dev.MockMenus
-import com.skyfart.dev.Simulator
-import com.skyfart.dev.TestAlerts
-import com.skyfart.dev.TestItems
-import com.skyfart.dev.PacketMonitor
 import com.skyfart.features.impl.dungeon.DungeonScreen
 import com.skyfart.features.impl.kuudra.KuudraScreen
 import com.skyfart.features.impl.dungeon.boss.TerminalSimulator
@@ -62,7 +55,6 @@ import net.minecraft.network.chat.HoverEvent
  * - `/sf sounds` opens the Sound Mixer, `/sf crosshair` the Custom Crosshair menu
  * - `/sf buttons` opens the Inventory Buttons editor
  * - `/sf dungeon` (or `/sf dungeons`) opens the Dungeons menu, `/sf kuudra` (or `/sf kuudras`) the Kuudra menu
- * - `/sf dev` opens the developer tools; `/sf dev location <place>`, `/sf dev menu <name>`, `/sf dev log`, `/sf dev mask`
  * - `/sf pb`, `/sf pbdungeons [floor]`, `/sf pbkuudra [tier]` (also without `/sf`) list your best times
  * - `/sf customize [reset|clear all]` opens the item customizer, or resets the held item / every item
  * - `/sf nick [list]`, `/sf nick self <nickname>`, `/sf nick <username> <nickname>`, `/sf nick remove <username|self>`
@@ -115,16 +107,6 @@ object SkyFartCommand {
             "/sf cmdwhitelist add <player>",
             "/sf cmdwhitelist remove <player>",
         ),
-        "dev" to listOf(
-            "/sf dev §8- open the developer tools",
-            "/sf dev location <f1-f7|m1-m7|t1-t5|garden|none> §8- pretend to be there (singleplayer only)",
-            "/sf dev menu <${MockMenus.Mock.entries.joinToString("|") { it.id }}> §8- open a test menu (singleplayer only)",
-            "/sf dev sim <${Simulator.Run.entries.joinToString("|") { it.id }}|next|stop> §8- pretend a whole run (singleplayer only)",
-            "/sf dev alert <${TestAlerts.Alert.entries.joinToString("|") { it.id }}> §8- set off one alert (singleplayer only)",
-            "/sf dev item <${TestItems.TestItem.entries.joinToString("|") { it.id }}> §8- get a test item (singleplayer only)",
-            "/sf dev log §8- print what SkyFart sends to the server (on/off)",
-            "/sf dev mask §8- dry run: stop what SkyFart would send and print it (on/off)",
-        ),
         "filter" to listOf(
             "/sf filter [add] \"text\" §8- hide messages containing the text (toggles if it exists)",
             "/sf filter remove \"text\"",
@@ -142,7 +124,6 @@ object SkyFartCommand {
         Node("gui"), Node("ui"), Node("terminals"), Node("simulator"),
         Node("bloat"), Node("animations"), Node("sounds"), Node("crosshair"), Node("buttons"),
         Node("dungeon"), Node("dungeons"), Node("kuudra"), Node("kuudras"),
-        Node("dev", false, Node("location", true), Node("menu", true), Node("sim", true), Node("alert", true), Node("item", true), Node("log"), Node("mask")),
         Node("customize", false, Node("reset"), Node("clear", false, Node("all"))),
         Node("protectitem", false, Node("list")),
         Node("alias", true, Node("list"), Node("add", true), Node("remove", true)),
@@ -303,63 +284,6 @@ object SkyFartCommand {
         }
     }
 
-    // --- dev
-
-    private fun dev(args: List<Token>) {
-        val value = args.getOrNull(1)?.text?.lowercase()
-        when (args.firstOrNull()?.text?.lowercase()) {
-            null -> DevScreen.open()
-            "location" -> {
-                val location = DevTools.Location.entries.firstOrNull { it.id == value }
-                if (location == null || args.size != 2) return usage("dev", "Give one place, such as f7, t5, garden or none.")
-                DevTools.picked = location
-                when {
-                    location == DevTools.Location.REAL -> modMessage("SkyFart uses your real location again.")
-                    DevTools.location == location -> modMessage("SkyFart now acts as if you were in §f${location.zone}§7.")
-                    else -> modMessage("§f${location.zone}§7 is set, but it only counts in singleplayer worlds.")
-                }
-            }
-            "menu" -> {
-                val mock = MockMenus.Mock.entries.firstOrNull { it.id == value }
-                if (mock == null || args.size != 2) return usage("dev", "Give one test menu.")
-                MockMenus.open(mock)
-            }
-            "sim" -> {
-                val run = Simulator.Run.entries.firstOrNull { it.id == value }
-                when {
-                    args.size != 2 -> usage("dev", "Give one run, next or stop.")
-                    value == "next" -> Simulator.next()
-                    value == "stop" -> Simulator.stop()
-                    run != null -> Simulator.start(run)
-                    else -> usage("dev", "No run is named \"$value\".")
-                }
-            }
-            "alert" -> {
-                val alert = TestAlerts.Alert.entries.firstOrNull { it.id == value }
-                if (alert == null || args.size != 2) return usage("dev", "Give one alert.")
-                TestAlerts.simulate(alert)
-            }
-            "item" -> {
-                val item = TestItems.TestItem.entries.firstOrNull { it.id == value }
-                if (item == null || args.size != 2) return usage("dev", "Give one test item.")
-                TestItems.give(item)
-            }
-            "log" -> {
-                if (args.size != 1) return usage("dev", "/sf dev log takes no arguments.")
-                PacketMonitor.log = !PacketMonitor.log
-                DevTools.save()
-                modMessage(if (PacketMonitor.log) "§fPrinting every packet SkyFart sends." else "Packet log off.")
-            }
-            "mask" -> {
-                if (args.size != 1) return usage("dev", "/sf dev mask takes no arguments.")
-                PacketMonitor.mask = !PacketMonitor.mask
-                DevTools.save()
-                modMessage(if (PacketMonitor.mask) "§fDry run on: what SkyFart would send is stopped and printed here." else "Dry run off: SkyFart's actions are sent again.")
-            }
-            else -> usage("dev", "Unknown option \"${args[0].text}\".")
-        }
-    }
-
     // --- cmdwhitelist
 
     private fun cmdWhitelist(args: List<Token>) {
@@ -486,7 +410,6 @@ object SkyFartCommand {
             "changelog" -> if (args.isEmpty()) ChangelogScreen.open() else usage("changelog", "/sf changelog takes no arguments.")
             "dungeon", "dungeons" -> if (args.isEmpty()) DungeonScreen.open() else usage("dungeon", "/sf dungeon takes no arguments.")
             "kuudra", "kuudras" -> if (args.isEmpty()) KuudraScreen.open() else usage("kuudra", "/sf kuudra takes no arguments.")
-            "dev" -> dev(args)
             "customize" -> customize(args)
             "nick" -> nick(args, ::rest)
             "cmdwhitelist" -> cmdWhitelist(args)

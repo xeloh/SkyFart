@@ -7,6 +7,7 @@ import me.owdding.lib.utils.config.AutoTranslated
 import me.owdding.skyblockpv.SkyBlockPv
 import me.owdding.skyblockpv.command.SkyBlockPlayerSuggestionProvider.SuggestionTypes
 import me.owdding.skyblockpv.feature.PartyFinderJoin
+import tech.thatgravyboat.skyblockapi.helpers.McClient
 import java.util.function.UnaryOperator
 
 object Config : ConfigKt("skyblockpv/config"), AutoTranslated {
@@ -35,7 +36,7 @@ object Config : ConfigKt("skyblockpv/config"), AutoTranslated {
     )
 
     init {
-        category(DevConfig)
+        if (McClient.isDev) category(DevConfig)
     }
 
     var profileSpying by autoBoolean(true)

@@ -27,7 +27,6 @@ import me.owdding.skyblockpv.utils.ExtraWidgetRenderers
 import me.owdding.skyblockpv.utils.LayoutUtils.asScrollable
 import me.owdding.skyblockpv.utils.LayoutUtils.withScrollToBottom
 import me.owdding.skyblockpv.utils.components.PvLayouts
-import me.owdding.skyblockpv.utils.debugToggle
 import me.owdding.skyblockpv.utils.displays.ExtraDisplays
 import me.owdding.skyblockpv.utils.theme.PvColors
 import net.minecraft.client.gui.layouts.GridLayout
@@ -48,7 +47,8 @@ import java.text.DecimalFormat
 import kotlin.math.absoluteValue
 import kotlin.math.roundToInt
 
-val enableDebugOrdering by debugToggle("skill_tree/order_debug", "Removes the default ordering from skill tree nodes.")
+/** For working on the trees: removes the default ordering of the nodes. */
+private val enableDebugOrdering = false
 
 data class TierNodeItems(
     val locked: Item,

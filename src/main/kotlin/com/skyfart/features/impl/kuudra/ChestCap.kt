@@ -4,7 +4,6 @@
  */
 package com.skyfart.features.impl.kuudra
 
-import com.skyfart.dev.DevTools
 import com.skyfart.clickgui.settings.impl.ActionSetting
 import com.skyfart.clickgui.settings.impl.BooleanSetting
 import com.skyfart.clickgui.settings.impl.NumberSetting
@@ -15,6 +14,7 @@ import com.skyfart.events.TickEvent
 import com.skyfart.events.core.on
 import com.skyfart.features.Category
 import com.skyfart.features.Module
+import com.skyfart.utils.Dev
 import com.skyfart.utils.alert
 import com.skyfart.utils.equalsOneOf
 import com.skyfart.utils.loreString
@@ -40,9 +40,9 @@ object ChestCap : Module(
     /** The count while `/sf dev` pretends a run, so that yours stays right. */
     internal var testCount = 0
     private var chests: Int
-        get() = if (DevTools.location == DevTools.Location.REAL) count else testCount
+        get() = if (Dev.place == null) count else testCount
         set(value) {
-            if (DevTools.location != DevTools.Location.REAL) testCount = value else {
+            if (Dev.place != null) testCount = value else {
                 count = value
                 config?.save()
             }

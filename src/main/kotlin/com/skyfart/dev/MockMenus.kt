@@ -31,8 +31,8 @@ import net.minecraft.world.item.Items
 import net.minecraft.world.item.component.ItemLore
 
 /**
- * Copies of Hypixel menus: for testing in singleplayer (`/sf dev`), and as the [TerminalSimulator] anywhere. They exist only on the client: a click on one is
- * stopped in `MultiPlayerGameMode.handleContainerInput` (`mixin/dev/MultiPlayerGameModeDevMixin`) and only reported in
+ * Copies of Hypixel menus: the [TerminalSimulator], and for testing in singleplayer (`/sf dev`, not in the public jars). They exist only on the client: a click on one is
+ * stopped in `MultiPlayerGameMode.handleContainerInput` (`mixin/MultiPlayerGameModeMockMixin`) and only reported in
  * chat, together with who made it, so nothing is ever sent for them. The terminals react to clicks like the real ones.
  */
 object MockMenus {

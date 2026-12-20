@@ -39,7 +39,6 @@ An open-source Hypixel SkyBlock quality-of-life mod for Fabric, with the classic
 | Item animation presets | `/animations presets`, `/animations preset <name>`, `/animations save <name>`, `/animations delete <name>` |
 | Share item animations | `/animations export` (copies a string), `/animations import` (applies a copied string, DulkirMod strings too), `/animations reset` |
 | Changelog of the newest release | `/sf changelog` |
-| Developer tools | `/sf dev`; see [Developer tools](#developer-tools) |
 
 Every `/sf <subcommand>` runs on its own, without arguments. Missing arguments, missing quotes or an unknown
 subcommand print the valid format.
@@ -65,7 +64,7 @@ HUD editor: drag elements to move them (they snap to screen edges, centres and o
 
 Settings are saved to `config/skyfart/skyfart-config.json`. Other data in `config/skyfart/`:
 `aliases.json` (command aliases; it starts with `/dt` → `/warp dungeon_hub`), `protected_items.json`
-(Protect Item), `animation_presets.json` (saved Item Animations presets), `chat_bloat.json` (Chat Bloat presets and custom filters), `sound_mixer.json` (Sound Mixer volumes and mutes), `slot_binds.json` (Slot Binding binds and locked slots), `custom_items.json` (item customizer), `inventory_buttons.json` (Inventory Buttons), `nicknames.json` (nicknames), `dungeon-waypoints/` (your dungeon waypoint packs), `dev_tools.json` (`/sf dev`), `chat_commands.json` (Chat Commands settings, trigger whitelist and, if you enter one, your Hypixel API key: do not share this file), `social_lists.json` (friends and guild members seen in chat, for the nickname filters) and `storage/<account uuid>.nbt` (Storage Overlay cache).
+(Protect Item), `animation_presets.json` (saved Item Animations presets), `chat_bloat.json` (Chat Bloat presets and custom filters), `sound_mixer.json` (Sound Mixer volumes and mutes), `slot_binds.json` (Slot Binding binds and locked slots), `custom_items.json` (item customizer), `inventory_buttons.json` (Inventory Buttons), `nicknames.json` (nicknames), `dungeon-waypoints/` (your dungeon waypoint packs), `chat_commands.json` (Chat Commands settings, trigger whitelist and, if you enter one, your Hypixel API key: do not share this file), `social_lists.json` (friends and guild members seen in chat, for the nickname filters) and `storage/<account uuid>.nbt` (Storage Overlay cache).
 The Profile Viewer keeps the files of the separate mod it was: `config/skyblockpv/` (settings) and `config/sfpv/` (cache and
 reminders), so nothing has to be set up again.
 
@@ -418,8 +417,9 @@ Jars for both Minecraft versions end up in `build/libs/`. The sources in `src/` 
 clean build needs internet. Files that differ per version (shaders, access widener) live in
 `src/versioned/<minecraft>/`.
 
-Run the client with `.\gradlew.bat :26.3:runClient` (or `:26.2:runClient`). With the environment
-variable `SKYFART_SELFTEST=1` the dev client runs a self-test instead: it audits every mixin, screenshots
+Run the client with `.\gradlew.bat :26.3:runClient` (or `:26.2:runClient`). The self-test and `/sf dev` are in `src/dev`,
+which is never part of the public jars: `-Pdev_tools=true` adds it to this client. With the environment
+variable `SKYFART_SELFTEST=1` as well, the dev client runs a self-test instead: it audits every mixin, screenshots
 the ClickGUI and HUD editor, creates a singleplayer world, checks the chat and inventory features (Batch 2
 included: Roman numerals, Protect Item blocking, Container Value and Storage Overlay with client-only test
 menus; the Batch 2 fixes: Roman numerals in component trees, the Protect Item tooltip line, Slot Locking;
@@ -441,13 +441,14 @@ often it was sent and by whom.
 
 ### Editions
 
-`.\gradlew.bat build` makes the public edition: everything in this file. The build also knows `-Pedition=client` (or
+`.\gradlew.bat build` makes the public edition: everything in this file but the developer tools below. The build also knows `-Pedition=client` (or
 `edition=client` in `gradle.properties`), which adds the folder `src/private`, if there is one, and names the jars
 `SkyFart-Client-...`. Nothing in `src/main` refers to that folder: it plugs in through the `Addon` interface
 (`features/Addon.kt`) and its own mixins. Settings of one edition survive a start with the other.
 
 ### Developer tools
 
+Not in the released jars; run a dev client with `-Pdev_tools=true`. What they change in SkyFart goes through `utils/DevHooks.kt`.
 `/sf dev` is for trying features without Hypixel and for seeing what SkyFart sends. Everything in it is off by default.
 
 - **Location** (`/sf dev location f7`, `t5`, `garden`, `none`, ...): SkyFart acts as if you were on that floor, Kuudra tier or in

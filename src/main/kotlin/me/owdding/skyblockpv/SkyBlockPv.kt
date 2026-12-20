@@ -16,16 +16,12 @@ import me.owdding.repo.RemoteRepo
 import me.owdding.skyblockpv.command.SkyBlockPlayerSuggestionProvider
 import me.owdding.skyblockpv.config.Config
 import me.owdding.skyblockpv.config.NeuConfigScreen
-import me.owdding.skyblockpv.config.DevConfig
-import me.owdding.skyblockpv.feature.PartyFinderJoin.getDungeonData
 import me.owdding.skyblockpv.generated.SkyBlockPvCodecs
 import me.owdding.skyblockpv.generated.SkyBlockPvExtraData
 import me.owdding.skyblockpv.generated.SkyBlockPvModules
-import me.owdding.skyblockpv.screens.DisplayTest
 import me.owdding.skyblockpv.utils.ChatUtils
 import me.owdding.skyblockpv.utils.ChatUtils.sendWithPrefix
 import me.owdding.skyblockpv.utils.Utils
-import me.owdding.skyblockpv.utils.Utils.fetchGameProfile
 import me.owdding.skyblockpv.utils.components.PvToast
 import net.fabricmc.fabric.api.client.command.v2.ClientCommandRegistrationCallback
 import net.fabricmc.fabric.api.event.Event
@@ -73,7 +69,7 @@ object SkyBlockPv : MeowddingMod(SkyFart.MOD_ID) {
     private val configurator = Configurator(MOD_ID)
     val config by lazy { Config.register(configurator) }
 
-    val isDevMode get() = McClient.isDev || DevConfig.devMode
+    val isDevMode get() = McClient.isDev
     val isSuperUser by lazy { McPlayer.uuid.isMeowddingMaintainer() }
 
     val backgroundTexture = id("buttons/normal")
@@ -174,20 +170,8 @@ object SkyBlockPv : MeowddingMod(SkyFart.MOD_ID) {
         val modCommand: (LiteralCommandBuilder.() -> Unit) = {
             then("pv") { pvCommand() }
 
-            thenCallback("dev displaytest") {
-                McClient.setScreenAsync { DisplayTest }
-            }
-
             thenCallback("version") {
                 Text.of("Version: $VERSION").withColor(TextColor.GRAY).sendWithPrefix()
-            }
-
-            thenCallback("dev pfjoin player", StringArgumentType.string(), SkyBlockPlayerSuggestionProvider) {
-                fetchGameProfile(this.getArgument("player", String::class.java)) { profile ->
-                    Utils.validateGameProfile(profile) {
-                        getDungeonData(profile!!)
-                    }
-                }
             }
 
             callback {

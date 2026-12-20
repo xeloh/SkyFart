@@ -8,6 +8,7 @@ import com.skyfart.events.LevelEvent
 import com.skyfart.events.core.EventBus
 import com.skyfart.events.core.EventPriority
 import com.skyfart.events.core.on
+import com.skyfart.utils.DevHooks
 import com.skyfart.utils.skyblock.Island
 import com.skyfart.utils.skyblock.KuudraUtils
 import com.skyfart.utils.skyblock.LocationUtils
@@ -38,6 +39,9 @@ object DevTools {
         T1("t1", "T1", Island.Kuudra, tier = 1), T2("t2", "T2", Island.Kuudra, tier = 2), T3("t3", "T3", Island.Kuudra, tier = 3),
         T4("t4", "T4", Island.Kuudra, tier = 4), T5("t5", "T5", Island.Kuudra, tier = 5),
         GARDEN("garden", "The Garden", Island.Garden);
+
+        /** What [DevHooks] tells the rest of SkyFart. */
+        val place: DevHooks.Place? by lazy { island?.let { DevHooks.Place(it, zone) } }
 
         /** As the sidebar names the place. */
         val zone: String

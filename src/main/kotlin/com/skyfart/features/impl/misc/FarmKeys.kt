@@ -3,7 +3,7 @@ package com.skyfart.features.impl.misc
 import com.mojang.blaze3d.platform.InputConstants
 import com.skyfart.clickgui.settings.impl.BooleanSetting
 import com.skyfart.clickgui.settings.impl.KeybindSetting
-import com.skyfart.dev.PacketMonitor
+import com.skyfart.utils.Dev
 import com.skyfart.features.Category
 import com.skyfart.features.Module
 import com.skyfart.mixin.KeyMappingAccessor
@@ -56,14 +56,14 @@ object FarmKeys : Module(
 
     /** The click that comes with a press, as with the real key. Repeats the system sends for a held key do not count. */
     private fun pressAttack() {
-        if (HeldKeys.repeated || !active || PacketMonitor.maskKey(name, "Attack")) return
+        if (HeldKeys.repeated || !active || Dev.masksKey(name, "Attack")) return
         val clicks = mc.options.keyAttack as KeyMappingAccessor
         clicks.setSkyfartClickCount(clicks.skyfartClickCount + 1)
     }
 
     @JvmStatic
-    fun holdsAttack(mapping: KeyMapping): Boolean = mapping === mc.options.keyAttack && active && HeldKeys.isDown(attackKey.boundKey) && !PacketMonitor.maskKey(name, "Attack")
+    fun holdsAttack(mapping: KeyMapping): Boolean = mapping === mc.options.keyAttack && active && HeldKeys.isDown(attackKey.boundKey) && !Dev.masksKey(name, "Attack")
 
     @JvmStatic
-    fun holdsJump(mapping: KeyMapping): Boolean = mapping === mc.options.keyJump && active && HeldKeys.isDown(jumpKey.boundKey) && !PacketMonitor.maskKey(name, "Jump")
+    fun holdsJump(mapping: KeyMapping): Boolean = mapping === mc.options.keyJump && active && HeldKeys.isDown(jumpKey.boundKey) && !Dev.masksKey(name, "Jump")
 }

@@ -1,7 +1,7 @@
 package com.skyfart.utils.skyblock
 
 import com.skyfart.SkyFart.mc
-import com.skyfart.dev.DevTools
+import com.skyfart.utils.Dev
 import net.minecraft.ChatFormatting
 import net.minecraft.world.scores.DisplaySlot
 
@@ -19,7 +19,7 @@ object SkyBlockLocation {
 
     val inSkyBlock: Boolean
         get() {
-            if (forced || DevTools.location != DevTools.Location.REAL) return true
+            if (forced || Dev.place != null) return true
             val now = System.currentTimeMillis()
             if (now - lastCheck >= 1000) {
                 lastCheck = now
@@ -36,7 +36,7 @@ object SkyBlockLocation {
     /** Where on SkyBlock the player is, from the sidebar (checked at most once a second). */
     val area: Area
         get() {
-            when (DevTools.location.island) {
+            when (Dev.place?.island) {
                 Island.Dungeon -> return Area.DUNGEON
                 Island.Kuudra -> return Area.KUUDRA
                 Island.Garden -> return Area.GARDEN
@@ -56,7 +56,7 @@ object SkyBlockLocation {
 
     /** The zone named in the sidebar, such as `Village` or `The Catacombs (F7)`, or null. */
     val zone: String?
-        get() = if (DevTools.location != DevTools.Location.REAL) DevTools.location.zone else if (!inSkyBlock) null else SlayerTracker.sidebarLines()
+        get() = Dev.place?.zone ?: if (!inSkyBlock) null else SlayerTracker.sidebarLines()
             .firstOrNull { it.startsWith("⏣") || it.startsWith("ф") }
             ?.drop(1)?.filterNot { it.isSurrogate() }?.trim()?.ifEmpty { null }
 

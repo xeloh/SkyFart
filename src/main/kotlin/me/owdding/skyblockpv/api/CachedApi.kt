@@ -42,7 +42,7 @@ abstract class CachedApi<D, V, K>(val maxCache: Long = CACHE_TIME) {
         val path = path(data)
         val hash = path.hash()
         val cachedFile = SkyBlockPv.configDir.resolve("cache").resolve(hash)
-        if (DevConfig.offlineMode && cachedFile.exists()) {
+        if (SkyBlockPv.isDevMode && DevConfig.offlineMode && cachedFile.exists()) {
             return@getOrPut CacheEntry(
                 runCatching {
                     decode(JsonParser.parseString(cachedFile.readText()).asJsonObject!!, data)!!
@@ -60,7 +60,7 @@ abstract class CachedApi<D, V, K>(val maxCache: Long = CACHE_TIME) {
             SkyBlockPv.info("Set to expire in ${(expire.toEpochMilliseconds() - System.currentTimeMillis()) / 1000}s")
         }
 
-        if (DevConfig.offlineMode) {
+        if (SkyBlockPv.isDevMode && DevConfig.offlineMode) {
             cachedFile.parent.createDirectories()
             cachedFile.writeText(result.toPrettyString(), Charsets.UTF_8, StandardOpenOption.TRUNCATE_EXISTING, StandardOpenOption.CREATE)
             SkyBlockPv.info("Wrote cache file $hash")

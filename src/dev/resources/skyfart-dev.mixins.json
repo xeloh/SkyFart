@@ -1,0 +1,17 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "com.skyfart.mixin.dev",
+  "compatibilityLevel": "JAVA_25",
+  "injectors": {
+    "defaultRequire": 1
+  },
+  "client": [
+    "ClientPacketListenerDevMixin",
+    "ConnectionDevMixin",
+    "InputConstantsDevMixin",
+    "KeyMappingDevMixin",
+    "ListenerDevMixin",
+    "MultiPlayerGameModeDevMixin"
+  ]
+}
