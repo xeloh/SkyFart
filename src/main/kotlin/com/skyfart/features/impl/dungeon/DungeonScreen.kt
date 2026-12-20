@@ -32,12 +32,12 @@ object DungeonScreen : ModuleMenuScreen(
         Tab(
             "F7 / M7 Solvers",
             Section("Terminals", TerminalSolver, TerminalsStatus, TerminalTimes, TerminalTitles, MelodyProgress),
-            Section("Devices", SimonSays, ArrowAlign, ArrowsDevice),
-            Section("Bosses", MaxorCrystals, WithersEsp, TickTimers),
+            Section("Devices", SimonSays, ArrowAlign, ArrowsDevice, I4Helper),
+            Section("Bosses", MaxorCrystals, WithersEsp, TickTimers, IHateDiorite),
         ),
         Tab(
             "Dragons & Leap",
-            Section("Dragons", WitherDragons, KingRelics),
+            Section("Dragons", WitherDragons, KingRelics, RelicHelper),
             Section("Leap", LeapMenu),
         ),
     ),

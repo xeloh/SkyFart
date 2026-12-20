@@ -297,7 +297,10 @@ sight: walls cover them.
   the pane the long way, so -1 takes four left clicks or one right click; a terminal that looks different than SkyFart knows it is left alone completely), **Terminal Simulator**
   (`/sf terminals`, or *Open Terminal Simulator* in the Terminal Solver card: practice all six terminals in their current layouts with random
   boards, your best times and a pretended ping, anywhere but in a dungeon run; nothing is sent), **Terminal Times**, **Terminal Titles**, **Terminals Status** (a list, and boxes with your choice of *Box Style* and *Distance* around what is still inactive; was Terminal ESP), **Melody Progress Alert**,
-  **Simon Says**, **Arrow Align**, **Arrows Device**, **Relic Timer**, **Wither Dragons** (timers, boxes, health, and
+  **Simon Says**, **Arrow Align**, **Arrows Device**, **I4 Helper** (the Sharp Shooter device: where to aim now and where best to aim next, as blocks or
+  as the spot between two blocks, and how many are done), **I Hate Diorite** (Storm's pillars as glass, in the colors of their pads or one you pick; only you see it),
+  **Relic Timer**, **M7 Relic Helper** (marks the relics lying around, the cauldron for yours and a wrong one you look at; who carries and has placed
+  what, with everyone's times in your chat at the end), **Wither Dragons** (timers, boxes, health, and
   *Dragon Priority*, **deprecated**: dragons no longer spawn in pairs on Hypixel, it still works if they do: *Standard* (Purple, Blue, Red, Green, Orange for Archer and Tank, Orange, Green, Red, Blue, Purple for
   Berserk, Healer and Mage), the first dragon to spawn, or *My Order*, a list you drag into place).
 

@@ -107,7 +107,7 @@ object ModuleManager {
             // Dungeons
             DungeonMap, MapInfo, DungeonSplits, RoomClear, SecretClicked, DungeonWaypoints, SecretHitboxes, Highlight, DoorHighlight, BloodCamp, Mimic,
             MageBeam, RagnarockAlerts, PuzzleHud, PuzzleSolvers, LeapMenu, LividSolver, ThornFight, SpiritBear, TerracottaTimer, MaxorCrystals, WithersEsp,
-            MaskTimers, TickTimers, KingRelics, SimonSays, ArrowAlign, ArrowsDevice, TerminalSolver, TerminalTimes, MelodyProgress, TerminalTitles, TerminalsStatus, WitherDragons,
+            MaskTimers, TickTimers, KingRelics, RelicHelper, SimonSays, ArrowAlign, ArrowsDevice, I4Helper, IHateDiorite, TerminalSolver, TerminalTimes, MelodyProgress, TerminalTitles, TerminalsStatus, WitherDragons,
             // Kuudra
             KuudraSplits, KuudraInfo, KuudraDirection, KuudraAlerts, KuudraNametags, SupplyHelper, SupplyProgress, PearlWaypoints, KuudraWaypoints, NoPre, BuildHelper,
             FreshTools, StunTimer, RemovePerks, Vesuvius, KuudraTracker, ChestCap, KuudraKeys,

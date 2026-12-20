@@ -19,7 +19,6 @@ import com.skyfart.utils.handlers.ServerTick
 import com.skyfart.utils.render.drawCustomBeacon
 import com.skyfart.utils.skyblock.dungeon.DungeonUtils
 import com.skyfart.utils.skyblock.dungeon.M7Phases
-import net.minecraft.core.BlockPos
 import net.minecraft.world.entity.EquipmentSlot
 import net.minecraft.world.entity.decoration.ArmorStand
 import net.minecraft.world.level.block.Blocks
@@ -42,7 +41,7 @@ object KingRelics : Module(
     private var spawnTicks: Int by NumberSetting<Int>("Spawn Ticks", 42, 20..200, 1, desc = "Server ticks from Necron's death until the relics spawn. Corrected by itself every run.", unit = "t")
     private var necronDeathTick = -1L
 
-    private var currentRelic: Relic? = null
+    private var currentRelic: KingRelic? = null
     private var relicPlaceTick = -1L // tick the relic was picked up, -1 = not yet, -2 = placed
 
     val relicPBs = PersonalBest(this, "Relics")
@@ -65,14 +64,14 @@ object KingRelics : Module(
 
         on<SetSlotEvent> {
             if (DungeonUtils.getF7Phase() != M7Phases.P5 || menu !== mc.player?.inventoryMenu || slotIndex != 44) return@on
-            currentRelic = Relic.entries.find { it.id == itemStack.itemId }
+            currentRelic = KingRelic.entries.find { it.id == itemStack.itemId }
             if (currentRelic != null && relicPlaceTick == -1L) relicPlaceTick = ServerTick.now
         }
 
         on<BlockInteractEvent> {
             if (DungeonUtils.getF7Phase() != M7Phases.P5 || relicPlaceTick < 0) return@on
             val relic = currentRelic ?: return@on
-            if (pos != relic.cauldronPosition) return@on
+            if (pos != relic.cauldron) return@on
 
             val block = mc.level?.getBlockState(pos)?.block
             if (!block.equalsOneOf(Blocks.CAULDRON, Blocks.ANVIL)) return@on
@@ -83,7 +82,7 @@ object KingRelics : Module(
 
         on<RenderExtractEvent> {
             if (DungeonUtils.getF7Phase() != M7Phases.P5 || !relicBeacon) return@on
-            currentRelic?.let { drawCustomBeacon("", it.cauldronPosition, it.color, distance = false) }
+            currentRelic?.let { drawCustomBeacon("", it.cauldron, it.color, distance = false) }
         }
 
         on<LevelEvent.Load> {
@@ -91,18 +90,5 @@ object KingRelics : Module(
             necronDeathTick = -1
             currentRelic = null
         }
-    }
-
-    private enum class Relic(
-        val id: String,
-        val colorCode: Char,
-        val color: Color,
-        val cauldronPosition: BlockPos
-    ) {
-        Green("GREEN_KING_RELIC", 'a', Colors.MINECRAFT_GREEN, BlockPos(49, 7, 44)),
-        Purple("PURPLE_KING_RELIC", '5', Colors.MINECRAFT_DARK_PURPLE, BlockPos(54, 7, 41)),
-        Blue("BLUE_KING_RELIC", 'b', Colors.MINECRAFT_BLUE, BlockPos(59, 7, 44)),
-        Orange("ORANGE_KING_RELIC", '6', Colors.MINECRAFT_GOLD, BlockPos(57, 7, 42)),
-        Red("RED_KING_RELIC", 'c', Colors.MINECRAFT_RED, BlockPos(51, 7, 42))
     }
 }
