@@ -95,7 +95,9 @@ dependencies {
     include(versionedCatalog["skyblockapi"]) { capabilities { requireCapability(skyblockApi) } }
     implementation(versionedCatalog["meowdding.lib"]) { capabilities { requireCapability(meowddingLib) } }
     include(versionedCatalog["meowdding.lib"]) { capabilities { requireCapability(meowddingLib) } }
-    for (library in listOf("placeholders", "resourceful.lib", "resourceful.config", "resourceful.configkt", "olympus")) {
+    // Not included: meowdding-lib already contains the same jar.
+    implementation(versionedCatalog["placeholders"])
+    for (library in listOf("resourceful.lib", "resourceful.config", "resourceful.configkt", "olympus")) {
         implementation(versionedCatalog[library])
         include(versionedCatalog[library])
     }
