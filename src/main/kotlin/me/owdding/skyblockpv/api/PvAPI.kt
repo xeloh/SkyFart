@@ -18,8 +18,8 @@ import kotlin.time.Instant
  */
 object PvAPI {
 
-    /** The SF PV Cloudflare Worker; "Custom API URL" in the settings overrides it. */
-    const val DEFAULT_API_URL = "https://sf-pv-api.neu-pv.workers.dev"
+    /** The SF PV Cloudflare Worker, under the route api.skyfart.net/pv; "Custom API URL" in the settings overrides it. */
+    const val DEFAULT_API_URL = "https://api.skyfart.net/pv"
 
     /** The backend in use: the "Custom API URL" setting when set, else [DEFAULT_API_URL], without a trailing slash. */
     val baseUrl: String
